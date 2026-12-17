@@ -23,6 +23,16 @@ def icon_hash():
     return h.hexdigest()[:10]
 
 
+def logo_uri():
+    """Header logo: the pixel master at 3x (nearest), inlined so it shows offline too."""
+    import base64, io
+    from PIL import Image
+    src = Image.open(ROOT / 'art' / 'icon-pixel.png').convert('RGB')
+    buf = io.BytesIO()
+    src.resize((src.width * 3, src.height * 3), Image.NEAREST).save(buf, 'PNG', optimize=True)
+    return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+
 HEAD = '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -124,6 +134,7 @@ self.addEventListener("fetch", e => {{
 def main():
     ih = icon_hash()
     css, body, app, sync = read('style.css'), read('body.html'), read('app.js'), read('sync.js')
+    body = body.replace('__LOGO__', logo_uri())
     page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css) + body + TAIL.format(app=app, sync=sync)
     (DOCS / 'index.html').write_text(page, encoding='utf-8')
     ver = hashlib.sha1(page.encode()).hexdigest()[:12]

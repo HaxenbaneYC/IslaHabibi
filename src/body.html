@@ -1,9 +1,11 @@
 <div class="top">
-  <div class="hi" id="hi">🇵🇭 Wed 12 – Sat 22 May 2027</div>
-  <div class="big" id="big">El Nido + Siargao</div>
-  <div class="route">🛬 Cebu ➜ 🏖️ El Nido ➜ 🏄 Siargao ➜ 🛫</div>
+  <div class="head"><img class="logo" src="__LOGO__" alt="" width="56" height="56"><div class="htx">
+    <div class="hi" id="hi"></div>
+    <div class="big" id="big">El Nido + Siargao</div>
+  </div></div>
+  <div class="route">🛬 Cebu ➜ 🏖️ El Nido ➜ 🏄 Siargao ➜ 🛫 <span style="white-space:nowrap">· 12–22 May</span></div>
   <div class="decor" aria-hidden="true">🐬 ⛰️ 🌸 🐚 🌊 🏔️ 🐬 ✨ 🌺</div>
-  <div class="who"><button id="who-a">🏄 Him</button><button id="who-b">🐬 Her</button><button class="edit" id="who-edit" aria-label="Rename">✏️</button></div>
+  <div class="who"><button id="who-a">Him</button><button id="who-b">Her</button><button class="edit" id="who-edit" aria-label="Rename">✏️</button></div>
   <div class="renamer" id="renamer"><input id="rename-in" maxlength="24" placeholder="Your name"><button id="rename-save">Save</button></div>
   <div class="sync" id="sync"></div>
 </div>
@@ -55,6 +57,11 @@
         <li>Generate, copy, paste it here. Send the same token to your partner privately and paste it on their phone too.</li>
       </ol><div class="legend">The token stays on the phone. It can only touch the trip data repo.</div></details>
     </div>
+    <details class="card" id="wordscard"><summary><b>✍️ Our words</b> <span class="legend">· private</span></summary>
+      <div class="legend" style="margin:8px 0">Tab names, your header lines and the countdown. Saved only in your private synced data, never in the app's code. One line per entry; lines under a <code>#</code> heading belong to it.</div>
+      <textarea id="wordsin" rows="14" spellcheck="false" autocapitalize="off" aria-label="Our words"></textarea>
+      <div class="addrow"><button id="wordssave">Save words</button></div>
+    </details>
     <div class="chiprow" id="prepfilter"></div>
     <div id="prep-flights" class="pp">
   <h2>✈️ Flights</h2>
@@ -154,10 +161,10 @@
 </main>
 
 <nav class="tabs" role="tablist">
-  <button class="tab" data-v="plan" role="tab"><span class="e">📅</span>Plan</button>
-  <button class="tab" data-v="food" role="tab"><span class="e">🍽️</span>Food</button>
-  <button class="tab" data-v="acts" role="tab"><span class="e">🏄</span>Do</button>
-  <button class="tab" data-v="check" role="tab"><span class="e">✅</span>Checklist</button>
-  <button class="tab" data-v="info" role="tab"><span class="e">🎒</span>Info</button>
+  <button class="tab" data-v="plan" role="tab"><span class="e">📅</span><span class="l">Plan</span></button>
+  <button class="tab" data-v="food" role="tab"><span class="e">🍽️</span><span class="l">Food</span></button>
+  <button class="tab" data-v="acts" role="tab"><span class="e">🏄</span><span class="l">Do</span></button>
+  <button class="tab" data-v="check" role="tab"><span class="e">✅</span><span class="l">Checklist</span></button>
+  <button class="tab" data-v="info" role="tab"><span class="e">🎒</span><span class="l">Info</span></button>
 </nav>
 <div class="toast" id="toast" role="status"></div>

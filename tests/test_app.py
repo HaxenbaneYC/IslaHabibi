@@ -3,8 +3,10 @@
 - renders at 320/360/390/430 px with no sideways scroll and no page errors
 - ticks persist in localStorage and survive a reload
 - two "phones" sharing one fake GitHub repo merge their changes (newer item wins, deletes stick)
+- private words (tab names, header lines, countdown) save, undo and sync; tab labels fit at 320 px
 """
 import base64
+import datetime
 import json
 import pathlib
 import threading
@@ -62,6 +64,8 @@ def main():
                 sw = pg.evaluate('document.documentElement.scrollWidth')
                 assert sw <= w, f'sideways scroll at {w}px on {tab}: {sw}'
                 assert pg.evaluate('window.__booted'), 'app did not boot'
+                cut = pg.evaluate('[...document.querySelectorAll(".tab .l")].filter(e=>e.scrollWidth>e.clientWidth).map(e=>e.textContent)')
+                assert not cut, f'tab label cut off at {w}px: {cut}'
                 if w == 390: pg.screenshot(path=str(SHOTS / f'{tab}-{w}.png'))
             ctx.close()
         print('layout ok at 320/360/390/430')
@@ -113,21 +117,64 @@ def main():
         A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)
         assert A.locator('[data-delc]').count() == 0, 'delete did not sync'
         # rename syncs
-        B.click('#who-edit'); B.fill('#rename-in', 'Carla'); B.click('#rename-save'); B.wait_for_timeout(3500)
+        B.click('#who-edit'); B.fill('#rename-in', 'Partner B'); B.click('#rename-save'); B.wait_for_timeout(3500)
         A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)
-        assert 'Carla' in A.inner_text('#who-b'), 'name did not sync'
+        assert 'Partner B' in A.inner_text('#who-b'), 'name did not sync'
         assert '☁️' in A.inner_text('#sync'), A.inner_text('#sync')
         B.screenshot(path=str(SHOTS / 'her-check-390.png'))
         A.goto(base + '#info'); A.wait_for_timeout(200)
         A.locator('#synccard').screenshot(path=str(SHOTS / 'synccard.png'))
         print('two-phone sync ok · repo sha', REPO['sha'])
 
+        # 3b. private words: save on A, undo works, sync to B (sample words only; the real ones never go in this repo)
+        words = '''# tabs, in order: plan, food, do, checklist, info
+Plan
+Snacks
+Go
+Checklist
+Info
+
+# his lines
+Line for him <i>one</i>
+
+# her lines
+Line for her
+
+# countdown
+X days till we see the fish
+eat cake'''
+        A.goto(base + '#info'); A.wait_for_timeout(200)
+        A.click('#wordscard summary'); A.wait_for_timeout(100)
+        assert '# countdown' in A.input_value('#wordsin')
+        A.fill('#wordsin', words); A.click('#wordssave'); A.wait_for_timeout(100)
+        assert A.inner_text('.tab[data-v=food] .l') == 'Snacks'
+        assert A.inner_text('#hi') == 'Line for him <i>one</i>', A.inner_text('#hi')
+        big = A.inner_text('#big')
+        if datetime.date.today() < datetime.date(2027, 5, 12):
+            assert 'till we see the fish' in big or 'till we eat cake' in big, big
+        A.click('#toast .undo'); A.wait_for_timeout(100)
+        assert A.inner_text('.tab[data-v=food] .l') == 'Food', 'undo did not restore words'
+        A.fill('#wordsin', words); A.click('#wordssave'); A.wait_for_timeout(3500)
+        B.evaluate('document.getElementById("syncnow").click()'); B.wait_for_timeout(800)
+        assert B.inner_text('.tab[data-v=acts] .l') == 'Go', 'words did not sync'
+        assert B.inner_text('#hi') == 'Line for her', B.inner_text('#hi')
+        assert 'words' in json.loads(REPO['content'])
+        print('private words ok')
+
         # 4. bad saved data can't crash it
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(base); pg.evaluate('localStorage.setItem("isla_v1", JSON.stringify({check:[1,2],ticks:{x:"bad"},names:5}))')
         pg.reload(); pg.wait_for_timeout(300)
-        assert pg.evaluate('window.__booted'); ctx.close()
+        assert pg.evaluate('window.__booted')
+        pg.evaluate('localStorage.setItem("isla_v1", JSON.stringify({words:{tabs:5,a:"x",b:[1,null,"ok"],cd:{},t:"no"}}))')
+        pg.reload(); pg.wait_for_timeout(300)
+        assert pg.evaluate('window.__booted') and pg.inner_text('.tab[data-v=food] .l') == 'Food'
+        # an item added under the old "Money" group still shows (now under Dinero)
+        pg.evaluate('localStorage.setItem("isla_v1", JSON.stringify({custom:{"c-old":{text:"Old money item",cat:"💵 Money",t:1}}}))')
+        pg.goto(base + '#check'); pg.reload(); pg.wait_for_timeout(300)
+        assert pg.locator('#chklist').get_by_text('Old money item').count() == 1, 'legacy group item lost'
+        ctx.close()
         print('corrupt data ok')
         b.close()
     assert not errors, errors

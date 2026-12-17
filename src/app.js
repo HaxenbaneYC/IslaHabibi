@@ -131,25 +131,31 @@ function lsSave(){try{localStorage.setItem(KEY+'_prefs',JSON.stringify(LS))}catc
 var me=LS.me==='b'?'b':'a';
 
 // ---------- shared trip data (synced through the private GitHub repo) ----------
-// DATA = {v, ticks:{id:item}, check:{id:item}, custom:{id:item}, names:{a,b,t}, del:{'col/id':time}}
+// DATA = {v, ticks:{id:item}, check:{id:item}, custom:{id:item}, names:{a,b,t}, words:{tabs,a,b,cd,t}, del:{'col/id':time}}
+// words = the couple's own labels and lines; they live only in the private synced data, never in this public code
 // every item carries t (last change time); the newer copy of each item wins when two phones merge
 var COLS=['ticks','check','custom'];
 function isObj(x){return x&&typeof x==='object'&&!Array.isArray(x)}
-function clean(raw){var d={v:1,ticks:{},check:{},custom:{},names:{a:'',b:'',t:0},del:{}};if(!isObj(raw))return d;
+function lines(a,n,len){return Array.isArray(a)?a.filter(function(x){return typeof x==='string'}).map(function(x){return x.trim().slice(0,len)}).filter(Boolean).slice(0,n):[]}
+function cleanWords(w){var o={tabs:['','','','',''],a:[],b:[],cd:[],t:0};if(!isObj(w))return o;
+ if(Array.isArray(w.tabs))for(var i=0;i<5;i++)o.tabs[i]=typeof w.tabs[i]==='string'?w.tabs[i].trim().slice(0,14):'';
+ o.a=lines(w.a,60,140);o.b=lines(w.b,60,140);o.cd=lines(w.cd,80,140);if(typeof w.t==='number'&&isFinite(w.t))o.t=w.t;return o}
+function clean(raw){var d={v:1,ticks:{},check:{},custom:{},names:{a:'',b:'',t:0},words:cleanWords(null),del:{}};if(!isObj(raw))return d;
  COLS.forEach(function(c){if(isObj(raw[c]))Object.keys(raw[c]).forEach(function(k){var it=raw[c][k];if(isObj(it)&&k.length<90){
    var o={};Object.keys(it).forEach(function(f){var v=it[f];if(typeof v==='string')o[f]=v.slice(0,200);else if(typeof v==='number'&&isFinite(v))o[f]=v;else if(typeof v==='boolean')o[f]=v});d[c][k]=o}})});
  if(isObj(raw.names)){['a','b'].forEach(function(k){if(typeof raw.names[k]==='string')d.names[k]=raw.names[k].slice(0,24)});if(typeof raw.names.t==='number')d.names.t=raw.names.t}
+ d.words=cleanWords(raw.words);
  if(isObj(raw.del))Object.keys(raw.del).forEach(function(k){if(typeof raw.del[k]==='number')d.del[k]=raw.del[k]});
  return d}
 var DATA=clean(null);try{DATA=clean(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
 function dataSave(){try{localStorage.setItem(KEY,JSON.stringify(DATA))}catch(e){}}
-var S={};function bind(){S.ticks=DATA.ticks;S.check=DATA.check;S.custom=DATA.custom;S.names=DATA.names}bind();
+var S={};function bind(){S.ticks=DATA.ticks;S.check=DATA.check;S.custom=DATA.custom;S.names=DATA.names;S.words=DATA.words}bind();
 function merge(x,y){x=clean(x);y=clean(y);var o=clean(null);
  Object.keys(x.del).concat(Object.keys(y.del)).forEach(function(k){o.del[k]=Math.max(x.del[k]||0,y.del[k]||0)});
  COLS.forEach(function(c){var keys={};Object.keys(x[c]).concat(Object.keys(y[c])).forEach(function(k){keys[k]=1});
   Object.keys(keys).forEach(function(k){var p=x[c][k],q=y[c][k],w=!p?q:!q?p:((q.t||0)>(p.t||0)?q:p);if(w&&(w.t||0)>=(o.del[c+'/'+k]||0))o[c][k]=w})});
- o.names=(y.names.t||0)>(x.names.t||0)?y.names:x.names;return o}
-var EMO={a:'🏄',b:'🐬'};
+ o.names=(y.names.t||0)>(x.names.t||0)?y.names:x.names;o.words=(y.words.t||0)>(x.words.t||0)?y.words:x.words;return o}
+var EMO={a:'🦘',b:'🦫'}; // profile avatars: emoji stand-ins until the pixel art arrives
 function nm(k){return (S.names&&S.names[k])||(k==='a'?'Him':'Her')}
 var toastUndo=null;
 function toast(t,undo){var el=document.getElementById('toast');el.textContent=t;toastUndo=undo||null;
@@ -168,19 +174,25 @@ function setSync(){var el=document.getElementById('sync');if(el)el.textContent=w
 var START=new Date(2027,4,12);
 function dayIndexToday(){var now=new Date();var t=new Date(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((t-START)/864e5)}
 var todayIdx=dayIndexToday();
+// the header line and countdown change each time the app is opened (or brought back to the front)
+var PICK={a:0,b:0,cd:0};
+function repick(){var last=isObj(LS.last)?LS.last:{};['a','b','cd'].forEach(function(k){var n=S.words[k].length,i=Math.floor(Math.random()*Math.max(n,1));if(n>1&&i===last[k])i=(i+1)%n;PICK[k]=i});LS.last={a:PICK.a,b:PICK.b,cd:PICK.cd};lsSave()}
+function line(k){var L=S.words[k];return L.length?L[PICK[k]%L.length]:''}
+repick();
+document.addEventListener('visibilitychange',function(){if(!document.hidden){todayIdx=dayIndexToday();repick();renderHeader()}});
 function renderHeader(){var hi=document.getElementById('hi'),big=document.getElementById('big');
- var hey=(me==='b'?'🐬 Hi ':'🤙 Hey ')+nm(me)+' · ';
- if(todayIdx<0){hi.textContent=hey+'Wed 12 – Sat 22 May 2027';big.textContent=(me==='b'?'🏝️ ':'⏳ ')+(-todayIdx)+' days to go'}
- else if(todayIdx<DAYS.length){var d=DAYS[todayIdx];hi.textContent=hey+'Day '+(todayIdx+1)+' of '+DAYS.length;big.textContent=d.t}
- else{hi.textContent=hey+'Wed 12 – Sat 22 May 2027';big.textContent='Trip done 🤙 Salamat!'}
+ hi.textContent=line(me)||((me==='b'?'🐬 Hi ':'🤙 Hey ')+nm(me));
+ if(todayIdx<0){var n=-todayIdx,cd=line('cd');big.textContent=cd?n+(n===1?' day':' days')+' till we '+cd:(me==='b'?'🏝️ ':'⏳ ')+n+' days to go'}
+ else if(todayIdx<DAYS.length){big.textContent='Day '+(todayIdx+1)+' · '+DAYS[todayIdx].t}
+ else{big.textContent='Trip done 🤙 Salamat!'}
  document.getElementById('who-a').textContent=EMO.a+' '+nm('a');document.getElementById('who-b').textContent=EMO.b+' '+nm('b');
  document.getElementById('who-a').classList.toggle('on',me==='a');document.getElementById('who-b').classList.toggle('on',me==='b');
  document.body.classList.toggle('her',me==='b');
  var tabsE=me==='b'?{plan:'🗓️',food:'🍓',acts:'🏄',check:'🌸',info:'🏔️'}:{plan:'📅',food:'🍽️',acts:'🏄',check:'✅',info:'🎒'};
- document.querySelectorAll('.tab').forEach(function(t){t.querySelector('.e').textContent=tabsE[t.dataset.v]});
+ document.querySelectorAll('.tab').forEach(function(t){t.querySelector('.e').textContent=tabsE[t.dataset.v];t.querySelector('.l').textContent=tabName(t.dataset.v)});
  var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.setAttribute('content',me==='b'?'#f59bc2':'#0e7c6b');}
-document.getElementById('who-a').addEventListener('click',function(){me='a';LS.me='a';lsSave();renderAll();toast('🤙 Switched to '+nm('a'))});
-document.getElementById('who-b').addEventListener('click',function(){me='b';LS.me='b';lsSave();renderAll();toast('🐬 Hi '+nm('b')+'!')});
+document.getElementById('who-a').addEventListener('click',function(){me='a';LS.me='a';lsSave();renderAll();toast(EMO.a+' Switched to '+nm('a'))});
+document.getElementById('who-b').addEventListener('click',function(){me='b';LS.me='b';lsSave();renderAll();toast(EMO.b+' Hi '+nm('b')+'!')});
 document.getElementById('who-edit').addEventListener('click',function(){var r=document.getElementById('renamer');r.classList.toggle('on');var i=document.getElementById('rename-in');i.value=nm(me);if(r.classList.contains('on'))i.focus()});
 document.getElementById('rename-save').addEventListener('click',function(){var v=document.getElementById('rename-in').value.trim().slice(0,24);if(!v)return;S.names={a:nm('a'),b:nm('b')};S.names[me]=v;writeNames();document.getElementById('renamer').classList.remove('on');renderAll()});
 
@@ -215,7 +227,7 @@ function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];
 
 // ---------- checklist (shared) ----------
 var CHK=[
- {c:'✈️ Bookings',items:[
+ {k:'book',c:'✈️ Bookings',items:[
   ['leave','🧑‍💼','Leave approved by HR (12–14 + 19–21 May)','Do now'],
   ['intl','✈️','Dubai ⇄ Cebu flights (or Cebu Pacific via Manila)','By 31 Jan'],
   ['f-eni','🛫','Cebu → El Nido, Thu 13 afternoon','By end Feb'],
@@ -228,7 +240,7 @@ var CHK=[
   ['gun','🔫','Outdoor shooting range, Thu 13 10:00','After flights'],
   ['ins','🛡️','Travel insurance (motorbikes, ATVs, cliff jumps)','With flights'],
   ['resto','🍽️','Reserve Kermit, CEV and Bravo','A few days before']]},
- {c:'🛂 Documents',items:[
+ {k:'docs',c:'🛂 Documents',items:[
   ['pp-a','🛂','{a}: passport valid 6+ months after trip','Check now'],
   ['pp-b','🛂','{b}: passport valid 6+ months after trip','Check now'],
   ['visa-b','📄','{b}: confirm entry rules for her passport','Check now'],
@@ -236,25 +248,25 @@ var CHK=[
   ['et-b','📲','{b}: eTravel done (etravel.gov.ph)','9–11 May'],
   ['lic','🪪','Driving licence for scooters','Before you fly'],
   ['copies','🗂️','Screenshots of tickets, hotels, insurance','Before you fly']]},
- {c:'💵 Money',items:[
+ {k:'money',c:'💵 Dinero',old:'💵 Money',items:[
   ['bank','🏦','Banks told about the trip','Week before'],
   ['card','💳','Card with no foreign-transaction fees','Week before'],
   ['cash','💵','Pesos cash for islands (draw in Cebu)','Day 1'],
   ['backup','🆘','Backup card kept in a different bag','Packing']]},
- {c:'📱 Phone',items:[
+ {k:'phone',c:'📱 Phone',items:[
   ['esim','📶','eSIM / local SIM sorted','Before you fly'],
   ['maps','🗺️','Google Maps offline: Mactan, El Nido, Siargao','Week before'],
   ['home','📲','This app on the Home Screen (both phones)','Now'],
   ['grab','🚕','Grab app installed','Before you fly'],
   ['tide','🌊','Tide app (for Magpupungko rock pools)','Before Siargao']]},
- {c:'🎒 Packing',items:[
+ {k:'pack',c:'🎒 Packing',items:[
   ['reef','🩴','Reef shoes','Packing'],['rash','👕','Rash guards','Packing'],['sun','🧴','Reef-safe sunscreen','Packing'],
   ['dry','🎒','Dry bag','Packing'],['pouch','📱','Waterproof phone pouch','Packing'],['rain','🧥','Light rain jacket','Packing'],
   ['adapt','🔌','Universal adapter (220V, type A/B/C)','Packing'],['sick','💊','Seasickness tablets','Packing'],
   ['mozzie','🦟','Mosquito repellent','Packing'],['swim','👙','Swimwear ×3','Packing'],['hat','🧢','Hat + sunglasses','Packing'],
   ['power','🔋','Power bank','Packing'],['cam','📷','GoPro / action cam (optional)','Packing'],['aid','🩹','Basic first-aid kit','Packing']]}
 ];
-var CATS=CHK.map(function(g){return g.c});
+function inCat(cat,g){return cat===g.k||cat===g.c||(!!g.old&&cat===g.old)}
 function txt(s){return esc(s).replace('{a}',esc(nm('a'))).replace('{b}',esc(nm('b')))}
 function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}catch(e){return ''}}
 function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
@@ -271,11 +283,11 @@ function renderChecklist(){
  var cust=Object.keys(S.custom).map(function(k){return [k,S.custom[k]]}).sort(function(x,y){return (x[1].created||0)-(y[1].created||0)});
  document.getElementById('chklist').innerHTML=CHK.map(function(g){
   var rows=g.items.map(function(it){return itemRow(it[0],it[1],txt(it[2]),it[3],false)}).join('');
-  rows+=cust.filter(function(c){return c[1].cat===g.c}).map(function(c){return itemRow(c[0],'⭐',esc(c[1].text),'',true)}).join('');
-  var n=g.items.length+cust.filter(function(c){return c[1].cat===g.c}).length;
-  var d=g.items.filter(function(it){return S.check[it[0]]&&S.check[it[0]].done}).length+cust.filter(function(c){return c[1].cat===g.c&&S.check[c[0]]&&S.check[c[0]].done}).length;
+  rows+=cust.filter(function(c){return inCat(c[1].cat,g)}).map(function(c){return itemRow(c[0],'⭐',esc(c[1].text),'',true)}).join('');
+  var n=g.items.length+cust.filter(function(c){return inCat(c[1].cat,g)}).length;
+  var d=g.items.filter(function(it){return S.check[it[0]]&&S.check[it[0]].done}).length+cust.filter(function(c){return inCat(c[1].cat,g)&&S.check[c[0]]&&S.check[c[0]].done}).length;
   return '<div class="cat">'+g.c+'<span>'+d+'/'+n+'</span></div>'+rows}).join('');
- var sel=document.getElementById('addcat');if(!sel.options.length)sel.innerHTML=CATS.map(function(c){return '<option>'+c+'</option>'}).join('');}
+ var sel=document.getElementById('addcat');if(!sel.options.length)sel.innerHTML=CHK.map(function(g){return '<option value="'+g.k+'">'+g.c+'</option>'}).join('');}
 document.getElementById('chklist').addEventListener('click',function(e){
  var d=e.target.closest('[data-delc]');if(d){e.preventDefault();var id2=d.dataset.delc,keepC=S.custom[id2],keepK=S.check[id2];writeDoc('custom',id2,null);if(keepK)writeDoc('check',id2,null);
   toast('🗑️ Removed',function(){if(keepC)writeDoc('custom',id2,keepC);if(keepK)writeDoc('check',id2,keepK)})}});
@@ -296,7 +308,7 @@ document.addEventListener('change',function(e){var i=e.target;if(i.dataset.tick|
 
 // ---------- info ----------
 var pFilter='flights';
-var PREP=[['flights','✈️ Flights'],['stay','🏨 Hotels'],['budget','💰 Budget'],['tips','🤙 Tips']];
+var PREP=[['flights','✈️ Flights'],['stay','🏨 Hotels'],['budget','💰 Dinero'],['tips','🤙 Tips']];
 function renderPrep(){document.getElementById('prepfilter').innerHTML=PREP.map(function(p){return '<button data-p="'+p[0]+'" class="'+(p[0]===pFilter?'on':'')+'">'+p[1]+'</button>'}).join('');
  document.querySelectorAll('.pp').forEach(function(el){el.style.display=el.id==='prep-'+pFilter?'block':'none'})}
 document.getElementById('prepfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pFilter=b.dataset.p;renderPrep()});
@@ -306,6 +318,22 @@ document.getElementById('hotels').innerHTML=HOTELS.map(function(a){
 
 // ---------- tabs + hash ----------
 var VIEWS=['plan','food','acts','check','info'];
+var TABN={plan:'Plan',food:'Food',acts:'Adventure',check:'Checklist',info:'Info'};
+function tabName(v){return S.words.tabs[VIEWS.indexOf(v)]||TABN[v]}
+
+// ---------- our words (private, synced) ----------
+var WHEAD={tabs:'# tabs, in order: plan, food, do, checklist, info',a:'# his lines (header on his phone)',b:'# her lines (header on her phone)',cd:'# countdown (each line follows "X days till we")'};
+function wordsText(){var w=S.words;return [WHEAD.tabs].concat(VIEWS.map(tabName),['',WHEAD.a],w.a,['',WHEAD.b],w.b,['',WHEAD.cd],w.cd).join('\n')}
+function parseWords(txt){var o={tabs:[],a:[],b:[],cd:[]},sec=null;
+ String(txt).split(/\r?\n/).forEach(function(l){l=l.trim();if(!l)return;
+  if(l.charAt(0)==='#'){var h=l.toLowerCase();sec=/tab/.test(h)?'tabs':/count/.test(h)?'cd':/\bher\b/.test(h)?'b':/\bhis\b/.test(h)?'a':null;return}
+  if(sec==='cd')l=l.replace(/^(\d+|x)?\s*days?\s+till\s+we\s+/i,'');
+  if(sec&&l)o[sec].push(l)});
+ return o}
+function writeWords(w){S.words=cleanWords(Object.assign({},w,{t:Date.now()}));DATA.words=S.words;dataSave();repick();renderAll();if(window.Sync)Sync.changed()}
+document.getElementById('wordscard').addEventListener('toggle',function(){if(this.open)document.getElementById('wordsin').value=wordsText()});
+document.getElementById('wordssave').addEventListener('click',function(){var before=S.words;writeWords(parseWords(document.getElementById('wordsin').value));
+ document.getElementById('wordsin').value=wordsText();toast('✍️ Words saved',function(){writeWords(before);document.getElementById('wordsin').value=wordsText()})});
 function show(v){if(VIEWS.indexOf(v)<0)v='plan';VIEWS.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===v)});
  document.querySelectorAll('.tab').forEach(function(t){var on=t.dataset.v===v;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
  if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}window.scrollTo(0,0)}
