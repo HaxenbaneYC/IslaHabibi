@@ -1,0 +1,815 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0e7c6b">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v=b1d75a552e">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v=b1d75a552e">
+<link rel="manifest" href="manifest.webmanifest?v=b1d75a552e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Isla Habibi">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>Isla Habibi 🏝️</title>
+<style>
+/* VOICE playful trip companion · IDEA a travel app in your pocket · PICTURE teal sea header + day cards · COLOUR sea teal, sand, sunset coral · TYPE system UI · LAYOUT phone app with bottom tab bar */
+:root{color-scheme:light dark;--bg:#f6f4ee;--card:#fff;--ink:#1c1c1a;--mute:#6d6d67;--line:#e7e2d6;--acc:#0e7c6b;--acc2:#e4f3ef;--coral:#e8664a;--warnbg:#fff3e3;--warn:#a5520c;--bar:rgba(255,255,255,.94)}
+@media (prefers-color-scheme:dark){:root{--bg:#111413;--card:#1a1e1d;--ink:#ecebe6;--mute:#9b9b95;--line:#2b302e;--acc:#4fc4ae;--acc2:#1b2e2a;--warnbg:#2c2218;--warn:#f0a35c;--bar:rgba(22,26,25,.94)}}
+:root[data-theme=light]{color-scheme:light;--bg:#f6f4ee;--card:#fff;--ink:#1c1c1a;--mute:#6d6d67;--line:#e7e2d6;--acc:#0e7c6b;--acc2:#e4f3ef;--warnbg:#fff3e3;--warn:#a5520c;--bar:rgba(255,255,255,.94)}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111413;--card:#1a1e1d;--ink:#ecebe6;--mute:#9b9b95;--line:#2b302e;--acc:#4fc4ae;--acc2:#1b2e2a;--warnbg:#2c2218;--warn:#f0a35c;--bar:rgba(22,26,25,.94)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;overflow-x:clip}
+.top{position:relative;z-index:20;background:linear-gradient(160deg,#0e7c6b,#1f8ec2);color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px}
+.top .hi{font-size:13px;opacity:.9}
+.top .big{font-size:21px;font-weight:800;line-height:1.2;margin-top:2px}
+.top .route{font-size:14px;opacity:.95;margin-top:4px}
+main{max-width:720px;margin:0 auto;padding:12px 12px calc(env(safe-area-inset-bottom) + 92px)}
+.view{display:none}.view.on{display:block}
+h2{font-size:20px;margin:6px 2px 10px}
+h3{font-size:16px;margin:16px 2px 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.warn{background:var(--warnbg);border-color:transparent}
+.legend{font-size:13px;color:var(--mute)}
+/* bottom tab bar */
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bar);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(env(safe-area-inset-bottom) + 6px)}
+.tab{appearance:none;border:0;background:none;color:var(--mute);font:inherit;font-size:11.5px;font-weight:650;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;min-height:52px;border-radius:12px;cursor:pointer}
+.tab .e{font-size:23px;line-height:1.1;filter:grayscale(.6);opacity:.75}
+.tab.on{color:var(--acc);background:var(--acc2)}
+.tab.on .e{filter:none;opacity:1}
+.tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* chips row */
+.chiprow{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 8px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.chiprow button{flex:none;scroll-snap-align:start;appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:650;border-radius:999px;padding:8px 12px;min-height:40px;cursor:pointer;white-space:nowrap}
+.chiprow button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chiprow button .today{font-size:10px;display:block;font-weight:800;letter-spacing:.03em}
+/* day */
+.dayhead{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:4px 0 10px}
+.dayhead .num{font-weight:800;font-size:18px}
+.dayhead .date{font-size:13px;color:var(--mute)}
+.dayhead .t{font-size:16px;margin-top:2px}
+.strip{font-size:26px;margin-top:6px;letter-spacing:2px}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;background:var(--acc2);color:var(--acc);margin-top:6px}
+.nav2{display:flex;gap:8px;margin:4px 0 12px}
+.nav2 button{flex:1;appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:14px;font-weight:650;border-radius:12px;min-height:44px;cursor:pointer}
+.stop{display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin:8px 0}
+.stop .ic{font-size:28px;line-height:1.1;flex:none;width:34px;text-align:center}
+.stop .tm{font-size:12px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
+.stop .n{font-weight:700;font-size:16px}
+.stop .d{font-size:14.5px}
+.chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.btns{margin-top:8px;display:flex;flex-wrap:wrap;gap:6px}
+.btn{font-size:13px;font-weight:650;text-decoration:none;color:var(--acc);border:1.5px solid var(--acc);border-radius:10px;padding:6px 10px;background:transparent;display:inline-flex;align-items:center;min-height:34px}
+.btn.solid{background:var(--acc);color:#fff}
+/* food + activity cards */
+.fc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}
+.fc .row{display:flex;gap:10px;align-items:flex-start}
+.fc .e{font-size:30px;line-height:1;flex:none}
+.fc .n{font-weight:750;font-size:16.5px}
+.fc .sub{font-size:13px;color:var(--mute)}
+.order{margin:8px 0 0;padding:10px 12px;background:var(--acc2);border-radius:12px;font-size:14.5px}
+.order b{color:var(--acc)}
+.order ul{margin:4px 0 0;padding-left:18px}
+.order li{margin:2px 0}
+.done{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:650;color:var(--mute);margin-left:auto;cursor:pointer;min-height:34px;flex:none}
+.done input{width:22px;height:22px;accent-color:var(--acc)}
+.fc.ticked{opacity:.6}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+@media(min-width:560px){.grid2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.hotel .tier{font-size:12px;font-weight:800;letter-spacing:.03em}
+.hotel .n{font-weight:700;font-size:16px;margin:2px 0}
+.pick{border:2px solid var(--acc)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+td.r,th.r{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:800;border-top:2px solid var(--ink)}
+label.chk{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line)}
+label.chk input{width:22px;height:22px;margin-top:2px;flex:none;accent-color:var(--acc)}
+.by{font-size:12px;font-weight:800;color:var(--warn)}
+.tip{display:flex;gap:10px;padding:8px 0}
+.tip .e{font-size:22px;flex:none}
+.legs{display:flex;flex-direction:column;gap:8px}
+.leg{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.leg .e{font-size:30px;line-height:1}
+.leg b{display:block}
+.leg .m{font-size:13px;color:var(--mute)}
+.progress{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--acc);border-radius:99px}
+@media (prefers-reduced-motion:no-preference){.view.on{animation:fade .18s ease-out}@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}}
+
+/* profiles + her theme */
+.who{display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.who button{appearance:none;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;font:inherit;font-size:13.5px;font-weight:700;border-radius:999px;padding:6px 12px;min-height:36px;cursor:pointer}
+.who button.on{background:#fff;color:var(--acc);border-color:#fff}
+.who .edit{padding:6px 10px}
+.renamer{display:none;gap:6px;margin-top:8px}
+.renamer.on{display:flex}
+.renamer input{flex:1;font:inherit;font-size:16px;border-radius:12px;border:0;padding:8px 10px;min-height:40px}
+.renamer button{appearance:none;border:0;border-radius:12px;background:#fff;color:var(--acc);font:inherit;font-weight:700;padding:0 14px;min-height:40px;cursor:pointer}
+.decor{display:none;font-size:20px;letter-spacing:6px;margin-top:6px;white-space:nowrap;overflow:hidden}
+.sync{font-size:12px;opacity:.92;margin-top:6px}
+.tabs{grid-template-columns:repeat(5,1fr)}
+body.her{--bg:#fff6fa;--card:#fff;--ink:#3a2433;--mute:#8d6f80;--line:#f6d9e6;--acc:#d94f8a;--acc2:#fde7f1;--bar:rgba(255,246,250,.94)}
+@media (prefers-color-scheme:dark){body.her{--bg:#1c1318;--card:#261a21;--ink:#f6e6ee;--mute:#c4a2b4;--line:#3d2834;--acc:#ff8fbe;--acc2:#3a2230;--bar:rgba(28,19,24,.94)}}
+:root[data-theme=light] body.her{--bg:#fff6fa;--card:#fff;--ink:#3a2433;--mute:#8d6f80;--line:#f6d9e6;--acc:#d94f8a;--acc2:#fde7f1;--bar:rgba(255,246,250,.94)}
+:root[data-theme=dark] body.her{--bg:#1c1318;--card:#261a21;--ink:#f6e6ee;--mute:#c4a2b4;--line:#3d2834;--acc:#ff8fbe;--acc2:#3a2230;--bar:rgba(28,19,24,.94)}
+body.her .top{background:linear-gradient(150deg,#f59bc2 0%,#c3a6ff 55%,#7fd6e8 100%)}
+body.her .decor{display:block}
+body.her .card,body.her .fc,body.her .stop,body.her .dayhead{border-radius:22px}
+body.her .chiprow button,body.her .btn{border-radius:999px}
+/* checklist */
+.cat{margin:16px 2px 6px;font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
+.cat span{font-size:12.5px;color:var(--mute);font-weight:650}
+.ci{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0}
+body.her .ci{border-radius:18px}
+.ci input[type=checkbox]{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--acc)}
+.ci .tx{flex:1}
+.ci .tx b{font-weight:650}
+.ci.isdone .tx b{text-decoration:line-through;color:var(--mute)}
+.ci .meta{font-size:12px;color:var(--mute);margin-top:2px}
+.ci .due{font-size:12px;font-weight:800;color:var(--warn)}
+.own{appearance:none;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:4px 9px;min-height:30px;cursor:pointer;flex:none;white-space:nowrap}
+.del{appearance:none;border:0;background:none;color:var(--mute);font-size:16px;cursor:pointer;min-width:30px;min-height:30px}
+.addrow{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.addrow input,.addrow select{font:inherit;font-size:16px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 10px;min-height:44px}
+.addrow input{flex:1 1 180px}
+.addrow button{appearance:none;border:0;background:var(--acc);color:#fff;font:inherit;font-weight:700;border-radius:12px;padding:0 16px;min-height:44px;cursor:pointer}
+.score{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+.score span{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:999px;background:var(--acc2);color:var(--acc)}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 84px);transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);font-weight:700;font-size:14px;padding:9px 16px;border-radius:999px;opacity:0;pointer-events:none;z-index:40;transition:opacity .2s,transform .2s}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.banner{font-size:13px;background:var(--warnbg);border-radius:12px;padding:8px 12px;margin:6px 0 10px;display:none}
+.banner.on{display:block}/* sync card + undo toast */
+.toast .undo{margin-left:12px;background:none;border:1px solid currentColor;color:inherit;border-radius:999px;padding:4px 12px;font:inherit;font-weight:700;min-height:32px}
+.toast.on{pointer-events:auto}
+#synccard .addrow button{min-height:44px}
+#synccard input{min-width:0;flex:1}
+details.how{margin-top:12px}
+details.how summary{font-weight:600;cursor:pointer;min-height:32px}
+details.how ol{padding-left:20px;margin:8px 0;line-height:1.5}
+details.how code{font-size:.9em;word-break:break-all}
+
+#boot-fail{display:none;position:fixed;inset:0;z-index:99;background:#111413;color:#ecebe6;padding:calc(env(safe-area-inset-top) + 40px) 24px;font:16px/1.5 system-ui,sans-serif}
+#boot-fail button{margin-top:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#4fc4ae;color:#111;font-weight:700;font-size:16px}
+</style>
+</head>
+<body>
+<div id="boot-fail"><b>The app didn’t start.</b><div id="boot-err" style="opacity:.7;margin-top:8px;font-size:13px"></div>
+<button id="boot-reload">Reload the app</button><div style="opacity:.6;margin-top:12px;font-size:13px">Your ticks and settings stay safe.</div></div>
+<script>
+// watchdog: if the app hasn't started in 6 s, offer a clean reload (never touches localStorage)
+window.__booted=false;window.__bootErr='';
+window.addEventListener('error',function(e){window.__bootErr=String(e.message||e)});
+setTimeout(function(){if(window.__booted)return;document.getElementById('boot-err').textContent=window.__bootErr;document.getElementById('boot-fail').style.display='block'},6000);
+document.getElementById('boot-reload').addEventListener('click',function(){var p=[];
+ if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));
+ if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));
+ Promise.all(p).catch(function(){}).then(function(){location.reload()})});
+</script>
+<div class="top">
+  <div class="hi" id="hi">🇵🇭 Wed 12 – Sat 22 May 2027</div>
+  <div class="big" id="big">El Nido + Siargao</div>
+  <div class="route">🛬 Cebu ➜ 🏖️ El Nido ➜ 🏄 Siargao ➜ 🛫</div>
+  <div class="decor" aria-hidden="true">🐬 ⛰️ 🌸 🐚 🌊 🏔️ 🐬 ✨ 🌺</div>
+  <div class="who"><button id="who-a">🏄 Him</button><button id="who-b">🐬 Her</button><button class="edit" id="who-edit" aria-label="Rename">✏️</button></div>
+  <div class="renamer" id="renamer"><input id="rename-in" maxlength="24" placeholder="Your name"><button id="rename-save">Save</button></div>
+  <div class="sync" id="sync"></div>
+</div>
+<main>
+  <!-- PLAN -->
+  <section class="view" id="v-plan">
+    <div class="chiprow" id="daychips" aria-label="Pick a day"></div>
+    <div id="dayview"></div>
+    <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div>
+  </section>
+
+  <!-- FOOD -->
+  <section class="view" id="v-food">
+    <h2>🍽️ Where to eat & what to order</h2>
+    <div class="chiprow" id="foodfilter"></div>
+    <div id="foodlist"></div>
+    <div class="card warn">🤙 <b>Eat like a local:</b> at carinderias (small canteens), point at the pots and get rice + 2 dishes for about ₱100–150. Grab a <b>buko</b> (young coconut) at any roadside stall: drink it, then ask them to split it so you can scoop the meat. <b>Halo-halo</b> is the 3pm heat fix.</div>
+  </section>
+
+  <!-- ACTIVITIES -->
+  <section class="view" id="v-acts">
+    <h2>🔥 Activities</h2>
+    <div class="card"><div id="actcount" class="legend"></div><div class="progress"><i id="actbar" style="width:0%"></i></div></div>
+    <div id="actlist"></div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section class="view" id="v-check">
+    <h2>✅ Our checklist</h2>
+    <div class="banner" id="banner"></div>
+    <div class="card"><div id="chkcount" class="legend"></div><div class="progress"><i id="chkbar" style="width:0%"></i></div><div class="score" id="chkscore"></div>
+      <div class="legend" style="margin-top:8px">Tick when it's sorted. Tap 👤 to say who's on it. Both phones see the same list.</div></div>
+    <div id="chklist"></div>
+    <div class="card"><b>➕ Add something</b><div class="addrow"><input id="addtext" maxlength="80" placeholder="e.g. Buy underwater camera"><select id="addcat"></select><button id="addbtn">Add</button></div></div>
+  </section>
+
+  <!-- INFO -->
+  <section class="view" id="v-info">
+    <h2>🎒 Flights, hotels & money</h2>
+    <div class="card" id="synccard"><b>🔄 Sync with your partner</b>
+      <div class="legend" id="syncstatus" style="margin:6px 0 10px"></div>
+      <div class="addrow"><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste GitHub token (github_pat_…)"><button id="toksave">Save</button></div>
+      <div class="addrow" style="margin-top:8px"><button id="syncnow">🔄 Sync now</button><button id="tokforget">Forget token</button></div>
+      <details class="how"><summary>How to get the token (one time)</summary><ol>
+        <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+        <li>Name it <i>Isla Habibi</i>, expiry: after the trip (e.g. 30 Jun 2027).</li>
+        <li><b>Repository access → Only select repositories →</b> <code id="repoName"></code>.</li>
+        <li><b>Permissions → Contents → Read and write</b>. Nothing else.</li>
+        <li>Generate, copy, paste it here. Send the same token to your partner privately and paste it on their phone too.</li>
+      </ol><div class="legend">The token stays on the phone. It can only touch the trip data repo.</div></details>
+    </div>
+    <div class="chiprow" id="prepfilter"></div>
+    <div id="prep-flights" class="pp">
+  <h2>✈️ Flights</h2>
+  <div class="grid2">
+    <div class="card pick">
+      <div class="hotel"><div class="tier">⭐ OPTION 1 · EASIEST</div></div>
+      <div class="n"><b>Emirates direct Dubai ⇄ Cebu</b></div>
+      <div class="d">🕒 Leave ~03:00 → land Cebu ~16:00<br>🔙 Back ~17:30 → Dubai ~01:15</div>
+      <div class="chips"><span class="chip">💰 ~AED 3,000–4,000 return pp</span><span class="chip">✅ 2 fewer flights</span></div>
+      <div class="btns"><a class="btn solid" href="https://www.emirates.com">🔗 Emirates</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20DXB%20to%20CEB%20on%202027-05-12%20returning%202027-05-22">🔎 Google Flights</a></div>
+    </div>
+    <div class="card">
+      <div class="hotel"><div class="tier">💸 OPTION 2 · CHEAPER</div></div>
+      <div class="n"><b>Cebu Pacific direct Dubai ⇄ Manila, then Manila ⇄ Cebu</b></div>
+      <div class="d">🗓️ Flies Tue/Thu/Sat/Sun, which fits ✅: out <b>Tue 11 night</b> (lands Manila Wed 12 midday), back <b>Sat 22</b>.<br>⚠️ 3 flights on the last day (Siargao → Cebu → Manila → Dubai). Book everything on one ticket.</div>
+      <div class="chips"><span class="chip">💰 ~AED 2,300–2,800 pp incl. Manila–Cebu</span><span class="chip">💡 saves ~AED 1,000</span></div>
+      <div class="btns"><a class="btn solid" href="https://www.cebupacificair.com">🔗 Cebu Pacific</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20DXB%20to%20MNL%20on%202027-05-11%20returning%202027-05-22">🔎 Google Flights</a></div>
+    </div>
+  </div>
+  <div class="card">
+    <b>🇵🇭 Inside the Philippines</b>
+    <table>
+      <tr><td>🗓️ Thu 13</td><td>🛫 Cebu → El Nido (~1h45) · <b>afternoon flight</b>, after shooting</td><td class="r">~AED 300–880</td></tr>
+      <tr><td>🗓️ Mon 17</td><td>🛫 El Nido → Cebu → Siargao</td><td class="r">~AED 430–1,190</td></tr>
+      <tr><td>🗓️ Sat 22</td><td>🛫 Siargao → Cebu (earliest flight)</td><td class="r">~AED 130–310</td></tr>
+    </table>
+    <div class="legend">🧳 Small propeller planes have tight bag limits, so add checked bags when you book.</div>
+    <div class="btns"><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20CEB%20to%20ENI%20on%202027-05-13">🔎 Cebu → El Nido</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20CEB%20to%20IAO%20on%202027-05-17">🔎 Cebu → Siargao</a></div>
+  </div>
+  <div class="card warn big">
+    🛒 <b>When to buy</b><br>
+    1️⃣ <b>Get leave approved</b> first (probation ends ~9 May)<br>
+    2️⃣ <b>Dubai flights: by 31 Jan 2027</b>. Eid is a peak, so prices rise.<br>
+    3️⃣ <b>Domestic flights: by end of Feb 2027</b>. The small planes sell out. Watch for Cebu Pacific seat sales.
+  </div>
+</div>
+    <div id="prep-stay" class="pp"><div id="hotels"></div></div>
+    <div id="prep-budget" class="pp">
+  <h2>💰 Budget per person (AED)</h2>
+  <div class="card">
+    <table>
+      <tr><th></th><th class="r">✈️ Emirates</th><th class="r">💸 Cebu Pac</th></tr>
+      <tr><td>🛫 Dubai flights (Eid)</td><td class="r">3,500</td><td class="r">2,100</td></tr>
+      <tr><td>🔁 Manila ⇄ Cebu</td><td class="r">–</td><td class="r">420</td></tr>
+      <tr><td>🇵🇭 Domestic flights</td><td class="r">1,440</td><td class="r">1,440</td></tr>
+      <tr><td>🏨 Hotels (your half)</td><td class="r">2,050</td><td class="r">2,050</td></tr>
+      <tr><td>🍽️ Food (11 × 110)</td><td class="r">1,210</td><td class="r">1,210</td></tr>
+      <tr><td>🚤 Activities</td><td class="r">1,314</td><td class="r">1,314</td></tr>
+      <tr><td>🛺 Transfers</td><td class="r">200</td><td class="r">200</td></tr>
+      <tr><td>📱 SIM, insurance, tips</td><td class="r">300</td><td class="r">300</td></tr>
+      <tr class="tot"><td>Total</td><td class="r">10,014</td><td class="r">9,034</td></tr>
+    </table>
+    <div class="legend" style="margin-top:8px">🏨 Hotels: Cebu 1 × 300 + Laya 4 × ~525 + Siargao 5 × 340, split by two.<br>🚤 Activities: 🔫 shooting with MG + shotgun ~310 · island tours A+C 188 · fees and kayak 48 · ATV/inland day 150 · zipline 50 · extra/private-boat top-up 94 · surf ×2 138 · island hopping 94 · lagoon day 200 · motorbike 42 · rate ₱16 = AED 1</div>
+  </div>
+  <div class="card warn">✂️ <b>If you go over budget:</b> pick a cheaper Corong Corong backup instead of Laya (−~300) · take Cebu Pacific (−980) · eat at carinderias for half your meals (−300)</div>
+</div>
+    <div id="prep-tips" class="pp">
+  <h2>🗺️ The trip in 10 seconds</h2>
+  <div class="legs">
+    <div class="leg"><div class="e">🛬</div><div><b>Cebu · 1 night</b><span class="m">Lechon 🐷 · beach hotel 🏖️ · next morning: <b>outdoor shooting range 🔫</b></span></div></div>
+    <div class="leg"><div class="e">🏝️</div><div><b>El Nido · 4 nights at Laya 🏖️</b><span class="m">Lagoons 🛶 · island hopping 🚤 · ATV & waterfalls 🏍️💦 · zipline 🪂</span></div></div>
+    <div class="leg"><div class="e">🏄</div><div><b>Siargao · 5 nights</b><span class="m">Surf 🌊 · motorbike 🛵 · rope swing 🌴 · rock pools 🪨 · coconuts 🥥 · best food 🍕</span></div></div>
+    <div class="leg"><div class="e">🛫</div><div><b>Home Sat 22</b><span class="m">Land in Dubai ~01:15 Sun 23. Sunday to rest, back at work Monday 😌</span></div></div>
+  </div>
+  <div class="card big">
+    🕌 <b>Eid trick:</b> Eid al-Adha (expected Sat 15 – Tue 18 May) gives 4 paid days off, right in the middle of the trip. You need <b>6 leave days</b> (Wed 12, Thu 13, Fri 14, Wed 19, Thu 20, Fri 21) for 11 days away 🙌<br>🛫 <b>Leave Tuesday night</b> (Emirates ~03:00 Wed), and <b>back by 1am Sunday</b>.<br>
+    🌦️ <b>Why El Nido first:</b> the rainy season hits the west side (Palawan) first, around late May. Siargao, on the east side, is barely affected.<br>
+    ✈️ <b>Why Cebu:</b> it has direct flights to both El Nido and Siargao. Manila no longer does.
+  </div>
+  <div class="legend">Buttons: 📍 Map · 📸 Photos · ▶️ Video · 🔗 Book/info. Map works offline once you've downloaded the area in Google Maps. 📸 and ▶️ need signal.</div>
+ 
+  <h2>🤙 Live it like a local</h2>
+  <div class="card">
+    <div class="tip"><div class="e">🍛</div><div><b>Carinderias:</b> local canteens. Point at the pots and get rice plus 2 dishes for ~₱100–150. The cheapest and most real meals.</div></div>
+    <div class="tip"><div class="e">🥥</div><div><b>Buko (young coconut):</b> drink it, then ask them to split it and scoop the meat. Roadside stalls everywhere.</div></div>
+    <div class="tip"><div class="e">🍧</div><div><b>Halo-halo:</b> shaved ice, ube and leche flan. The 3pm heat fix.</div></div>
+    <div class="tip"><div class="e">🍌</div><div><b>Boodle fight:</b> a feast on banana leaves, eaten with your hands. You'll do this on Day 8.</div></div>
+    <div class="tip"><div class="e">🛺</div><div><b>Tricycles</b> for short rides (agree the price first). <b>Grab</b> works in Cebu.</div></div>
+    <div class="tip"><div class="e">🗣️</div><div>"<b>Salamat</b>" = thank you · "<b>Magkano?</b>" = how much? · "<b>Ingat</b>" = take care</div></div>
+    <div class="tip"><div class="e">💵</div><div><b>Cash is king</b> on the islands, and ATMs can run dry. Take out pesos in Cebu.</div></div>
+  </div>
+ 
+  <h2>🎒 Practical</h2>
+  <div class="card">
+    <div class="tip"><div class="e">🛂</div><div><b>Entry:</b> EU passport = 30 days visa-free. Passport valid for 6+ months, plus a return ticket.</div></div>
+    <div class="tip"><div class="e">📲</div><div><b>eTravel</b> is free and mandatory for both of you, within 72h before arrival and again before you leave. <a class="btn" href="https://etravel.gov.ph">🔗 etravel.gov.ph</a></div></div>
+    <div class="tip"><div class="e">🌡️</div><div><b>Weather:</b> 30–34°C, humid, short afternoon storms ⛈️ possible near the end of May.</div></div>
+    <div class="tip"><div class="e">🔌</div><div><b>Power:</b> 220V, type A/B/C plugs. Bring a universal adapter.</div></div>
+    <div class="tip"><div class="e">🪖</div><div><b>Safety:</b> helmet on scooters. Beginners avoid reef breaks at low tide. Check tides for the rock pools.</div></div>
+    <div class="tip"><div class="e">🧴</div><div><b>Pack:</b> reef shoes 🩴 · rash guard · reef-safe sunscreen · dry bag · waterproof phone pouch · rain jacket · seasickness tablets 💊</div></div>
+  </div>
+  <div class="card warn">
+    📴 <b>Before you fly:</b> Google Maps → download offline areas for <b>El Nido + Lio</b>, <b>all of Siargao</b> and <b>Mactan/Cebu</b>. Save this file to Files, and screenshot tickets and QR codes.
+  </div>
+</div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button class="tab" data-v="plan" role="tab"><span class="e">📅</span>Plan</button>
+  <button class="tab" data-v="food" role="tab"><span class="e">🍽️</span>Food</button>
+  <button class="tab" data-v="acts" role="tab"><span class="e">🔥</span>Do</button>
+  <button class="tab" data-v="check" role="tab"><span class="e">✅</span>Checklist</button>
+  <button class="tab" data-v="info" role="tab"><span class="e">🎒</span>Info</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function(){
+var Q=function(s){return encodeURIComponent(s)};
+var MAP=function(q){return 'https://www.google.com/maps/search/?api=1&query='+Q(q)};
+var PH=function(q){return 'https://www.google.com/search?tbm=isch&q='+Q(q)};
+var YT=function(q){return 'https://www.youtube.com/results?search_query='+Q(q)};
+var BK=function(q){return 'https://www.booking.com/searchresults.html?ss='+Q(q)};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function btns(o){var h='';if(o.q){h+='<a class="btn" href="'+MAP(o.q)+'">📍 Map</a><a class="btn" href="'+PH(o.q)+'">📸 Photos</a>'}if(o.v){h+='<a class="btn" href="'+YT(o.v)+'">▶️ Video</a>'}if(o.link){h+='<a class="btn solid" href="'+o.link[1]+'">🔗 '+o.link[0]+'</a>'}return h?'<div class="btns">'+h+'</div>':''}
+function chips(a){return a&&a.length?'<div class="chips">'+a.map(function(c){return '<span class="chip">'+c+'</span>'}).join('')+'</div>':''}
+function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,60)}
+
+var HOTELS=[
+ {area:'🛬 Cebu / Mactan · Wed 12 · 1 night · 🌊 beachfront',note:'Mactan is an island with real beach resorts 15–30 min from the airport. Even for one night, wake up by the sea.',list:[
+  {tier:'💵 BUDGET · 🏖️ on the beach',n:'Costabella Tropical Beach Hotel',p:'~AED 265–440/night · 8.6 ⭐ (1,000+ reviews) · beach + 3 pools',q:'Costabella Tropical Beach Hotel Mactan',bk:'Costabella Tropical Beach Hotel'},
+  {tier:'💵 BUDGET · 🏖️ private beach',n:'Be Resorts Mactan',p:'~AED 320–360/night · beach + pool',q:'Be Resorts Mactan',bk:'Be Resorts Mactan'},
+  {tier:'✨ MID · 🏖️ beach club',n:'Mövenpick Hotel Mactan Island',p:'~AED 475–500/night · 8.6 ⭐',q:'Movenpick Hotel Mactan Island Cebu',bk:'Movenpick Hotel Mactan Island Cebu'},
+  {tier:'⭐ PICK · 🏖️ big beach',n:'Shangri-La Mactan',p:'~AED 780–900/night · 9.2 ⭐ (1,000+ reviews)',q:'Shangri-La Mactan Cebu',bk:'Shangri-La Mactan Cebu',pick:1},
+  {tier:'💎 SPLURGE · 🌴 lagoon village',n:'Plantation Bay Resort',p:'~AED 875–1,160/night · rooms open onto a huge private lagoon',q:'Plantation Bay Resort and Spa Cebu',bk:'Plantation Bay Resort and Spa'},
+  {tier:'💎 SPLURGE · 🏝️ villas',n:'Crimson Resort & Spa Mactan',p:'~AED 750–1,610/night · private beach, villas',q:'Crimson Resort and Spa Mactan',bk:'Crimson Resort and Spa Mactan'}]},
+ {area:'🏝️ El Nido · Thu 13 – Mon 17 · 4 nights · 🌊 on the water',note:'✅ Plan: all 4 nights at Laya El Nido (Corong Corong / Marimegmeg). Island tours pick up from Corong Corong hotels, and many boats leave from Corong Corong beach. The others below are backups if Laya is full.',list:[
+  {tier:'⭐⭐ YOUR PICK · 🏖️ beachfront boutique',n:'Laya El Nido',p:'~AED 435–615/night · 9.2–9.4 ⭐ (new, few reviews) · only 8 suites · pool + beach bar · free cooked breakfast · between Corong Corong and Marimegmeg',q:'Laya El Nido Corong Corong',bk:'Laya El Nido',pick:1},
+  {tier:'💵 BUDGET · 🏖️ beachfront bungalows',n:'Corong Beach Resort',p:'9.3 ⭐ (860+ reviews) · beachfront bungalows on Corong Corong, all-inclusive option · check price',q:'Corong Beach Resort El Nido',bk:'Corong Beach Resort El Nido'},
+  {tier:'💵 BUDGET · 🔞 adults only',n:'Last Frontier Beach Resort',p:'~AED 390/night · 9.4 ⭐ · beachfront B&B with pool, Corong Corong',q:'Last Frontier Beach Resort El Nido',bk:'Last Frontier Beach Resort Adults Only'},
+  {tier:'⭐ PICK · 🔞 adults only',n:'Buko Beach Resort',p:'~AED 545/night · 9.8 ⭐ · beachfront pool on Corong Corong',q:'Buko Beach Resort El Nido',bk:'Buko Beach Resort Adults Only',pick:1},
+  {tier:'✨ MID · 🔞 adults only',n:'Frangipani El Nido',p:'~AED 640/night · minimalist suites, garden pool over a private beach',q:'Frangipani El Nido',bk:'Frangipani El Nido'},
+  {tier:'⭐ PICK · 🏖️ white sand',n:'Mua Tala Hotel',p:'~AED 745–1,000/night · 9.4 ⭐ · right on Marimegmeg beach',q:'Mua Tala Hotel El Nido',bk:'Mua Tala Hotel El Nido',pick:1},
+  {tier:'✨ MID · 🌴 wild beach',n:'ANGKLA Beach Club (Nacpan)',p:'8.8 ⭐ · beachfront on Nacpan · check price · 45 min from town',q:'Angkla Beach Club Nacpan',bk:'ANGKLA Beach Club Boutique Resort'},
+  {tier:'💎 PRIVATE ISLAND',n:'Lagen Island · Cauayan · Pangulasian',p:'~AED 3,300–4,000/night · one-night "wow"',q:'Lagen Island Resort El Nido',bk:'Lagen Island Resort'}]},
+ {area:'🏄 Siargao · Mon 17 – Sat 22 · 5 nights',note:'Stay in General Luna, where all the food, surf and nightlife are',list:[
+  {tier:'💵 BUDGET',n:'Siesta Siargao',p:'~AED 160–200/night · 9.1 ⭐',q:'Siesta Siargao General Luna',bk:'Siesta Siargao'},
+  {tier:'⭐ OUR PICK',n:'The Ohm Siargao Resort',p:'~AED 340/night · 9.3+ ⭐ · pool + café',q:'The Ohm Siargao Resort',bk:'The Ohm Siargao Resort',pick:1},
+  {tier:'✨ MID',n:'Araw Boutique',p:'~AED 325/night',q:'Araw Boutique Siargao',bk:'Araw Boutique General Luna'},
+  {tier:'💎 SPLURGE',n:'Kalinaw Resort (near Cloud 9)',p:'check price',q:'Kalinaw Resort Siargao',bk:'Kalinaw Resort Siargao'}]}
+];
+
+var DAYS=[
+ {d:'Wed 12 May',t:'Arrive in Cebu',s:'🛬 ➜ 🐷 ➜ 🏖️ ➜ 😴',stops:[
+  {i:'🛬',t:'~16:00',n:'Land at Mactan-Cebu airport',d:'Show your eTravel QR code. Buy a local SIM/eSIM at arrivals. Grab to your Mactan beach hotel (15–30 min).',c:['📱 Globe / Smart SIM']},
+  {i:'🐷',t:'Dinner',n:'Cebu lechon',d:'Cebu is THE place for lechon (crispy roast pig). Try it on night one.',c:['💰 ~₱400 pp'],q:"Rico's Lechon Mactan",v:'Cebu lechon'}]},
+ {d:'Thu 13 May',t:'Outdoor shooting 🔫 ➜ fly to El Nido 🏖️',tag:'🔫 adrenaline start',s:'🚐 ➜ 🔫 ➜ 🛫 ➜ 🏖️ ➜ 🌅',stops:[
+  {i:'🚐',t:'~09:30',n:'Range pickup at your Mactan hotel',d:'Pickup time is confirmed after booking. Check out first and bring your bags; ask the operator to hold them or drop you at the airport after.',c:['🪪 bring passports']},
+  {i:'🔫',t:'10:00–11:30',n:'Outdoor live-fire range by the beach',d:'An instructor briefs you, then 30 handgun rounds. Go for the machine gun and shotgun add-ons. Ear and eye protection provided.',c:['💰 ~US$66 base','➕ machine gun +₱1,000','➕ shotgun +₱2,000','⏱ ~30 min shooting'],v:'Cebu outdoor shooting range live fire',link:['Book (Waug)','https://www.waug.com/en/activities/123189']},
+  {i:'🛫',t:'Afternoon',n:'Cebu → El Nido',d:'Book the afternoon flight so the range fits in the morning. ~1h45 on a small propeller plane. Laya is ~10 min from the airport.',c:['🛺 ~₱300']},
+  {i:'🏖️',t:'~17:00',n:'Check in at Laya El Nido',d:'Beachfront, pool, beach bar. Ask the front desk to book your island tours now. Sunset drink at the beach bar.',q:'Laya El Nido Corong Corong'},
+  {i:'🍛',t:'Dinner',n:'Kusina ni Maya',d:'Proper Filipino food: sisig, crispy pata, halo-halo for dessert.',c:['💰 ~₱500 pp'],q:'Kusina ni Maya El Nido'}]},
+ {d:'Fri 14 May',t:'Tour A: the famous lagoons 🛶',tag:'✅ weekday, before the Eid crowds',s:'🚐 ➜ 🚤 ➜ 🛶 ➜ 🐠 ➜ 🍕',stops:[
+  {i:'🚐',t:'~08:00',n:'Pickup at Laya',d:'Tours collect you from Corong Corong hotels, and many boats leave from Corong Corong beach. This is a weekday before Eid, so a regular group boat is fine. Book at Laya the night before.',c:['💵 bring cash for fees']},
+  {i:'🚤',t:'08:30–16:30',n:'Island hopping Tour A',d:'Big Lagoon (rent a kayak 🛶), Small Lagoon swim-through, Secret Lagoon, Shimizu, Seven Commando beach. Lunch on the boat 🍱.',c:['💰 ₱1,200–1,800 pp','🎟️ +₱400 eco fee (once)','🎟️ +₱200 lagoon fee'],q:'Big Lagoon El Nido',v:'El Nido Tour A big lagoon',link:['Klook tours','https://www.klook.com/activity/105262-tour-el-nido-palawan/']},
+  {i:'🍕',t:'Dinner',n:'Trattoria Altrove',d:"El Nido's classic Italian. Wood-fired pizza and seafood pasta.",q:'Trattoria Altrove El Nido'}]},
+ {d:'Sat 15 May · Arafat Day',t:'Tour C: secret beaches 🐢',tag:'🕌 Eid holiday',s:'🚐 ➜ 🚤 ➜ 🕳️ ➜ 🐢 ➜ 🪂 ➜ 🌅',stops:[
+  {i:'🐢',t:'08:30–16:30',n:'Island hopping Tour C',d:'Hidden Beach, Secret Beach (you swim through a hole in the rock 🕳️), Matinloc Shrine, Helicopter Island. The best snorkelling, with a good chance of turtles. Book at Laya the night before.',c:['💰 ₱1,400–1,800 pp','🚐 pickup at Laya'],q:'Secret Beach Matinloc El Nido',v:'El Nido Tour C secret beach'},
+  {i:'🪂',t:'~17:00',n:'Las Cabanas zipline + sunset',d:'Minutes from Laya. Zip from the beach out to the islet if it is still running, then stay for one of the best sunsets in El Nido.',c:['💰 ~AED 40–60 pp'],q:'Las Cabanas Beach El Nido',v:'Las Cabanas zipline El Nido'},
+  {i:'🍹',t:'Dinner',n:'Happiness Beach Bar',d:'Mediterranean food with your toes in the sand.',q:'Happiness Beach Bar El Nido'}]},
+ {d:'Sun 16 May · Eid',t:'ATV, waterfalls & wild beaches 🏍️',tag:'🕌 Eid holiday',s:'🏍️ ➜ 💦 ➜ 🥥 ➜ 🏖️ ➜ 🌅',stops:[
+  {i:'🏍️',t:'08:00',n:'Scooter or ATV/jeepney adventure tour',d:'The road north is bumpy and wild. That is the fun part.',c:['🛵 scooter ~₱500/day','🚙 tour ~USD 32 pp'],v:'El Nido ATV adventure Nacpan'},
+  {i:'💦',t:'09:00',n:'Nagkalit-kalit Falls',d:'Jungle trek with river crossings, then swim under the falls.',c:['🎟️ ~₱250 pp + guide'],q:'Nagkalit-kalit Falls El Nido',v:'Nagkalit-kalit falls'},
+  {i:'🥥',t:'12:30',n:'Lunch in Bucana village + coconut time',d:'Buy a coconut, crack it, drink it, scoop it 🥄.'},
+  {i:'🏖️',t:'14:00',n:'Nacpan twin beach',d:'4 km of golden sand and palms. FREE entry, whatever drivers tell you.',q:'Nacpan Beach El Nido',v:'Nacpan beach drone'},
+  {i:'🍝',t:'Dinner',n:'Bella Vita (walk from Laya)',d:'Italian right on Corong Corong beach. Then pack for tomorrow.',q:'Bella Vita El Nido Corong Corong'}]},
+ {d:'Mon 17 May · Eid',t:'Fly to Siargao 🏄',tag:'🕌 Eid holiday',s:'🛫 ➜ 🛫 ➜ 🌴 ➜ 🍕',stops:[
+  {i:'🛫',t:'Morning',n:'El Nido → Cebu → Siargao',d:'Land by mid-afternoon. Shuttle to General Luna.',c:['🚐 ~₱400 pp']},
+  {i:'🌅',t:'Sunset',n:'Cloud 9 boardwalk',d:'The famous surf tower. Watch the locals rip.',q:'Cloud 9 Boardwalk Siargao',v:'Cloud 9 Siargao surf'},
+  {i:'🍕',t:'Dinner',n:'Kermit',d:"The island's favourite wood-fired pizza. RESERVE ahead.",q:'Kermit Siargao'}]},
+ {d:'Tue 18 May · Eid',t:'Surf + coconut road + rope swing 🌴',tag:'🕌 Eid holiday',s:'🏄 ➜ 🥣 ➜ 🛵 ➜ 🌴 ➜ 🌮',stops:[
+  {i:'🏄',t:'06:30',n:'Surf lesson #1 (2h)',d:"Ask for a beginner spot (e.g. Jacking Horse). May has small, friendly waves. She'll move up faster since she's surfed before. Add drone shots 📸 for the pics.",c:['💰 ~₱1,100 private 2h'],q:'Jacking Horse surf spot Siargao',v:'Siargao surf lesson beginner'},
+  {i:'🥣',t:'Breakfast',n:'Shaka',d:'Smoothie bowls facing Cloud 9.',q:'Shaka Siargao'},
+  {i:'🛵',t:'14:00',n:'Motorbike the coconut road',d:'Endless palms. Stop at the Coconut Mountain View deck.',c:['🛵 ~₱400–600/day','🪪 bring licence + helmet'],q:'Maasin Coconut Road Siargao',v:'Siargao coconut road motorbike'},
+  {i:'🌴',t:'16:00',n:'Maasin River rope swing',d:'Swing off the bent coconut tree into the river 💥.',q:'Maasin River Siargao',v:'Maasin river rope swing Siargao'},
+  {i:'🌮',t:'Dinner',n:"Miguel's Taqueria",d:'Cheap, excellent tacos. The after-surf hangout.',q:"Miguel's Taqueria General Luna"}]},
+ {d:'Wed 19 May',t:'Island hopping + boodle fight 🍌',s:'🚤 ➜ 🏝️ ➜ 🍌 ➜ 🎉',stops:[
+  {i:'🏝️',t:'08:00–15:00',n:'Naked, Daku and Guyam islands',d:'Naked = a sandbar with nothing on it. Daku = BOODLE FIGHT lunch, food on banana leaves eaten by hand 🤲. Guyam = the postcard palm islet.',c:['💰 ~₱1,500 pp with lunch'],q:'Guyam Island Siargao',v:'Siargao island hopping Naked Daku Guyam'},
+  {i:'🎉',t:'Night',n:'La Carinderia ➜ General Luna nightlife',d:'Night out in General Luna.',q:'La Carinderia Siargao'}]},
+ {d:'Thu 20 May',t:'Lagoon jumps + rock pools 🪨',s:'🛶 ➜ 🤸 ➜ 🪨 ➜ 🥘',stops:[
+  {i:'🛶',t:'07:30',n:'Sugba Lagoon',d:'Emerald lagoon in the mangroves. Diving-board jumps 🤸, paddleboard, kayak.',c:['💰 day tour ~USD 49–76 pp'],q:'Sugba Lagoon Siargao',v:'Sugba Lagoon Siargao'},
+  {i:'🪨',t:'Low tide ⚠️',n:'Magpupungko rock pools',d:'Natural pools that ONLY appear at low tide, with cliff-jump ledges. Check the tide table the night before.',q:'Magpupungko Rock Pools',v:'Magpupungko rock pools cliff jump'},
+  {i:'🥘',t:'Sunset',n:'Bravo: paella on the beach',d:'Date-night dinner of the trip 💛.',q:'Bravo Siargao',link:['Bravo','http://www.bravosiargao.com/restaurant/bravo-restaurant.html']}]},
+ {d:'Fri 21 May',t:'Surf #2 + free day 😌',s:'🏄 ➜ 💆 ➜ 🥥 ➜ 🐟',stops:[
+  {i:'🏄',t:'06:30',n:'Surf lesson #2',d:'Or rent boards and go on your own if lesson 1 went well.'},
+  {i:'💆',t:'Afternoon',n:'Massage, café hopping, last coconuts',d:'Leave it open. Repeat whatever you loved most.'},
+  {i:'🐟',t:'Farewell dinner',n:'CEV',d:'Kinilaw (Filipino ceviche). Order the sampler.',q:'CEV Siargao'}]},
+ {d:'Sat 22 May',t:'Fly home 🏠',s:'🛫 ➜ 🛫 ➜ 🇦🇪',stops:[
+  {i:'🛫',t:'Morning',n:'Siargao → Cebu (earliest flight)',d:'Leave 5–6h of buffer before the international flight.'},
+  {i:'🇦🇪',t:'~17:30',n:'Cebu → Dubai (Emirates)',d:'Land ~01:15 Sun 23. Do the departure eTravel first. Sunday = recovery day 😴.'}]}
+];
+
+var FOOD=[
+ {e:'🐷',n:"Rico's Lechon (Mactan Promenade)",a:'Cebu',day:1,vibe:'The famous Cebu roast pig, on the airport road in Mactan. The originator of spicy lechon.',order:['Spicy lechon (the signature), and a plate of regular to compare','Lechon sisig, splashed with their spicy vinegar','Rice + a cold drink'],p:'~₱495 per 250g lechon',q:"Rico's Lechon Mactan Promenade"},
+ {e:'🍛',n:'Kusina ni Maya',a:'El Nido',day:2,vibe:'Filipino home cooking in town. Good first proper Filipino dinner.',order:['Sisig (sizzling chopped pork)','Adobo with garlic rice','Halo-halo for dessert'],p:'~₱500 pp',q:'Kusina ni Maya El Nido'},
+ {e:'🍕',n:'Trattoria Altrove',a:'El Nido',day:3,vibe:'Upstairs brick-oven pizzeria on Calle Hama, often called the best pizza in El Nido. Expect a queue.',order:['Pancetta con Tartufo pizza','Any seafood pasta (imported pasta, made to order)'],p:'Pizza ~₱650',q:'Trattoria Altrove El Nido'},
+ {e:'🥙',n:'Happiness Beach Bar',a:'El Nido',day:4,vibe:'Israeli-Mediterranean on the beach, with swings at the bar.',order:['Mezze plate with hummus + falafel','Chicken schnitzel (~₱400)','Kahlua banana shake'],p:'~₱400–600 pp',q:'Happiness Beach Bar El Nido'},
+ {e:'🍝',n:'Bella Vita',a:'El Nido',day:5,vibe:'Italian right on Corong Corong beach, walking distance from Laya. Easy dinner after the ATV day.',order:['Wood-fired pizza or fresh pasta','Sunset cocktail'],p:'~₱600 pp',q:'Bella Vita El Nido Corong Corong'},
+ {e:'🌶️',n:'Big Bad Thai',a:'El Nido',vibe:'Thai on the beach in town, and they do not hold back on spice.',order:['Pad Thai, red curry or Tom Yum','Spicy Laab Gai','Cocktails: Vanilla Gorilla or Lola Cola'],p:'~₱500 pp',q:'Big Bad Thai El Nido'},
+ {e:'🌅',n:'Republica Sunset Bar',a:'El Nido',vibe:'Bamboo bar on Corong Corong for sunset tapas.',order:['Patatas bravas','Tomato salted bread','Paella'],p:'~₱600 pp',q:'Republica Sunset Bar El Nido'},
+ {e:'🍕',n:'Kermit',a:'Siargao',day:6,vibe:'The island institution since 2010. Wood-fired pizza and fresh pasta. Reserve.',order:['Wood-fired pizza','Fresh pasta (their best-seller)'],p:'~₱500–800 pp',q:'Kermit Siargao',res:1},
+ {e:'🥣',n:'Shaka',a:'Siargao',vibe:'Breakfast facing the Cloud 9 surf tower.',order:['Smoothie bowl','Iced coffee after the morning surf'],p:'~₱350 pp',q:'Shaka Siargao'},
+ {e:'🌮',n:"Miguel's Taqueria",a:'Siargao',day:7,vibe:'Cheap, fast after-surf tacos on Tourism Road.',order:['Fish tacos','Fresh tuna with the spicy sauce','Cold beer'],p:'~₱150–300 pp',q:"Miguel's Taqueria General Luna"},
+ {e:'🍳',n:'La Carinderia',a:'Siargao',day:8,vibe:'Busy local-style spot before a night out.',order:['Whatever is fresh in the pots','Grilled liempo (pork belly)'],p:'~₱200–350 pp',q:'La Carinderia Siargao'},
+ {e:'🥘',n:'Bravo',a:'Siargao',day:9,vibe:'Beachfront Spanish at sunset. Your date-night dinner.',order:['Paella Marinera','Sangria'],p:'~₱800–1,200 pp',q:'Bravo Siargao',link:['Bravo','http://www.bravosiargao.com/restaurant/bravo-restaurant.html']},
+ {e:'🐟',n:'CEV (Ceviche & Kinilaw)',a:'Siargao',day:10,vibe:'Filipino-Peruvian kinilaw shack. Tatler-listed. Reserve or expect a queue.',order:['Pacifico (tuna, coconut leche de tigre, sweet potato, corn)','General Luna or Santa Monica','Grilled fish belly'],p:'~₱600–900 pp',q:'CEV Ceviche Kinilaw Siargao',res:1},
+ {e:'🍢',n:'Harana',a:'Siargao',vibe:'Filipino food facing Tuason Point surf break. A local favourite.',order:['Sizzling sisig','Crispy kangkong'],p:'~₱400 pp',q:'Harana Surf Resort Siargao'},
+ {e:'🥥',n:'Warung',a:'Siargao',vibe:'Proper Indonesian, open 7am to 10pm.',order:['Karedok (peanut sauce salad)','Beef rendang','Pandan sugar balls'],p:'~₱400 pp',q:'Warung Siargao'},
+ {e:'🍜',n:'NĀGA',a:'Siargao',vibe:'Best date-night spot if you want one more fancy dinner.',order:['Naga pork adobo','Seafood laksa','A craft cocktail'],p:'~₱900+ pp',q:'Naga Siargao'},
+ {e:'🍦',n:'Halika',a:'Siargao',vibe:'The best gelato on the island. Afternoon fix.',order:['Two scoops, local flavours'],p:'~₱150',q:'Halika Siargao gelato'}
+];
+
+var ACTS=[
+ {id:'gun',e:'🔫',n:'Outdoor shooting range',a:'Cebu',day:2,d:'Outdoor live-fire range by the beach in Mactan. 30 handgun rounds; add the machine gun and shotgun.',c:['💰 ~US$66 base','➕ MG ₱1,000','➕ shotgun ₱2,000','⏱ ~30 min'],v:'Cebu outdoor shooting range',link:['Book (Waug)','https://www.waug.com/en/activities/123189']},
+ {id:'tourA',e:'🛶',n:'Island hopping Tour A: the lagoons',a:'El Nido',day:3,d:'Big Lagoon kayak, Small Lagoon swim-through, Secret Lagoon, Shimizu, Seven Commando beach. Pickup at Laya.',c:['💰 ₱1,200–1,800','🎟️ +₱400 eco fee','🎟️ +₱200 lagoon fee'],q:'Big Lagoon El Nido',v:'El Nido Tour A big lagoon',link:['Klook','https://www.klook.com/activity/105262-tour-el-nido-palawan/']},
+ {id:'tourC',e:'🐢',n:'Island hopping Tour C: secret beaches',a:'El Nido',day:4,d:'Hidden Beach, Secret Beach swim-through, Matinloc Shrine, Helicopter Island. Best snorkelling, turtles likely.',c:['💰 ₱1,400–1,800'],q:'Secret Beach Matinloc El Nido',v:'El Nido Tour C secret beach'},
+ {id:'zip',e:'🪂',n:'Las Cabanas zipline + sunset',a:'El Nido',day:4,d:'Zip from the beach out to the islet, then one of El Nido\u2019s best sunsets. Minutes from Laya.',c:['💰 ~AED 40–60'],q:'Las Cabanas Beach El Nido',v:'Las Cabanas zipline El Nido'},
+ {id:'atv',e:'🏍️',n:'ATV / scooter adventure north',a:'El Nido',day:5,d:'Rough roads north to the falls and Nacpan. Scooter yourselves or take a jeepney/ATV tour.',c:['🛵 ~₱500/day','🚙 tour ~US$32'],v:'El Nido ATV adventure Nacpan'},
+ {id:'falls',e:'💦',n:'Nagkalit-kalit Falls',a:'El Nido',day:5,d:'Jungle trek with river crossings, swim under the falls.',c:['🎟️ ~₱250 + guide'],q:'Nagkalit-kalit Falls El Nido',v:'Nagkalit-kalit falls'},
+ {id:'nacpan',e:'🏖️',n:'Nacpan twin beach + coconut',a:'El Nido',day:5,d:'4 km of golden sand and palms. Free entry. Crack a coconut in Bucana village.',q:'Nacpan Beach El Nido',v:'Nacpan beach drone'},
+ {id:'cloud9',e:'🌅',n:'Cloud 9 boardwalk sunset',a:'Siargao',day:6,d:'The famous surf tower. Watch the pros.',q:'Cloud 9 Boardwalk Siargao',v:'Cloud 9 Siargao surf'},
+ {id:'surf1',e:'🏄',n:'Surf lesson #1',a:'Siargao',day:7,d:'2h private lesson on a beginner break. Add drone shots for the photos.',c:['💰 ~₱1,100 private 2h'],q:'Jacking Horse surf spot Siargao',v:'Siargao surf lesson beginner'},
+ {id:'coco',e:'🛵',n:'Coconut road by motorbike',a:'Siargao',day:7,d:'Endless palms and the Coconut Mountain View deck.',c:['🛵 ~₱400–600/day'],q:'Maasin Coconut Road Siargao',v:'Siargao coconut road motorbike'},
+ {id:'swing',e:'🌴',n:'Maasin River rope swing',a:'Siargao',day:7,d:'Swing off the bent coconut tree into the river.',q:'Maasin River Siargao',v:'Maasin river rope swing Siargao'},
+ {id:'hop',e:'🍌',n:'Island hopping + boodle fight',a:'Siargao',day:8,d:'Naked sandbar, Daku (boodle fight lunch eaten by hand), Guyam palm islet.',c:['💰 ~₱1,500 with lunch'],q:'Guyam Island Siargao',v:'Siargao island hopping Naked Daku Guyam'},
+ {id:'sugba',e:'🤸',n:'Sugba Lagoon diving board',a:'Siargao',day:9,d:'Emerald lagoon in the mangroves: jumps, paddleboard, kayak.',c:['💰 day tour ~US$49–76'],q:'Sugba Lagoon Siargao',v:'Sugba Lagoon Siargao'},
+ {id:'pools',e:'🪨',n:'Magpupungko rock pools',a:'Siargao',day:9,d:'Only at LOW TIDE. Natural pools with cliff-jump ledges. Check the tide table the night before.',q:'Magpupungko Rock Pools',v:'Magpupungko rock pools cliff jump'},
+ {id:'surf2',e:'🏄',n:'Surf lesson #2 (or rent boards)',a:'Siargao',day:10,d:'Go on your own if lesson 1 went well.'},
+ {id:'massage',e:'💆',n:'Massage + café hop',a:'Siargao',day:10,d:'Free afternoon. Repeat whatever you loved most.'}
+];
+
+
+
+// ---------- local prefs (this phone only) ----------
+// ---------- this phone's prefs ----------
+var KEY='isla_v1';
+var LS={};try{LS=JSON.parse(localStorage.getItem(KEY+'_prefs')||'{}')||{}}catch(e){LS={}}
+function lsSave(){try{localStorage.setItem(KEY+'_prefs',JSON.stringify(LS))}catch(e){}}
+var me=LS.me==='b'?'b':'a';
+
+// ---------- shared trip data (synced through the private GitHub repo) ----------
+// DATA = {v, ticks:{id:item}, check:{id:item}, custom:{id:item}, names:{a,b,t}, del:{'col/id':time}}
+// every item carries t (last change time); the newer copy of each item wins when two phones merge
+var COLS=['ticks','check','custom'];
+function isObj(x){return x&&typeof x==='object'&&!Array.isArray(x)}
+function clean(raw){var d={v:1,ticks:{},check:{},custom:{},names:{a:'',b:'',t:0},del:{}};if(!isObj(raw))return d;
+ COLS.forEach(function(c){if(isObj(raw[c]))Object.keys(raw[c]).forEach(function(k){var it=raw[c][k];if(isObj(it)&&k.length<90){
+   var o={};Object.keys(it).forEach(function(f){var v=it[f];if(typeof v==='string')o[f]=v.slice(0,200);else if(typeof v==='number'&&isFinite(v))o[f]=v;else if(typeof v==='boolean')o[f]=v});d[c][k]=o}})});
+ if(isObj(raw.names)){['a','b'].forEach(function(k){if(typeof raw.names[k]==='string')d.names[k]=raw.names[k].slice(0,24)});if(typeof raw.names.t==='number')d.names.t=raw.names.t}
+ if(isObj(raw.del))Object.keys(raw.del).forEach(function(k){if(typeof raw.del[k]==='number')d.del[k]=raw.del[k]});
+ return d}
+var DATA=clean(null);try{DATA=clean(JSON.parse(localStorage.getItem(KEY)||'null'))}catch(e){}
+function dataSave(){try{localStorage.setItem(KEY,JSON.stringify(DATA))}catch(e){}}
+var S={};function bind(){S.ticks=DATA.ticks;S.check=DATA.check;S.custom=DATA.custom;S.names=DATA.names}bind();
+function merge(x,y){x=clean(x);y=clean(y);var o=clean(null);
+ Object.keys(x.del).concat(Object.keys(y.del)).forEach(function(k){o.del[k]=Math.max(x.del[k]||0,y.del[k]||0)});
+ COLS.forEach(function(c){var keys={};Object.keys(x[c]).concat(Object.keys(y[c])).forEach(function(k){keys[k]=1});
+  Object.keys(keys).forEach(function(k){var p=x[c][k],q=y[c][k],w=!p?q:!q?p:((q.t||0)>(p.t||0)?q:p);if(w&&(w.t||0)>=(o.del[c+'/'+k]||0))o[c][k]=w})});
+ o.names=(y.names.t||0)>(x.names.t||0)?y.names:x.names;return o}
+var EMO={a:'🏄',b:'🐬'};
+function nm(k){return (S.names&&S.names[k])||(k==='a'?'Him':'Her')}
+var toastUndo=null;
+function toast(t,undo){var el=document.getElementById('toast');el.textContent=t;toastUndo=undo||null;
+ if(undo){var b=document.createElement('button');b.textContent='Undo';b.className='undo';el.appendChild(b)}
+ el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(function(){el.classList.remove('on');toastUndo=null},undo?5000:1400)}
+document.getElementById('toast').addEventListener('click',function(e){if(e.target.closest('.undo')&&toastUndo){var f=toastUndo;toastUndo=null;f();document.getElementById('toast').classList.remove('on')}});
+function setBanner(t){var b=document.getElementById('banner');if(!b)return;b.textContent=t||'';b.classList.toggle('on',!!t)}
+function writeDoc(col,id,data){var now=Date.now();
+  if(data===null){delete S[col][id];DATA.del[col+'/'+id]=now}else{data=Object.assign({},data,{t:now});S[col][id]=data}
+  dataSave();rerender(col);if(window.Sync)Sync.changed();}
+function writeNames(){S.names.t=Date.now();DATA.names=S.names;dataSave();if(window.Sync)Sync.changed();}
+function rerender(col){if(col==='ticks'){renderFood();renderActs()}else{renderChecklist()}}
+function setSync(){var el=document.getElementById('sync');if(el)el.textContent=window.Sync?Sync.label():'📱 Saved on this phone'}
+
+// ---------- trip clock + header ----------
+var START=new Date(2027,4,12);
+function dayIndexToday(){var now=new Date();var t=new Date(now.getFullYear(),now.getMonth(),now.getDate());return Math.round((t-START)/864e5)}
+var todayIdx=dayIndexToday();
+function renderHeader(){var hi=document.getElementById('hi'),big=document.getElementById('big');
+ var hey=(me==='b'?'🐬 Hi ':'🤙 Hey ')+nm(me)+' · ';
+ if(todayIdx<0){hi.textContent=hey+'Wed 12 – Sat 22 May 2027';big.textContent=(me==='b'?'🏝️ ':'⏳ ')+(-todayIdx)+' days to go'}
+ else if(todayIdx<DAYS.length){var d=DAYS[todayIdx];hi.textContent=hey+'Day '+(todayIdx+1)+' of '+DAYS.length;big.textContent=d.t}
+ else{hi.textContent=hey+'Wed 12 – Sat 22 May 2027';big.textContent='Trip done 🤙 Salamat!'}
+ document.getElementById('who-a').textContent=EMO.a+' '+nm('a');document.getElementById('who-b').textContent=EMO.b+' '+nm('b');
+ document.getElementById('who-a').classList.toggle('on',me==='a');document.getElementById('who-b').classList.toggle('on',me==='b');
+ document.body.classList.toggle('her',me==='b');
+ var tabsE=me==='b'?{plan:'🗓️',food:'🍓',acts:'🐬',check:'🌸',info:'🏔️'}:{plan:'📅',food:'🍽️',acts:'🔥',check:'✅',info:'🎒'};
+ document.querySelectorAll('.tab').forEach(function(t){t.querySelector('.e').textContent=tabsE[t.dataset.v]});
+ var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.setAttribute('content',me==='b'?'#f59bc2':'#0e7c6b');}
+document.getElementById('who-a').addEventListener('click',function(){me='a';LS.me='a';lsSave();renderAll();toast('🤙 Switched to '+nm('a'))});
+document.getElementById('who-b').addEventListener('click',function(){me='b';LS.me='b';lsSave();renderAll();toast('🐬 Hi '+nm('b')+'!')});
+document.getElementById('who-edit').addEventListener('click',function(){var r=document.getElementById('renamer');r.classList.toggle('on');var i=document.getElementById('rename-in');i.value=nm(me);if(r.classList.contains('on'))i.focus()});
+document.getElementById('rename-save').addEventListener('click',function(){var v=document.getElementById('rename-in').value.trim().slice(0,24);if(!v)return;S.names={a:nm('a'),b:nm('b')};S.names[me]=v;writeNames();document.getElementById('renamer').classList.remove('on');renderAll()});
+
+var cur=(todayIdx>=0&&todayIdx<DAYS.length)?todayIdx:0;
+
+// ---------- plan ----------
+function renderChips(){document.getElementById('daychips').innerHTML=DAYS.map(function(x,i){return '<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+(i===todayIdx?'<span class="today">TODAY</span>':'')+'Day '+(i+1)+' · '+x.d.split(' ').slice(0,2).join(' ')+'</button>'}).join('')}
+function renderDay(){var x=DAYS[cur];
+ document.getElementById('dayview').innerHTML='<div class="dayhead"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="num">Day '+(cur+1)+'</span><span class="date">'+x.d+'</span></div><div class="t">'+x.t+'</div><div class="strip">'+x.s+'</div>'+(x.tag?'<span class="tag">'+x.tag+'</span>':'')+'</div>'+
+ x.stops.map(function(s){return '<div class="stop"><div class="ic">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('');
+ renderChips();var b=document.querySelector('#daychips button.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
+document.getElementById('daychips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;renderDay();window.scrollTo(0,0)});
+document.getElementById('prevday').addEventListener('click',function(){if(cur>0){cur--;renderDay();window.scrollTo(0,0)}});
+document.getElementById('nextday').addEventListener('click',function(){if(cur<DAYS.length-1){cur++;renderDay();window.scrollTo(0,0)}});
+
+// ---------- ticks (food + activities, shared) ----------
+function tickMeta(t){if(!t||!t.done)return '';return '<div class="sub">✓ '+esc(nm(t.by))+'</div>'}
+function dayLabel(n){return n?'📅 Day '+n+' · '+DAYS[n-1].d.split(' · ')[0]:'⭐ Extra pick'}
+var fFilter='All';
+function renderFood(){var areas=['All','Cebu','El Nido','Siargao'];
+ document.getElementById('foodfilter').innerHTML=areas.map(function(a){return '<button data-a="'+a+'" class="'+(a===fFilter?'on':'')+'">'+({All:'🍽️ All',Cebu:'🛬 Cebu','El Nido':'🏖️ El Nido',Siargao:'🏄 Siargao'})[a]+'</button>'}).join('');
+ var list=FOOD.filter(function(f){return fFilter==='All'||f.a===fFilter});
+ document.getElementById('foodlist').innerHTML=list.map(function(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate</label></div>'+
+  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips(['💰 '+f.p])+btns(f)+'</div>'}).join('')}
+document.getElementById('foodfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fFilter=b.dataset.a;renderFood()});
+function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];return t&&t.done}).length;
+ document.getElementById('actcount').textContent='✅ '+done+' of '+ACTS.length+' done together';document.getElementById('actbar').style.width=(done/ACTS.length*100)+'%';
+ var groups=[['Cebu','🛬'],['El Nido','🏖️'],['Siargao','🏄']];
+ document.getElementById('actlist').innerHTML=groups.map(function(g){return '<h3>'+g[1]+' '+g[0]+'</h3>'+ACTS.filter(function(a){return a.a===g[0]}).map(function(a){var k='a-'+a.id,t=S.ticks[k],on=!!(t&&t.done);
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips(a.c)+btns(a)+'</div>'}).join('')}).join('')}
+
+// ---------- checklist (shared) ----------
+var CHK=[
+ {c:'✈️ Bookings',items:[
+  ['leave','🧑‍💼','Leave approved by HR (12–14 + 19–21 May)','Do now'],
+  ['intl','✈️','Dubai ⇄ Cebu flights (or Cebu Pacific via Manila)','By 31 Jan'],
+  ['f-eni','🛫','Cebu → El Nido, Thu 13 afternoon','By end Feb'],
+  ['f-iao','🛫','El Nido → Cebu → Siargao, Mon 17','By end Feb'],
+  ['f-ceb','🛫','Siargao → Cebu, Sat 22 (earliest flight)','By end Feb'],
+  ['bags','🧳','Checked bags added on domestic flights','With flights'],
+  ['h-cebu','🏖️','Mactan beach hotel, Wed 12','By end Feb'],
+  ['h-laya','🏖️','Laya El Nido, 4 nights (13–17 May)','By 31 Jan'],
+  ['h-siargao','🏄','Siargao hotel, 5 nights (17–22 May)','By end Feb'],
+  ['gun','🔫','Outdoor shooting range, Thu 13 10:00','After flights'],
+  ['ins','🛡️','Travel insurance (motorbikes, ATVs, cliff jumps)','With flights'],
+  ['resto','🍽️','Reserve Kermit, CEV and Bravo','A few days before']]},
+ {c:'🛂 Documents',items:[
+  ['pp-a','🛂','{a}: passport valid 6+ months after trip','Check now'],
+  ['pp-b','🛂','{b}: passport valid 6+ months after trip','Check now'],
+  ['visa-b','📄','{b}: confirm entry rules for her passport','Check now'],
+  ['et-a','📲','{a}: eTravel done (etravel.gov.ph)','9–11 May'],
+  ['et-b','📲','{b}: eTravel done (etravel.gov.ph)','9–11 May'],
+  ['lic','🪪','Driving licence for scooters','Before you fly'],
+  ['copies','🗂️','Screenshots of tickets, hotels, insurance','Before you fly']]},
+ {c:'💵 Money',items:[
+  ['bank','🏦','Banks told about the trip','Week before'],
+  ['card','💳','Card with no foreign-transaction fees','Week before'],
+  ['cash','💵','Pesos cash for islands (draw in Cebu)','Day 1'],
+  ['backup','🆘','Backup card kept in a different bag','Packing']]},
+ {c:'📱 Phone',items:[
+  ['esim','📶','eSIM / local SIM sorted','Before you fly'],
+  ['maps','🗺️','Google Maps offline: Mactan, El Nido, Siargao','Week before'],
+  ['home','📲','This app on the Home Screen (both phones)','Now'],
+  ['grab','🚕','Grab app installed','Before you fly'],
+  ['tide','🌊','Tide app (for Magpupungko rock pools)','Before Siargao']]},
+ {c:'🎒 Packing',items:[
+  ['reef','🩴','Reef shoes','Packing'],['rash','👕','Rash guards','Packing'],['sun','🧴','Reef-safe sunscreen','Packing'],
+  ['dry','🎒','Dry bag','Packing'],['pouch','📱','Waterproof phone pouch','Packing'],['rain','🧥','Light rain jacket','Packing'],
+  ['adapt','🔌','Universal adapter (220V, type A/B/C)','Packing'],['sick','💊','Seasickness tablets','Packing'],
+  ['mozzie','🦟','Mosquito repellent','Packing'],['swim','👙','Swimwear ×3','Packing'],['hat','🧢','Hat + sunglasses','Packing'],
+  ['power','🔋','Power bank','Packing'],['cam','📷','GoPro / action cam (optional)','Packing'],['aid','🩹','Basic first-aid kit','Packing']]}
+];
+var CATS=CHK.map(function(g){return g.c});
+function txt(s){return esc(s).replace('{a}',esc(nm('a'))).replace('{b}',esc(nm('b')))}
+function ownLabel(o){return o==='a'?EMO.a+' '+esc(nm('a')):o==='b'?EMO.b+' '+esc(nm('b')):o==='both'?'👫 Both':'👤 Who?'}
+function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}catch(e){return ''}}
+function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
+ return '<div class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
+  (due?'<div class="due">⏰ '+esc(due)+'</div>':'')+(on?'<div class="meta">✓ '+esc(nm(st.by))+(st.at?' · '+fmtDate(st.at):'')+'</div>':'')+'</div>'+
+  '<button class="own" data-own="'+id+'">'+ownLabel(st.owner)+'</button>'+(custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+'</div>'}
+function renderChecklist(){
+ var all=[];CHK.forEach(function(g){g.items.forEach(function(it){all.push(it[0])})});Object.keys(S.custom).forEach(function(k){all.push(k)});
+ var done=all.filter(function(k){return S.check[k]&&S.check[k].done});
+ var byA=done.filter(function(k){return S.check[k].by==='a'}).length,byB=done.length-byA;
+ document.getElementById('chkcount').textContent='✅ '+done.length+' of '+all.length+' sorted';
+ document.getElementById('chkbar').style.width=(all.length?done.length/all.length*100:0)+'%';
+ document.getElementById('chkscore').innerHTML='<span>'+EMO.a+' '+esc(nm('a'))+' · '+byA+'</span><span>'+EMO.b+' '+esc(nm('b'))+' · '+byB+'</span>';
+ var cust=Object.keys(S.custom).map(function(k){return [k,S.custom[k]]}).sort(function(x,y){return (x[1].created||0)-(y[1].created||0)});
+ document.getElementById('chklist').innerHTML=CHK.map(function(g){
+  var rows=g.items.map(function(it){return itemRow(it[0],it[1],txt(it[2]),it[3],false)}).join('');
+  rows+=cust.filter(function(c){return c[1].cat===g.c}).map(function(c){return itemRow(c[0],'⭐',esc(c[1].text),'',true)}).join('');
+  var n=g.items.length+cust.filter(function(c){return c[1].cat===g.c}).length;
+  var d=g.items.filter(function(it){return S.check[it[0]]&&S.check[it[0]].done}).length+cust.filter(function(c){return c[1].cat===g.c&&S.check[c[0]]&&S.check[c[0]].done}).length;
+  return '<div class="cat">'+g.c+'<span>'+d+'/'+n+'</span></div>'+rows}).join('');
+ var sel=document.getElementById('addcat');if(!sel.options.length)sel.innerHTML=CATS.map(function(c){return '<option>'+c+'</option>'}).join('');}
+var OWN=['','a','b','both'];
+document.getElementById('chklist').addEventListener('click',function(e){
+ var o=e.target.closest('[data-own]');if(o){var id=o.dataset.own,st=Object.assign({},S.check[id]||{});var i=OWN.indexOf(st.owner||'');st.owner=OWN[(i+1)%OWN.length];writeDoc('check',id,st);return}
+ var d=e.target.closest('[data-delc]');if(d){var id2=d.dataset.delc,keepC=S.custom[id2],keepK=S.check[id2];writeDoc('custom',id2,null);if(keepK)writeDoc('check',id2,null);
+  toast('🗑️ Removed',function(){if(keepC)writeDoc('custom',id2,keepC);if(keepK)writeDoc('check',id2,keepK)})}});
+document.getElementById('addbtn').addEventListener('click',function(){var i=document.getElementById('addtext'),v=i.value.trim().slice(0,80);if(!v)return;
+ var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
+document.getElementById('addtext').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('addbtn').click()});
+
+// shared change handler for all tick boxes
+document.addEventListener('change',function(e){var i=e.target;
+ if(i.dataset.tick){var k=i.dataset.tick;writeDoc('ticks',k,i.checked?{done:true,by:me,at:Date.now()}:{done:false,by:me,at:Date.now()});if(i.checked)toast(me==='b'?'🐬 Yay!':'🤙 Nice');}
+ else if(i.dataset.chk){var id=i.dataset.chk,st=Object.assign({},S.check[id]||{});st.done=i.checked;st.by=me;st.at=Date.now();writeDoc('check',id,st);if(i.checked)toast(me==='b'?'🌸 Sorted!':'✅ Sorted')}});
+
+// ---------- info ----------
+var pFilter='flights';
+var PREP=[['flights','✈️ Flights'],['stay','🏨 Hotels'],['budget','💰 Budget'],['tips','🤙 Tips']];
+function renderPrep(){document.getElementById('prepfilter').innerHTML=PREP.map(function(p){return '<button data-p="'+p[0]+'" class="'+(p[0]===pFilter?'on':'')+'">'+p[1]+'</button>'}).join('');
+ document.querySelectorAll('.pp').forEach(function(el){el.style.display=el.id==='prep-'+pFilter?'block':'none'})}
+document.getElementById('prepfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pFilter=b.dataset.p;renderPrep()});
+document.getElementById('hotels').innerHTML=HOTELS.map(function(a){
+ return '<div class="card"><b>'+a.area+'</b><div class="legend">'+a.note+'</div></div><div class="grid2">'+a.list.map(function(h){
+  return '<div class="card hotel'+(h.pick?' pick':'')+'"><div class="tier">'+h.tier+'</div><div class="n">'+h.n+'</div><div class="legend">'+h.p+'</div>'+btns({q:h.q,link:['Booking.com',BK(h.bk)]})+'</div>'}).join('')+'</div>'}).join('');
+
+// ---------- tabs + hash ----------
+var VIEWS=['plan','food','acts','check','info'];
+function show(v){if(VIEWS.indexOf(v)<0)v='plan';VIEWS.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===v)});
+ document.querySelectorAll('.tab').forEach(function(t){var on=t.dataset.v===v;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
+ if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}window.scrollTo(0,0)}
+document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){show(t.dataset.v)})});
+window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
+
+function renderAll(){renderHeader();renderDay();renderFood();renderActs();renderChecklist();renderPrep()}
+renderAll();setSync();show(location.hash.slice(1)||'plan');
+
+
+// ---------- sync: one data.json in the private GitHub repo, shared by both phones ----------
+var Sync = (function () {
+  var CFG_KEY = KEY + '_sync';
+  var DEFAULT_REPO = 'HaxenbaneYC/isla-habibi-data';
+  var cfg = {};
+  try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { cfg = {}; }
+  if (typeof cfg.token !== 'string') cfg.token = '';
+  if (typeof cfg.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) cfg.repo = DEFAULT_REPO;
+  var state = { busy: false, dirty: false, last: Number(cfg.last) || 0, err: '' };
+  var pushTimer = null;
+
+  function saveCfg() { try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
+  function url() { return 'https://api.github.com/repos/' + cfg.repo + '/contents/data.json'; }
+  function headers() {
+    return { 'Authorization': 'Bearer ' + cfg.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+  }
+  function b64encode(str) {
+    var bytes = new TextEncoder().encode(str), bin = '';
+    for (var i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function b64decode(b64) {
+    var bin = atob(String(b64).replace(/\s/g, '')), bytes = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+  function fail(res) {
+    if (res.status === 401) return 'token is wrong or expired';
+    if (res.status === 403) return 'token has no access (needs Contents: read and write)';
+    if (res.status === 404) return 'repo not found, or the token can\u2019t see it';
+    return 'GitHub said ' + res.status;
+  }
+
+  function pull() {
+    return fetch(url() + '?t=' + Date.now(), { headers: headers(), cache: 'no-store' }).then(function (res) {
+      if (res.status === 404) return res.json().then(function (j) {
+        // a missing file is fine (first sync); a missing repo is not
+        if (j && /not found/i.test(j.message || '')) return fetch('https://api.github.com/repos/' + cfg.repo, { headers: headers(), cache: 'no-store' })
+          .then(function (r) { if (!r.ok) throw new Error(fail(r)); return { data: null, sha: null }; });
+        return { data: null, sha: null };
+      });
+      if (!res.ok) throw new Error(fail(res));
+      return res.json().then(function (j) {
+        var parsed = null;
+        try { parsed = JSON.parse(b64decode(j.content)); } catch (e) { parsed = null; }
+        return { data: parsed, sha: j.sha };
+      });
+    });
+  }
+  function put(data, sha) {
+    var body = { message: 'Sync from ' + nm(me) + ' \u00b7 ' + new Date().toISOString().slice(0, 16), content: b64encode(JSON.stringify(data, null, 1)) };
+    if (sha) body.sha = sha;
+    return fetch(url(), { method: 'PUT', headers: headers(), body: JSON.stringify(body) }).then(function (res) {
+      if (res.status === 409 || res.status === 422) { var e = new Error('conflict'); e.conflict = true; throw e; }
+      if (!res.ok) throw new Error(fail(res));
+      return res.json();
+    });
+  }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+
+  function apply(merged) {
+    if (same(merged, DATA)) return;
+    DATA = merged; bind(); dataSave();
+    renderAll();
+  }
+
+  // pull, merge, and push back only if this phone has something the repo lacks
+  function run(tries) {
+    if (!cfg.token) { setSync(); return Promise.resolve(); }
+    if (state.busy) { state.again = true; return Promise.resolve(); }
+    state.busy = true; state.dirty = false; setSync();
+    return pull().then(function (r) {
+      var remote = r.data ? clean(r.data) : null;
+      var merged = remote ? merge(DATA, remote) : clean(DATA);
+      apply(merged);
+      if (remote && same(merged, remote)) return null;
+      return put(merged, r.sha);
+    }).then(function () {
+      state.err = ''; state.last = Date.now(); cfg.last = state.last; saveCfg();
+    }).catch(function (e) {
+      if (e && e.conflict && (tries || 0) < 3) { state.busy = false; return run((tries || 0) + 1); }
+      state.err = (e && e.message) || 'no connection';
+      if (/fetch|network|load failed/i.test(state.err)) state.err = 'no connection, will retry';
+    }).then(function () {
+      state.busy = false; setSync(); renderSettings();
+      if (state.again || state.dirty) { state.again = false; schedule(1500); }
+    });
+  }
+  function schedule(ms) { clearTimeout(pushTimer); pushTimer = setTimeout(function () { run(0); }, ms); }
+
+  function ago(t) {
+    var s = Math.round((Date.now() - t) / 1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s / 60) + ' min ago';
+    if (s < 86400) return Math.round(s / 3600) + ' h ago';
+    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  }
+  function label() {
+    if (!cfg.token) return '📱 Only on this phone · set up sync in Info';
+    if (state.busy) return '🔄 Syncing…';
+    if (state.err) return '⚠️ Sync: ' + state.err;
+    if (state.dirty) return '🔄 Waiting to sync…';
+    return state.last ? '☁️ Shared with your partner · synced ' + ago(state.last) : '☁️ Shared with your partner';
+  }
+  function renderSettings() {
+    var st = document.getElementById('syncstatus'); if (!st) return;
+    st.textContent = cfg.token ? label() : 'Not set up yet. Both phones paste the same token below, then ticks, names and added items stay in sync.';
+    document.getElementById('repoName').textContent = cfg.repo;
+    document.getElementById('tok').placeholder = cfg.token ? 'Token saved ✓ (paste a new one to replace)' : 'Paste GitHub token (github_pat_…)';
+    document.getElementById('tokforget').style.display = cfg.token ? '' : 'none';
+    document.getElementById('syncnow').style.display = cfg.token ? '' : 'none';
+  }
+
+  document.getElementById('toksave').addEventListener('click', function () {
+    var i = document.getElementById('tok'), v = i.value.trim();
+    if (!/^(github_pat_|ghp_)[A-Za-z0-9_]{20,}$/.test(v)) { toast('⚠️ That doesn\u2019t look like a GitHub token'); return; }
+    cfg.token = v; i.value = ''; saveCfg(); toast('🔐 Token saved'); renderSettings(); run(0);
+  });
+  document.getElementById('syncnow').addEventListener('click', function () { run(0); });
+  document.getElementById('tokforget').addEventListener('click', function () {
+    var old = cfg.token; cfg.token = ''; saveCfg(); setSync(); renderSettings();
+    toast('Token removed', function () { cfg.token = old; saveCfg(); setSync(); renderSettings(); });
+  });
+
+  // check for the partner's changes when the app comes to the front, and every 45 s while open
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { if (state.dirty) run(0); } else run(0);
+  });
+  setInterval(function () { if (!document.hidden) run(0); }, 45000);
+  setInterval(setSync, 30000);
+
+  return {
+    changed: function () { state.dirty = true; setSync(); schedule(2500); },
+    label: label,
+    start: function () { renderSettings(); setSync(); run(0); },
+    _cfg: cfg
+  };
+})();
+window.Sync = Sync;
+Sync.start();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+
+window.__booted=true;
+})();
+</script>
+<script>
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  var swc = navigator.serviceWorker, had = !!swc.controller, waiting = false;
+  function busy() { var a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT"); }
+  swc.addEventListener("controllerchange", function () {
+    if (!had) { had = true; return; }
+    if (busy()) { waiting = true; return; }   // don't lose typing: reload when the app is next left
+    location.reload();
+  });
+  document.addEventListener("visibilitychange", function () { if (document.hidden && waiting) location.reload(); });
+  window.addEventListener("load", function () {
+    swc.register("sw.js", { updateViaCache: "none" }).then(function (reg) {
+      document.addEventListener("visibilitychange", function () { if (!document.hidden) reg.update().catch(function(){}); });
+    }).catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

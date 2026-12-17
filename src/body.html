@@ -1,0 +1,163 @@
+<div class="top">
+  <div class="hi" id="hi">🇵🇭 Wed 12 – Sat 22 May 2027</div>
+  <div class="big" id="big">El Nido + Siargao</div>
+  <div class="route">🛬 Cebu ➜ 🏖️ El Nido ➜ 🏄 Siargao ➜ 🛫</div>
+  <div class="decor" aria-hidden="true">🐬 ⛰️ 🌸 🐚 🌊 🏔️ 🐬 ✨ 🌺</div>
+  <div class="who"><button id="who-a">🏄 Him</button><button id="who-b">🐬 Her</button><button class="edit" id="who-edit" aria-label="Rename">✏️</button></div>
+  <div class="renamer" id="renamer"><input id="rename-in" maxlength="24" placeholder="Your name"><button id="rename-save">Save</button></div>
+  <div class="sync" id="sync"></div>
+</div>
+<main>
+  <!-- PLAN -->
+  <section class="view" id="v-plan">
+    <div class="chiprow" id="daychips" aria-label="Pick a day"></div>
+    <div id="dayview"></div>
+    <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div>
+  </section>
+
+  <!-- FOOD -->
+  <section class="view" id="v-food">
+    <h2>🍽️ Where to eat & what to order</h2>
+    <div class="chiprow" id="foodfilter"></div>
+    <div id="foodlist"></div>
+    <div class="card warn">🤙 <b>Eat like a local:</b> at carinderias (small canteens), point at the pots and get rice + 2 dishes for about ₱100–150. Grab a <b>buko</b> (young coconut) at any roadside stall: drink it, then ask them to split it so you can scoop the meat. <b>Halo-halo</b> is the 3pm heat fix.</div>
+  </section>
+
+  <!-- ACTIVITIES -->
+  <section class="view" id="v-acts">
+    <h2>🔥 Activities</h2>
+    <div class="card"><div id="actcount" class="legend"></div><div class="progress"><i id="actbar" style="width:0%"></i></div></div>
+    <div id="actlist"></div>
+  </section>
+
+  <!-- CHECKLIST -->
+  <section class="view" id="v-check">
+    <h2>✅ Our checklist</h2>
+    <div class="banner" id="banner"></div>
+    <div class="card"><div id="chkcount" class="legend"></div><div class="progress"><i id="chkbar" style="width:0%"></i></div><div class="score" id="chkscore"></div>
+      <div class="legend" style="margin-top:8px">Tick when it's sorted. Tap 👤 to say who's on it. Both phones see the same list.</div></div>
+    <div id="chklist"></div>
+    <div class="card"><b>➕ Add something</b><div class="addrow"><input id="addtext" maxlength="80" placeholder="e.g. Buy underwater camera"><select id="addcat"></select><button id="addbtn">Add</button></div></div>
+  </section>
+
+  <!-- INFO -->
+  <section class="view" id="v-info">
+    <h2>🎒 Flights, hotels & money</h2>
+    <div class="card" id="synccard"><b>🔄 Sync with your partner</b>
+      <div class="legend" id="syncstatus" style="margin:6px 0 10px"></div>
+      <div class="addrow"><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste GitHub token (github_pat_…)"><button id="toksave">Save</button></div>
+      <div class="addrow" style="margin-top:8px"><button id="syncnow">🔄 Sync now</button><button id="tokforget">Forget token</button></div>
+      <details class="how"><summary>How to get the token (one time)</summary><ol>
+        <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
+        <li>Name it <i>Isla Habibi</i>, expiry: after the trip (e.g. 30 Jun 2027).</li>
+        <li><b>Repository access → Only select repositories →</b> <code id="repoName"></code>.</li>
+        <li><b>Permissions → Contents → Read and write</b>. Nothing else.</li>
+        <li>Generate, copy, paste it here. Send the same token to your partner privately and paste it on their phone too.</li>
+      </ol><div class="legend">The token stays on the phone. It can only touch the trip data repo.</div></details>
+    </div>
+    <div class="chiprow" id="prepfilter"></div>
+    <div id="prep-flights" class="pp">
+  <h2>✈️ Flights</h2>
+  <div class="grid2">
+    <div class="card pick">
+      <div class="hotel"><div class="tier">⭐ OPTION 1 · EASIEST</div></div>
+      <div class="n"><b>Emirates direct Dubai ⇄ Cebu</b></div>
+      <div class="d">🕒 Leave ~03:00 → land Cebu ~16:00<br>🔙 Back ~17:30 → Dubai ~01:15</div>
+      <div class="chips"><span class="chip">💰 ~AED 3,000–4,000 return pp</span><span class="chip">✅ 2 fewer flights</span></div>
+      <div class="btns"><a class="btn solid" href="https://www.emirates.com">🔗 Emirates</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20DXB%20to%20CEB%20on%202027-05-12%20returning%202027-05-22">🔎 Google Flights</a></div>
+    </div>
+    <div class="card">
+      <div class="hotel"><div class="tier">💸 OPTION 2 · CHEAPER</div></div>
+      <div class="n"><b>Cebu Pacific direct Dubai ⇄ Manila, then Manila ⇄ Cebu</b></div>
+      <div class="d">🗓️ Flies Tue/Thu/Sat/Sun, which fits ✅: out <b>Tue 11 night</b> (lands Manila Wed 12 midday), back <b>Sat 22</b>.<br>⚠️ 3 flights on the last day (Siargao → Cebu → Manila → Dubai). Book everything on one ticket.</div>
+      <div class="chips"><span class="chip">💰 ~AED 2,300–2,800 pp incl. Manila–Cebu</span><span class="chip">💡 saves ~AED 1,000</span></div>
+      <div class="btns"><a class="btn solid" href="https://www.cebupacificair.com">🔗 Cebu Pacific</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20DXB%20to%20MNL%20on%202027-05-11%20returning%202027-05-22">🔎 Google Flights</a></div>
+    </div>
+  </div>
+  <div class="card">
+    <b>🇵🇭 Inside the Philippines</b>
+    <table>
+      <tr><td>🗓️ Thu 13</td><td>🛫 Cebu → El Nido (~1h45) · <b>afternoon flight</b>, after shooting</td><td class="r">~AED 300–880</td></tr>
+      <tr><td>🗓️ Mon 17</td><td>🛫 El Nido → Cebu → Siargao</td><td class="r">~AED 430–1,190</td></tr>
+      <tr><td>🗓️ Sat 22</td><td>🛫 Siargao → Cebu (earliest flight)</td><td class="r">~AED 130–310</td></tr>
+    </table>
+    <div class="legend">🧳 Small propeller planes have tight bag limits, so add checked bags when you book.</div>
+    <div class="btns"><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20CEB%20to%20ENI%20on%202027-05-13">🔎 Cebu → El Nido</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20CEB%20to%20IAO%20on%202027-05-17">🔎 Cebu → Siargao</a></div>
+  </div>
+  <div class="card warn big">
+    🛒 <b>When to buy</b><br>
+    1️⃣ <b>Get leave approved</b> first (probation ends ~9 May)<br>
+    2️⃣ <b>Dubai flights: by 31 Jan 2027</b>. Eid is a peak, so prices rise.<br>
+    3️⃣ <b>Domestic flights: by end of Feb 2027</b>. The small planes sell out. Watch for Cebu Pacific seat sales.
+  </div>
+</div>
+    <div id="prep-stay" class="pp"><div id="hotels"></div></div>
+    <div id="prep-budget" class="pp">
+  <h2>💰 Budget per person (AED)</h2>
+  <div class="card">
+    <table>
+      <tr><th></th><th class="r">✈️ Emirates</th><th class="r">💸 Cebu Pac</th></tr>
+      <tr><td>🛫 Dubai flights (Eid)</td><td class="r">3,500</td><td class="r">2,100</td></tr>
+      <tr><td>🔁 Manila ⇄ Cebu</td><td class="r">–</td><td class="r">420</td></tr>
+      <tr><td>🇵🇭 Domestic flights</td><td class="r">1,440</td><td class="r">1,440</td></tr>
+      <tr><td>🏨 Hotels (your half)</td><td class="r">2,050</td><td class="r">2,050</td></tr>
+      <tr><td>🍽️ Food (11 × 110)</td><td class="r">1,210</td><td class="r">1,210</td></tr>
+      <tr><td>🚤 Activities</td><td class="r">1,314</td><td class="r">1,314</td></tr>
+      <tr><td>🛺 Transfers</td><td class="r">200</td><td class="r">200</td></tr>
+      <tr><td>📱 SIM, insurance, tips</td><td class="r">300</td><td class="r">300</td></tr>
+      <tr class="tot"><td>Total</td><td class="r">10,014</td><td class="r">9,034</td></tr>
+    </table>
+    <div class="legend" style="margin-top:8px">🏨 Hotels: Cebu 1 × 300 + Laya 4 × ~525 + Siargao 5 × 340, split by two.<br>🚤 Activities: 🔫 shooting with MG + shotgun ~310 · island tours A+C 188 · fees and kayak 48 · ATV/inland day 150 · zipline 50 · extra/private-boat top-up 94 · surf ×2 138 · island hopping 94 · lagoon day 200 · motorbike 42 · rate ₱16 = AED 1</div>
+  </div>
+  <div class="card warn">✂️ <b>If you go over budget:</b> pick a cheaper Corong Corong backup instead of Laya (−~300) · take Cebu Pacific (−980) · eat at carinderias for half your meals (−300)</div>
+</div>
+    <div id="prep-tips" class="pp">
+  <h2>🗺️ The trip in 10 seconds</h2>
+  <div class="legs">
+    <div class="leg"><div class="e">🛬</div><div><b>Cebu · 1 night</b><span class="m">Lechon 🐷 · beach hotel 🏖️ · next morning: <b>outdoor shooting range 🔫</b></span></div></div>
+    <div class="leg"><div class="e">🏝️</div><div><b>El Nido · 4 nights at Laya 🏖️</b><span class="m">Lagoons 🛶 · island hopping 🚤 · ATV & waterfalls 🏍️💦 · zipline 🪂</span></div></div>
+    <div class="leg"><div class="e">🏄</div><div><b>Siargao · 5 nights</b><span class="m">Surf 🌊 · motorbike 🛵 · rope swing 🌴 · rock pools 🪨 · coconuts 🥥 · best food 🍕</span></div></div>
+    <div class="leg"><div class="e">🛫</div><div><b>Home Sat 22</b><span class="m">Land in Dubai ~01:15 Sun 23. Sunday to rest, back at work Monday 😌</span></div></div>
+  </div>
+  <div class="card big">
+    🕌 <b>Eid trick:</b> Eid al-Adha (expected Sat 15 – Tue 18 May) gives 4 paid days off, right in the middle of the trip. You need <b>6 leave days</b> (Wed 12, Thu 13, Fri 14, Wed 19, Thu 20, Fri 21) for 11 days away 🙌<br>🛫 <b>Leave Tuesday night</b> (Emirates ~03:00 Wed), and <b>back by 1am Sunday</b>.<br>
+    🌦️ <b>Why El Nido first:</b> the rainy season hits the west side (Palawan) first, around late May. Siargao, on the east side, is barely affected.<br>
+    ✈️ <b>Why Cebu:</b> it has direct flights to both El Nido and Siargao. Manila no longer does.
+  </div>
+  <div class="legend">Buttons: 📍 Map · 📸 Photos · ▶️ Video · 🔗 Book/info. Map works offline once you've downloaded the area in Google Maps. 📸 and ▶️ need signal.</div>
+ 
+  <h2>🤙 Live it like a local</h2>
+  <div class="card">
+    <div class="tip"><div class="e">🍛</div><div><b>Carinderias:</b> local canteens. Point at the pots and get rice plus 2 dishes for ~₱100–150. The cheapest and most real meals.</div></div>
+    <div class="tip"><div class="e">🥥</div><div><b>Buko (young coconut):</b> drink it, then ask them to split it and scoop the meat. Roadside stalls everywhere.</div></div>
+    <div class="tip"><div class="e">🍧</div><div><b>Halo-halo:</b> shaved ice, ube and leche flan. The 3pm heat fix.</div></div>
+    <div class="tip"><div class="e">🍌</div><div><b>Boodle fight:</b> a feast on banana leaves, eaten with your hands. You'll do this on Day 8.</div></div>
+    <div class="tip"><div class="e">🛺</div><div><b>Tricycles</b> for short rides (agree the price first). <b>Grab</b> works in Cebu.</div></div>
+    <div class="tip"><div class="e">🗣️</div><div>"<b>Salamat</b>" = thank you · "<b>Magkano?</b>" = how much? · "<b>Ingat</b>" = take care</div></div>
+    <div class="tip"><div class="e">💵</div><div><b>Cash is king</b> on the islands, and ATMs can run dry. Take out pesos in Cebu.</div></div>
+  </div>
+ 
+  <h2>🎒 Practical</h2>
+  <div class="card">
+    <div class="tip"><div class="e">🛂</div><div><b>Entry:</b> EU passport = 30 days visa-free. Passport valid for 6+ months, plus a return ticket.</div></div>
+    <div class="tip"><div class="e">📲</div><div><b>eTravel</b> is free and mandatory for both of you, within 72h before arrival and again before you leave. <a class="btn" href="https://etravel.gov.ph">🔗 etravel.gov.ph</a></div></div>
+    <div class="tip"><div class="e">🌡️</div><div><b>Weather:</b> 30–34°C, humid, short afternoon storms ⛈️ possible near the end of May.</div></div>
+    <div class="tip"><div class="e">🔌</div><div><b>Power:</b> 220V, type A/B/C plugs. Bring a universal adapter.</div></div>
+    <div class="tip"><div class="e">🪖</div><div><b>Safety:</b> helmet on scooters. Beginners avoid reef breaks at low tide. Check tides for the rock pools.</div></div>
+    <div class="tip"><div class="e">🧴</div><div><b>Pack:</b> reef shoes 🩴 · rash guard · reef-safe sunscreen · dry bag · waterproof phone pouch · rain jacket · seasickness tablets 💊</div></div>
+  </div>
+  <div class="card warn">
+    📴 <b>Before you fly:</b> Google Maps → download offline areas for <b>El Nido + Lio</b>, <b>all of Siargao</b> and <b>Mactan/Cebu</b>. Save this file to Files, and screenshot tickets and QR codes.
+  </div>
+</div>
+  </section>
+</main>
+
+<nav class="tabs" role="tablist">
+  <button class="tab" data-v="plan" role="tab"><span class="e">📅</span>Plan</button>
+  <button class="tab" data-v="food" role="tab"><span class="e">🍽️</span>Food</button>
+  <button class="tab" data-v="acts" role="tab"><span class="e">🔥</span>Do</button>
+  <button class="tab" data-v="check" role="tab"><span class="e">✅</span>Checklist</button>
+  <button class="tab" data-v="info" role="tab"><span class="e">🎒</span>Info</button>
+</nav>
+<div class="toast" id="toast" role="status"></div>

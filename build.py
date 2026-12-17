@@ -1,0 +1,146 @@
+"""Build Isla Habibi: concatenate src/ into one page, then write the installable copy into docs/.
+
+Edit src/, never docs/index.html. Run: python3 build.py
+"""
+import hashlib
+import json
+import pathlib
+
+ROOT = pathlib.Path(__file__).parent
+SRC, DOCS = ROOT / 'src', ROOT / 'docs'
+NAME = 'Isla Habibi'
+BG = '#0e7c6b'
+
+
+def read(name):
+    return (SRC / name).read_text(encoding='utf-8')
+
+
+def icon_hash():
+    h = hashlib.sha1()
+    for p in sorted((DOCS / 'icons').glob('*.png')):
+        h.update(p.read_bytes())
+    return h.hexdigest()[:10]
+
+
+HEAD = '''<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="{bg}">
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png?v={ih}">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png?v={ih}">
+<link rel="manifest" href="manifest.webmanifest?v={ih}">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="{name}">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="robots" content="noindex">
+<title>{name} 🏝️</title>
+<style>
+{css}
+#boot-fail{{display:none;position:fixed;inset:0;z-index:99;background:#111413;color:#ecebe6;padding:calc(env(safe-area-inset-top) + 40px) 24px;font:16px/1.5 system-ui,sans-serif}}
+#boot-fail button{{margin-top:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#4fc4ae;color:#111;font-weight:700;font-size:16px}}
+</style>
+</head>
+<body>
+<div id="boot-fail"><b>The app didn’t start.</b><div id="boot-err" style="opacity:.7;margin-top:8px;font-size:13px"></div>
+<button id="boot-reload">Reload the app</button><div style="opacity:.6;margin-top:12px;font-size:13px">Your ticks and settings stay safe.</div></div>
+<script>
+// watchdog: if the app hasn't started in 6 s, offer a clean reload (never touches localStorage)
+window.__booted=false;window.__bootErr='';
+window.addEventListener('error',function(e){{window.__bootErr=String(e.message||e)}});
+setTimeout(function(){{if(window.__booted)return;document.getElementById('boot-err').textContent=window.__bootErr;document.getElementById('boot-fail').style.display='block'}},6000);
+document.getElementById('boot-reload').addEventListener('click',function(){{var p=[];
+ if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){{return Promise.all(r.map(function(x){{return x.unregister()}}))}}));
+ if(window.caches)p.push(caches.keys().then(function(k){{return Promise.all(k.map(function(x){{return caches.delete(x)}}))}}));
+ Promise.all(p).catch(function(){{}}).then(function(){{location.reload()}})}});
+</script>
+'''
+
+TAIL = '''
+<script>
+(function(){{
+{app}
+{sync}
+window.__booted=true;
+}})();
+</script>
+<script>
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {{
+  var swc = navigator.serviceWorker, had = !!swc.controller, waiting = false;
+  function busy() {{ var a = document.activeElement; return a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT"); }}
+  swc.addEventListener("controllerchange", function () {{
+    if (!had) {{ had = true; return; }}
+    if (busy()) {{ waiting = true; return; }}   // don't lose typing: reload when the app is next left
+    location.reload();
+  }});
+  document.addEventListener("visibilitychange", function () {{ if (document.hidden && waiting) location.reload(); }});
+  window.addEventListener("load", function () {{
+    swc.register("sw.js", {{ updateViaCache: "none" }}).then(function (reg) {{
+      document.addEventListener("visibilitychange", function () {{ if (!document.hidden) reg.update().catch(function(){{}}); }});
+    }}).catch(function () {{}});
+  }});
+}}
+</script>
+</body>
+</html>
+'''
+
+SW = '''// {name} service worker · version {ver}
+const VERSION = "{ver}";
+const CACHE = "isla-" + VERSION;
+self.addEventListener("install", e => {{
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(["./", "index.html"].map(u =>
+    fetch(u, {{ cache: "reload" }}).then(r => r.ok && c.put(u, r))))).then(() => self.skipWaiting()));
+}});
+self.addEventListener("activate", e => {{
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+}});
+self.addEventListener("fetch", e => {{
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== "GET" || url.origin !== location.origin) return;           // GitHub API, maps, links: straight to network
+  if (/\\/icons\\/|manifest\\.webmanifest|sw\\.js/.test(url.pathname)) return;    // never serve icons/manifest from cache
+  if (req.mode === "navigate") {{
+    // the saved page opens instantly; the fresh one is stored for next time
+    e.respondWith(caches.open(CACHE).then(c => c.match("index.html").then(hit => {{
+      const fresh = fetch("index.html", {{ cache: "no-store" }}).then(r => {{ if (r.ok) c.put("index.html", r.clone()); return r; }});
+      if (hit) {{ e.waitUntil(fresh.catch(() => {{}})); return hit; }}
+      return fresh.catch(() => c.match("./"));
+    }})));
+    return;
+  }}
+  e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => {{
+    const fresh = fetch(req).then(r => {{ if (r.ok) c.put(req, r.clone()); return r; }});
+    if (hit) {{ e.waitUntil(fresh.catch(() => {{}})); return hit; }}
+    return fresh;
+  }})));
+}});
+'''
+
+
+def main():
+    ih = icon_hash()
+    css, body, app, sync = read('style.css'), read('body.html'), read('app.js'), read('sync.js')
+    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css) + body + TAIL.format(app=app, sync=sync)
+    (DOCS / 'index.html').write_text(page, encoding='utf-8')
+    ver = hashlib.sha1(page.encode()).hexdigest()[:12]
+    (DOCS / 'sw.js').write_text(SW.format(name=NAME, ver=ver), encoding='utf-8')
+    manifest = {
+        'id': './', 'name': NAME, 'short_name': NAME, 'start_url': './', 'scope': './',
+        'display': 'standalone', 'orientation': 'portrait', 'background_color': BG, 'theme_color': BG,
+        'icons': [
+            {'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png', 'purpose': 'any'},
+            {'src': 'icons/icon-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'any'},
+            {'src': 'icons/icon-maskable-512.png', 'sizes': '512x512', 'type': 'image/png', 'purpose': 'maskable'},
+        ],
+    }
+    (DOCS / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=1), encoding='utf-8')
+    (DOCS / '.nojekyll').write_text('')
+    print(f'built docs/index.html ({len(page):,} bytes) · sw {ver} · icons {ih}')
+
+
+if __name__ == '__main__':
+    main()
