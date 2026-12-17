@@ -29,5 +29,19 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
   (320/360/390/430 px no sideways scroll, persistence, two-phone sync against a fake GitHub, corrupt data).
 - Phone rules: 44 px taps, undo for destructive taps, escape user text.
 
-## Not done yet
-- Logo in the header, Carla's pink icon variant, live two-phone test on real iPhones.
+## Working with Youssef
+- Direct, no fluff. Push back when something is a bad idea.
+- Involve him in the key choices (names, look, features). Ask before deciding taste questions;
+  decide technical details yourself.
+- He uses ChatGPT to make pixel art; you clean it up (`art/`, `make_icons.py`) and wire it in.
+
+## Trip facts (already in src/app.js)
+- 11 days: Wed 12 May land Cebu ~16:00 · Thu 13 outdoor shooting range (Mactan) then fly to El Nido ·
+  El Nido 4 nights at Laya El Nido (tours A/C, Las Cabanas, ATV Nacpan) · Mon 17 fly to Siargao via Cebu ·
+  Siargao 5 nights (surf, island hopping, Sugba, Magpupungko, coconut road) · Sat 22 fly home via Cebu.
+- Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
+
+## Next up: make it personal to the couple
+Rename tabs, sections and labels in the couple's own words; custom pixel icons instead of emojis
+(tabs, day cards, checklist categories); logo in the header; Carla's pink icon variant; live two-phone
+test on real iPhones. Ask him what names/inside jokes to use before writing them.
