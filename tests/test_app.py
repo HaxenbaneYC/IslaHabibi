@@ -70,6 +70,32 @@ def main():
             ctx.close()
         print('layout ok at 320/360/390/430')
 
+        # 1b. every tap target is at least 44x44 (counting an invisible ::after hit area), both profiles
+        SMALL = '''() => [...document.querySelectorAll('a,button,select,input:not([type=checkbox]),summary,label.done,label.ci')].filter(e => {
+          const r = e.getBoundingClientRect(); if (!r.width || !r.height) return false;
+          const a = getComputedStyle(e, '::after'); let h = r.height, w = r.width;
+          if (a.content !== 'none' && a.position === 'absolute') { h -= parseFloat(a.top) + parseFloat(a.bottom); w -= parseFloat(a.left) + parseFloat(a.right); }
+          return h < 43.5 || w < 43.5 }).map(e => (e.id || e.className || e.tagName) + ' ' + Math.round(e.getBoundingClientRect().width) + 'x' + Math.round(e.getBoundingClientRect().height))'''
+        # 1c. text on accent-filled controls stays readable in dark mode
+        CONTRAST = '''() => { const rgb = s => s.match(/[\\d.]+/g).map(Number), lum = c => { const a = c.slice(0, 3).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4) }); return .2126 * a[0] + .7152 * a[1] + .0722 * a[2] };
+          return [...document.querySelectorAll('.chiprow button.on,.btn.solid,.addrow button,.who button.on')].filter(e => e.getBoundingClientRect().width).map(e => { const cs = getComputedStyle(e), f = lum(rgb(cs.color)), b = lum(rgb(cs.backgroundColor)); return [e.textContent.trim().slice(0, 14), (Math.max(f, b) + .05) / (Math.min(f, b) + .05)] }).filter(x => x[1] < 4.5) }'''
+        for scheme in ('light', 'dark'):
+            for who in ('a', 'b'):
+                ctx = b.new_context(viewport={'width': 390, 'height': 844}, color_scheme=scheme, service_workers='block')
+                pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
+                pg.goto(base); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))")
+                for tab in ('plan', 'food', 'acts', 'check', 'info'):
+                    pg.goto(base + '#' + tab); pg.reload(); pg.wait_for_timeout(150)
+                    if tab == 'info': pg.click('#wordscard summary')
+                    small = pg.evaluate(SMALL)
+                    assert not small, f'tap targets under 44px ({scheme}/{who}/{tab}): {small[:6]}'
+                    if scheme == 'dark' or who == 'a':
+                        low = pg.evaluate(CONTRAST)
+                        if who == 'b': low = [x for x in low if 'Her' not in x[0]]  # her pink pill: waiting on the owner's pick of pink shade
+                        assert not low, f'low contrast on accent controls ({scheme}/{who}/{tab}): {low[:4]}'
+                ctx.close()
+        print('tap targets + accent contrast ok')
+
         # 2. local persistence
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))

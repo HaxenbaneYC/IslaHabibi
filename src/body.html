@@ -1,24 +1,24 @@
 <div class="top">
   <div class="head"><img class="logo" src="__LOGO__" alt="" width="56" height="56"><div class="htx">
     <div class="hi" id="hi"></div>
-    <div class="big" id="big">El Nido + Siargao</div>
+    <h1 class="big" id="big">El Nido + Siargao</h1>
   </div></div>
   <div class="route">🛬 Cebu ➜ 🏖️ El Nido ➜ 🏄 Siargao ➜ 🛫 <span style="white-space:nowrap">· 12–22 May</span></div>
   <div class="decor" aria-hidden="true">🐬 ⛰️ 🌸 🐚 🌊 🏔️ 🐬 ✨ 🌺</div>
   <div class="who"><button id="who-a">Him</button><button id="who-b">Her</button><button class="edit" id="who-edit" aria-label="Rename">✏️</button></div>
-  <div class="renamer" id="renamer"><input id="rename-in" maxlength="24" placeholder="Your name"><button id="rename-save">Save</button></div>
+  <div class="renamer" id="renamer"><input id="rename-in" maxlength="24" placeholder="Your name…" aria-label="Your name" autocomplete="off"><button id="rename-save">Save</button></div>
   <div class="sync" id="sync"></div>
 </div>
 <main>
   <!-- PLAN -->
-  <section class="view" id="v-plan">
+  <section class="view" id="v-plan" role="tabpanel" aria-labelledby="t-plan">
     <div class="chiprow" id="daychips" aria-label="Pick a day"></div>
     <div id="dayview"></div>
     <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div>
   </section>
 
   <!-- FOOD -->
-  <section class="view" id="v-food">
+  <section class="view" id="v-food" role="tabpanel" aria-labelledby="t-food">
     <h2>🍽️ Where to eat & what to order</h2>
     <div class="chiprow" id="foodfilter"></div>
     <div id="foodlist"></div>
@@ -26,28 +26,28 @@
   </section>
 
   <!-- ACTIVITIES -->
-  <section class="view" id="v-acts">
+  <section class="view" id="v-acts" role="tabpanel" aria-labelledby="t-acts">
     <h2>🏄 Activities</h2>
     <div class="card"><div id="actcount" class="legend"></div><div class="progress"><i id="actbar" style="width:0%"></i></div></div>
     <div id="actlist"></div>
   </section>
 
   <!-- CHECKLIST -->
-  <section class="view" id="v-check">
+  <section class="view" id="v-check" role="tabpanel" aria-labelledby="t-check">
     <h2>✅ Our checklist</h2>
     <div class="banner" id="banner"></div>
     <div class="card"><div id="chkcount" class="legend"></div><div class="progress"><i id="chkbar" style="width:0%"></i></div><div class="score" id="chkscore"></div>
       <div class="legend" style="margin-top:8px">Tap an item when it's sorted. Both phones see the same list.</div></div>
     <div id="chklist"></div>
-    <div class="card"><b>➕ Add something</b><div class="addrow"><input id="addtext" maxlength="80" placeholder="e.g. Buy underwater camera"><select id="addcat"></select><button id="addbtn">Add</button></div></div>
+    <div class="card"><b>➕ Add something</b><div class="addrow"><input id="addtext" name="item" maxlength="80" placeholder="e.g. Buy underwater camera…" aria-label="New checklist item" autocomplete="off"><select id="addcat" aria-label="Checklist group"></select><button id="addbtn">Add</button></div></div>
   </section>
 
   <!-- INFO -->
-  <section class="view" id="v-info">
+  <section class="view" id="v-info" role="tabpanel" aria-labelledby="t-info">
     <h2>🎒 Flights, hotels & money</h2>
     <div class="card" id="synccard"><b>🔄 Sync with your partner</b>
       <div class="legend" id="syncstatus" style="margin:6px 0 10px"></div>
-      <div class="addrow"><input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="Paste GitHub token (github_pat_…)"><button id="toksave">Save</button></div>
+      <div class="addrow"><input id="tok" type="password" autocomplete="off" spellcheck="false" aria-label="GitHub token" placeholder="Paste GitHub token (github_pat_…)"><button id="toksave">Save</button></div>
       <div class="addrow" style="margin-top:8px"><button id="syncnow">🔄 Sync now</button><button id="tokforget">Forget token</button></div>
       <details class="how"><summary>How to get the token (one time)</summary><ol>
         <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
@@ -161,10 +161,10 @@
 </main>
 
 <nav class="tabs" role="tablist">
-  <button class="tab" data-v="plan" role="tab"><span class="e">📅</span><span class="l">Plan</span></button>
-  <button class="tab" data-v="food" role="tab"><span class="e">🍽️</span><span class="l">Food</span></button>
-  <button class="tab" data-v="acts" role="tab"><span class="e">🏄</span><span class="l">Do</span></button>
-  <button class="tab" data-v="check" role="tab"><span class="e">✅</span><span class="l">Checklist</span></button>
-  <button class="tab" data-v="info" role="tab"><span class="e">🎒</span><span class="l">Info</span></button>
+  <button class="tab" id="t-plan" data-v="plan" role="tab" aria-controls="v-plan"><span class="e" aria-hidden="true">📅</span><span class="l">Plan</span></button>
+  <button class="tab" id="t-food" data-v="food" role="tab" aria-controls="v-food"><span class="e" aria-hidden="true">🍽️</span><span class="l">Food</span></button>
+  <button class="tab" id="t-acts" data-v="acts" role="tab" aria-controls="v-acts"><span class="e" aria-hidden="true">🏄</span><span class="l">Adventure</span></button>
+  <button class="tab" id="t-check" data-v="check" role="tab" aria-controls="v-check"><span class="e" aria-hidden="true">✅</span><span class="l">Checklist</span></button>
+  <button class="tab" id="t-info" data-v="info" role="tab" aria-controls="v-info"><span class="e" aria-hidden="true">🎒</span><span class="l">Info</span></button>
 </nav>
 <div class="toast" id="toast" role="status"></div>
