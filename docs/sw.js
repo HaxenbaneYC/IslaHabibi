@@ -1,5 +1,5 @@
-// Isla Habibi service worker · version c6085d7b9eca
-const VERSION = "c6085d7b9eca";
+// Isla Habibi service worker · version 975d50514abd
+const VERSION = "975d50514abd";
 const CACHE = "isla-" + VERSION;
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(["./", "index.html"].map(u =>

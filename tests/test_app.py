@@ -74,6 +74,13 @@ def main():
         pg.reload(); pg.wait_for_timeout(200)
         assert pg.locator(f'[data-chk="{cid}"]').is_checked(), 'tick lost after reload'
         assert 'Only on this phone' in pg.inner_text('#sync')
+        # tapping the row text (not the box) toggles it, and there's no Who button
+        row = pg.locator('label.ci').nth(2); rid = row.locator('[data-chk]').get_attribute('data-chk')
+        row.locator('.tx').click(); pg.wait_for_timeout(100)
+        assert pg.locator(f'[data-chk="{rid}"]').is_checked(), 'row tap did not tick'
+        assert pg.locator('.own').count() == 0, 'Who button still there'
+        assert pg.inner_text('.tab[data-v=acts] .e') == '🏄'
+        pg.click('#who-b'); assert pg.inner_text('.tab[data-v=acts] .e') == '🏄'
         ctx.close()
         print('local save ok')
 

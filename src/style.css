@@ -110,6 +110,8 @@ body.her .chiprow button,body.her .btn{border-radius:999px}
 body.her .ci{border-radius:18px}
 .ci input[type=checkbox]{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--acc)}
 .ci .tx{flex:1}
+.ci{cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;transition:transform .12s}
+.ci:active{transform:scale(.98)}
 .ci .tx b{font-weight:650}
 .ci.isdone .tx b{text-decoration:line-through;color:var(--mute)}
 .ci .meta{font-size:12px;color:var(--mute);margin-top:2px}

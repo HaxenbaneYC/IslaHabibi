@@ -176,7 +176,7 @@ function renderHeader(){var hi=document.getElementById('hi'),big=document.getEle
  document.getElementById('who-a').textContent=EMO.a+' '+nm('a');document.getElementById('who-b').textContent=EMO.b+' '+nm('b');
  document.getElementById('who-a').classList.toggle('on',me==='a');document.getElementById('who-b').classList.toggle('on',me==='b');
  document.body.classList.toggle('her',me==='b');
- var tabsE=me==='b'?{plan:'🗓️',food:'🍓',acts:'🐬',check:'🌸',info:'🏔️'}:{plan:'📅',food:'🍽️',acts:'🔥',check:'✅',info:'🎒'};
+ var tabsE=me==='b'?{plan:'🗓️',food:'🍓',acts:'🏄',check:'🌸',info:'🏔️'}:{plan:'📅',food:'🍽️',acts:'🏄',check:'✅',info:'🎒'};
  document.querySelectorAll('.tab').forEach(function(t){t.querySelector('.e').textContent=tabsE[t.dataset.v]});
  var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.setAttribute('content',me==='b'?'#f59bc2':'#0e7c6b');}
 document.getElementById('who-a').addEventListener('click',function(){me='a';LS.me='a';lsSave();renderAll();toast('🤙 Switched to '+nm('a'))});
@@ -256,12 +256,11 @@ var CHK=[
 ];
 var CATS=CHK.map(function(g){return g.c});
 function txt(s){return esc(s).replace('{a}',esc(nm('a'))).replace('{b}',esc(nm('b')))}
-function ownLabel(o){return o==='a'?EMO.a+' '+esc(nm('a')):o==='b'?EMO.b+' '+esc(nm('b')):o==='both'?'👫 Both':'👤 Who?'}
 function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short'})}catch(e){return ''}}
 function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
- return '<div class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
+ return '<label class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
   (due?'<div class="due">⏰ '+esc(due)+'</div>':'')+(on?'<div class="meta">✓ '+esc(nm(st.by))+(st.at?' · '+fmtDate(st.at):'')+'</div>':'')+'</div>'+
-  '<button class="own" data-own="'+id+'">'+ownLabel(st.owner)+'</button>'+(custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+'</div>'}
+  (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+'</label>'}
 function renderChecklist(){
  var all=[];CHK.forEach(function(g){g.items.forEach(function(it){all.push(it[0])})});Object.keys(S.custom).forEach(function(k){all.push(k)});
  var done=all.filter(function(k){return S.check[k]&&S.check[k].done});
@@ -277,17 +276,21 @@ function renderChecklist(){
   var d=g.items.filter(function(it){return S.check[it[0]]&&S.check[it[0]].done}).length+cust.filter(function(c){return c[1].cat===g.c&&S.check[c[0]]&&S.check[c[0]].done}).length;
   return '<div class="cat">'+g.c+'<span>'+d+'/'+n+'</span></div>'+rows}).join('');
  var sel=document.getElementById('addcat');if(!sel.options.length)sel.innerHTML=CATS.map(function(c){return '<option>'+c+'</option>'}).join('');}
-var OWN=['','a','b','both'];
 document.getElementById('chklist').addEventListener('click',function(e){
- var o=e.target.closest('[data-own]');if(o){var id=o.dataset.own,st=Object.assign({},S.check[id]||{});var i=OWN.indexOf(st.owner||'');st.owner=OWN[(i+1)%OWN.length];writeDoc('check',id,st);return}
- var d=e.target.closest('[data-delc]');if(d){var id2=d.dataset.delc,keepC=S.custom[id2],keepK=S.check[id2];writeDoc('custom',id2,null);if(keepK)writeDoc('check',id2,null);
+ var d=e.target.closest('[data-delc]');if(d){e.preventDefault();var id2=d.dataset.delc,keepC=S.custom[id2],keepK=S.check[id2];writeDoc('custom',id2,null);if(keepK)writeDoc('check',id2,null);
   toast('🗑️ Removed',function(){if(keepC)writeDoc('custom',id2,keepC);if(keepK)writeDoc('check',id2,keepK)})}});
 document.getElementById('addbtn').addEventListener('click',function(){var i=document.getElementById('addtext'),v=i.value.trim().slice(0,80);if(!v)return;
  var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
 document.getElementById('addtext').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('addbtn').click()});
 
+// haptic tap: Android uses vibrate; iPhone (iOS 18+) gets the system tick from toggling a hidden switch
+var hapEl=null;
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate(12))return;
+ if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
+  var i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;hapEl.appendChild(i);document.body.appendChild(hapEl)}
+ hapEl.click()}catch(e){}}
 // shared change handler for all tick boxes
-document.addEventListener('change',function(e){var i=e.target;
+document.addEventListener('change',function(e){var i=e.target;if(i.dataset.tick||i.dataset.chk)haptic();
  if(i.dataset.tick){var k=i.dataset.tick;writeDoc('ticks',k,i.checked?{done:true,by:me,at:Date.now()}:{done:false,by:me,at:Date.now()});if(i.checked)toast(me==='b'?'🐬 Yay!':'🤙 Nice');}
  else if(i.dataset.chk){var id=i.dataset.chk,st=Object.assign({},S.check[id]||{});st.done=i.checked;st.by=me;st.at=Date.now();writeDoc('check',id,st);if(i.checked)toast(me==='b'?'🌸 Sorted!':'✅ Sorted')}});
 
