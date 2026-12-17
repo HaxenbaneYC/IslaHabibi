@@ -9,7 +9,7 @@ master every image copies. Originals are PNG here; `web/` has WebP versions (qua
 | `intro-1-surf.png` | Scene 1: surfing a wave at sunset, limestone islands |
 | `intro-2-swing.png` | Scene 2: rope swing over the jungle bay at sunset |
 | `intro-3-cabanas.png` | Scene 3: Las Cabañas beach bar, piña coladas in coconuts, dolphins jumping |
-| `map.png` | *(coming)* Cartoon route map: Cebu, El Nido, Siargao + Dubai inset, no labels |
+| `map.png` | Cartoon route map, no labels. Approx. pin anchors as fraction of width/height: Dubai inset (0.16, 0.10) · El Nido (0.13, 0.45) · Cebu/Mactan lechon resort (0.52, 0.57) · Siargao surfer + boardwalk (0.80, 0.58). Fine-tune by eye |
 
 All scenes are 1024×1536 portrait with calm sky at the top (title) and calm ground at the bottom (button).
 
