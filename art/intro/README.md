@@ -13,11 +13,21 @@ master every image copies. Originals are PNG here; `web/` has WebP versions (qua
 
 All scenes are 1024×1536 portrait with calm sky at the top (title) and calm ground at the bottom (button).
 
-## Agreed intro approach (hybrid)
-- Each scene gets a ~5 s seamless video loop made in Higgsfield from these stills (first frame = last frame,
-  ambient motion only: waves, swing, dolphins, hair; tiny camera moves). Clips will be added to `video/` here.
-- The app's own code handles the swipe: swipe-up "Go" pill, swipe transitions between the 3 scenes, titles,
-  final "Swipe to travel to the Philippines" with a plane taking off into the app.
-- Show the WebP still instantly as the poster; play the muted, inline video loop on top once it's loaded.
-- Reduce Motion, or no video yet → stills with light code animation. Never a black screen.
-- Plays once per phone; Skip button; replay from Info. Service worker caches stills + clips for offline.
+## Agreed intro: anime story (supersedes the ambient-loop plan)
+Silent-start story made in Higgsfield with Kling 4.5 (480p drafts, 9:16). Each clip starts on the matching still,
+so the poster and the first video frame are identical and the swipe looks seamless.
+
+1. **App opens** on `intro-2-swing` (frozen) with two chat bubbles: him: *"Ready to see the turtulas?"*
+   (pet word, pronounced tur-TOO-las, never "turtles"), her: *"Sí, gordi"* 🥰.
+2. **Swipe up** → `video/01-turtulas.mp4`: they say those two lines, camera tilts down to sea turtles.
+3. → `video/02-surf.mp4`: surfing, he wipes out, she laughs.
+4. → `video/03-cabanas.mp4`: piña coladas clink, dolphins leap, zoom out to a calm sunset.
+5. Final frame holds with *"Swipe to travel to the Philippines"* → plane takes off → app opens.
+
+Notes for the build
+- Clips have AI audio (01 has the dialogue). iOS blocks autoplay with sound, so the first swipe is the user
+  gesture that unmutes. Offer a mute toggle. Bubbles also show the lines as text.
+- Cross-fade or cut between clips at their ends; preload the next clip while the current one plays.
+- Plays once per phone; Skip button; replay from Info; Reduce Motion → stills + bubbles only.
+- Service worker caches stills + clips for offline. Keep clips small (480p H.264, no re-encode needed).
+- Videos are uploaded by Youssef into `art/intro/video/` (Higgsfield downloads are blocked from Claude's sandbox).
