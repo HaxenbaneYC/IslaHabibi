@@ -1,0 +1,25 @@
+# Intro film: shot list (latest takes)
+
+Kling 4.5 480p drafts unless noted. "trim" = cut the first ~1 s (reference-sheet flash).
+
+| # | Shot | Status | Clip |
+|---|---|---|---|
+| 1 | Turtulas opening (swing, two lines, turtles) | keeper | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_145935_c41360b6-edc0-4a38-bdfe-c49195974788.mp4) |
+| 2 | Island hop v2 (swimwear, cliff jump, turtle) | keeper, needs music | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_160114_bbe837db-c434-4846-a5d8-01994140f405.mp4) |
+| 3 | Tarzan v3 | keeper, trim | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_160111_4e10a333-c7f6-4be1-979d-20b8fbca0b8b.mp4) |
+| 4 | Monster ambush (6 shots, capybara finisher) | to make (keyframes) | |
+| 5a | Surf: carving the wave | review, trim | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_162659_c0c470d6-cf80-4c02-9116-2fc366ad0384.mp4) |
+| 5b | Surf: wipeout + shout | review, trim; may swap in his voice note | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_164219_c6b17562-c577-4c7f-a0c3-21b2fe87e129.mp4) |
+| 5c | Surf: pops up, thumbs up | to make | |
+| 6 | Coconut road | to make | |
+| 7A | Transformation: walk → butterfly (K0→K1) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_165044_7d4912a6-d0bd-4a4d-b330-33a60a14f5b5.mp4) |
+| 7B | Butterfly → sand twirl (K1→K2) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_165047_03a8bee2-e7ec-4ec4-96a1-002a2ccd09fe.mp4) |
+| 7C | Dress forms, feet to face (K2→K3) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_050945_a8227a27-620b-46aa-bca7-a531af5bdcd3.mp4) |
+| 7D | His tux entrance + Bond wink (K3→K4) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_050947_42b5bbd3-c066-494e-b315-5c6c9eaf8722.mp4) |
+| 7E | Walk into the sunset (K4→K5) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_051323_c17e7146-bfc2-4cc7-bc93-73249eb900e5.mp4) |
+| 8 | Stars on the boardwalk (romance) | to make | |
+| 9 | Dolphin ride finale | to make | |
+| 10 | Fly to the map (ends on map.png) | to make | |
+
+Method from now on: keyframes (start/end stills from ChatGPT) → Kling start/end frames; no reference sheets.
+Final edit: assemble with one soundtrack over the whole film (Higgsfield /video-montage) + per-hit SFX (/sfx).
