@@ -18,7 +18,7 @@ Kling 4.5 480p drafts unless noted. "trim" = cut the first ~1 s (reference-sheet
 | 7D | His tux entrance + Bond wink (K3→K4) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_050947_42b5bbd3-c066-494e-b315-5c6c9eaf8722.mp4) |
 | 7E | Walk into the sunset (K4→K5) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_051323_c17e7146-bfc2-4cc7-bc93-73249eb900e5.mp4) |
 | 8 | Stars on the boardwalk (romance) | to make | |
-| 9 | Dolphin ride finale | to make | |
+| 9 | Dolphin finale (night, 18 s): jet skis, "We jump!" together + shock, "Connected." wink, mind-control dolphin "To the moon? With me?", "¡Venga!", ride up the moonbeam. EDIT: draw handwritten glowing "te quiero habibi" along the sparkle trail | KEEPER | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_095949_7043ceb1-09bc-4bb9-ad32-fc70ccfeaca1.mp4) |
 | 10 | Fly to the map (ends on map.png) | to make | |
 
 Method from now on (proven on the ambush): ONE generation per scene, ~10-15 s, Kling start frame + end frame (made in Higgsfield Seedream, 1 credit each) + a multi-shot prompt (shot list, close-ups for every spoken line, AI voices, SFX, no music). No reference sheets.
