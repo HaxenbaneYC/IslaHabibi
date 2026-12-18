@@ -7,7 +7,7 @@ Kling 4.5 480p drafts unless noted. "trim" = cut the first ~1 s (reference-sheet
 | 1 | Turtulas opening (swing, two lines, turtles) | keeper | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_145935_c41360b6-edc0-4a38-bdfe-c49195974788.mp4) |
 | 2 | Island hop v2 (swimwear, cliff jump, turtle) | keeper, needs music | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_160114_bbe837db-c434-4846-a5d8-01994140f405.mp4) |
 | 3 | Tarzan v3 | keeper, trim | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_160111_4e10a333-c7f6-4be1-979d-20b8fbca0b8b.mp4) |
-| 4 | Monster ambush (6 shots, capybara finisher) | to make (keyframes) | |
+| 4 | Monster ambush, whole scene in one 15 s generation (jungle-walk frame → cute-capybara frame) | KEEPER, loved | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_092022_cada0ba7-d6af-426b-8f76-3f88e18006dd.mp4) |
 | 5a | Surf: carving the wave | review, trim | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_162659_c0c470d6-cf80-4c02-9116-2fc366ad0384.mp4) |
 | 5b | Surf: wipeout + shout | review, trim; may swap in his voice note | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_164219_c6b17562-c577-4c7f-a0c3-21b2fe87e129.mp4) |
 | 5c | Surf: pops up, thumbs up | to make | |
@@ -21,5 +21,5 @@ Kling 4.5 480p drafts unless noted. "trim" = cut the first ~1 s (reference-sheet
 | 9 | Dolphin ride finale | to make | |
 | 10 | Fly to the map (ends on map.png) | to make | |
 
-Method from now on: keyframes (start/end stills from ChatGPT) → Kling start/end frames; no reference sheets.
+Method from now on (proven on the ambush): ONE generation per scene, ~10-15 s, Kling start frame + end frame (made in Higgsfield Seedream, 1 credit each) + a multi-shot prompt (shot list, close-ups for every spoken line, AI voices, SFX, no music). No reference sheets.
 Final edit: assemble with one soundtrack over the whole film (Higgsfield /video-montage) + per-hit SFX (/sfx).
