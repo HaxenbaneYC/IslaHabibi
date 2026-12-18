@@ -28,7 +28,21 @@ tur-TOO-las, never "turtles"), her *"Sí, gordi"* 🥰. Swipe up → the film pl
 | 7 | `07-transformation.mp4` | She spins on the beach, outfit → her mint/chocolate stripe dress (start + end frames from ChatGPT) | magic |
 | 8 | `08-stars.mp4` | Night boardwalk, fireflies, she's in the dress | romance |
 | 9 | `09-dolphin-ride.mp4` | Dawn dolphin ride, leap across the sun → hold for "Swipe to travel to the Philippines" | epic |
-| 10 | `10-fly-to-map.mp4` | After the swipe: seaplane lifts off, rises above clouds, ends EXACTLY on `map.png` | handover |
+| 10 | *(built in code, no video)* | After the swipe: fly-to-map transition made in the app, see below | handover |
+
+## Fly to the map (code, not a generated clip — saves credits, stays sharp)
+Triggered by the swipe on the held dolphin frame ("Swipe to travel to the Philippines").
+1. Freeze the last dolphin frame as a still (or the clip's poster). The text button fades out.
+2. 0–0.9 s: the still scales up toward the moon (transform-origin on the moon), slight upward drift, a white/gold
+   bloom grows from the moon and fills the screen. A few soft cloud PNGs/CSS blurs slide past the camera.
+3. 0.9–1.3 s: cross-fade the bloom into `map.png`, which starts at ~3.5× scale centred on the Dubai inset
+   (0.16, 0.10), so it feels like flying down onto Dubai.
+4. 1.3–2.4 s: ease the map out to 1× (cubic-bezier(.2,.8,.2,1)), slight rotation settle (−3° → 0°).
+5. 2.4 s+: the dotted route draws itself (SVG stroke-dashoffset) Dubai → Cebu → El Nido → Cebu → Siargao → home
+   using the README pin anchors; then the avatars hop onto today's node and the game map UI fades in.
+- transform/opacity only, 60 fps on iPhone; haptic tick when the route lands on each island.
+- Reduce Motion: plain 400 ms cross-fade from the still to the map, route shown already drawn.
+- Skip button skips to step 5's end state.
 
 ## How the app opens after the film: the map is a game
 The last video frame equals `map.png`, so the app fades in on the identical map (no visible cut), then:
