@@ -8,9 +8,7 @@ Kling 4.5 480p drafts unless noted. "trim" = cut the first ~1 s (reference-sheet
 | 2 | Island hop v2 (swimwear, cliff jump, turtle) | keeper, needs music | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_160114_bbe837db-c434-4846-a5d8-01994140f405.mp4) |
 | 3 | Tarzan v3 | keeper, trim | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_160111_4e10a333-c7f6-4be1-979d-20b8fbca0b8b.mp4) |
 | 4 | Monster ambush, whole scene in one 15 s generation (jungle-walk frame → cute-capybara frame) | KEEPER, loved | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_092022_cada0ba7-d6af-426b-8f76-3f88e18006dd.mp4) |
-| 5a | Surf: carving the wave | review, trim | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_162659_c0c470d6-cf80-4c02-9116-2fc366ad0384.mp4) |
-| 5b | Surf: wipeout + shout | review, trim; may swap in his voice note | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_164219_c6b17562-c577-4c7f-a0c3-21b2fe87e129.mp4) |
-| 5c | Surf: pops up, thumbs up | to make | |
+| 5 | Surf (one go, 9:16, 16 s): wipeout, "¡Valeeee!", "Quokaaaaa!", blue quokka knocks Carla off, he mocks her laugh, wink, "Te odio" | KEEPER. Edit: lay his احاااا memo over the wipeout; no music in clip | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261218_140149_08cc90fe-d2a2-4733-a3ce-8cdc969aa404.mp4) |
 | 6 | Coconut road | to make | |
 | 7A | Transformation: walk → butterfly (K0→K1) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_165044_7d4912a6-d0bd-4a4d-b330-33a60a14f5b5.mp4) |
 | 7B | Butterfly → sand twirl (K1→K2) | review | [clip](https://d8j0ntlcm91z4.cloudfront.net/user_3K83MX1eM9kriZ3eVbcu5ADyLHN/hf_20261217_165047_03a8bee2-e7ec-4ec4-96a1-002a2ccd09fe.mp4) |
@@ -23,3 +21,5 @@ Kling 4.5 480p drafts unless noted. "trim" = cut the first ~1 s (reference-sheet
 
 Method from now on (proven on the ambush): ONE generation per scene, ~10-15 s, Kling start frame + end frame (made in Higgsfield Seedream, 1 credit each) + a multi-shot prompt (shot list, close-ups for every spoken line, AI voices, SFX, no music). No reference sheets.
 Final edit: assemble with one soundtrack over the whole film (Higgsfield /video-montage) + per-hit SFX (/sfx).
+
+Blue quokka (original creature with his brows and beard): sheet job 13cab737-6dfa-43e3-9c0d-a7ff538a7866; surf end frame 9ac16c0d-3f94-42cb-a4da-506b3bb7b727.
