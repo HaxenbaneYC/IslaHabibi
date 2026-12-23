@@ -3,13 +3,14 @@
 var Intro=(function(){
   var FIRST='intro/landing-first.webp',LAST='intro/landing-last.webp',FILM='intro/landing.mp4';
   var MAXIMG=3,FEATHER=.06,MAXH=.112;              // decoded images at once · faded edge · tallest view (merc)
-  var FLYW=.05,TEND=14.4;                          // view width while following the plane · seconds of map story
+  var FLYW=.05,TEND=11.4;                          // view width while following the plane · seconds of map story
+  var SCRUB=1.5;                                   // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,life=0,fired={},VW=0,VH=0;
-  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[];
+  var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
+  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[],life=[],friends=[],film='',filmURL='';
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
-  function buzz(){try{haptic()}catch(e){}}
+  function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
   function clamp(x,a,b){return x<a?a:x>b?b:x}
   function mix(a,b,t){return a+(b-a)*t}
   function seg(t,a,b){return clamp((t-a)/(b-a),0,1)}
@@ -30,6 +31,8 @@ var Intro=(function(){
   var BOAT='<svg viewBox="0 0 64 34" aria-hidden="true"><path d="M14 5h34M14 29h34M22 5v24M40 5v24" stroke="#8a5330" stroke-width="2.400" stroke-linecap="round" fill="none"/>'+
     '<path d="M2 17Q16 10 34 10.500T62 17Q50 23.500 34 23.500T2 17z" fill="#fff" stroke="#24435f" stroke-width="1.500"/><path d="M10 17h44" stroke="#ff6b9d" stroke-width="2.500"/>'+
     '<rect x="23" y="12" width="17" height="10" rx="2" fill="#ffd45e" stroke="#24435f" stroke-width="1.200"/></svg>';
+  var ART={"capy": "<svg viewBox=\"0 0 80 80\"><g stroke=\"#3b2417\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path fill=\"#b57d4b\" d=\"M14 82Q10 54 25 48H56Q70 54 66 82z\"/><ellipse cx=\"22\" cy=\"20\" rx=\"6\" ry=\"6.500\" fill=\"#8f5d34\"/><ellipse cx=\"58\" cy=\"20\" rx=\"6\" ry=\"6.500\" fill=\"#8f5d34\"/><path fill=\"#c48c58\" d=\"M20 26Q22 14 40 14T60 26Q64 40 60 50Q55 60 40 60T20 50Q16 40 20 26z\"/><path fill=\"#8f5d34\" d=\"M26 40Q28 33 40 33T54 40Q58 57 40 58T26 40z\"/><path fill=\"none\" d=\"M40 47v5M33 52q3.500 3.500 7 0q3.500 3.500 7 0\"/><path fill=\"none\" d=\"M35 40l1.500 2M45 40l-1.500 2\" stroke-width=\"3\"/><circle cx=\"40\" cy=\"8.500\" r=\"7\" fill=\"#ff9d2e\"/><path fill=\"#5fae3d\" d=\"M40 3q5-4 8-1q-3 4-8 1z\" stroke-width=\"1.400\"/><path fill=\"#b57d4b\" d=\"M24 82q-3-14 5-14t6 14M56 82q3-14-5-14t-6 14\"/><\/g><g class=\"eye\"><circle cx=\"27\" cy=\"30\" r=\"3.200\" fill=\"#2a1710\"/><circle cx=\"53\" cy=\"30\" r=\"3.200\" fill=\"#2a1710\"/><circle cx=\"28\" cy=\"29\" r=\"1.100\" fill=\"#fff\"/><circle cx=\"54\" cy=\"29\" r=\"1.100\" fill=\"#fff\"/><\/g><ellipse cx=\"22\" cy=\"39\" rx=\"4\" ry=\"2.500\" fill=\"#ff8f8f\" opacity=\".55\"/><ellipse cx=\"58\" cy=\"39\" rx=\"4\" ry=\"2.500\" fill=\"#ff8f8f\" opacity=\".55\"/><\/svg>", "quok": "<svg viewBox=\"0 0 80 80\"><g stroke=\"#3b2417\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path fill=\"#9c7c60\" d=\"M17 82Q14 56 27 50H53Q66 56 63 82z\"/><path fill=\"#e6d2b8\" d=\"M28 82Q26 60 40 58T52 82z\" stroke=\"none\"/><circle cx=\"20\" cy=\"17\" r=\"9.500\" fill=\"#9c7c60\"/><circle cx=\"60\" cy=\"17\" r=\"9.500\" fill=\"#9c7c60\"/><circle cx=\"20.500\" cy=\"17.500\" r=\"5\" fill=\"#f2b3a6\" stroke=\"none\"/><circle cx=\"59.500\" cy=\"17.500\" r=\"5\" fill=\"#f2b3a6\" stroke=\"none\"/><path fill=\"#ad8b6c\" d=\"M16 34Q17 14 40 14T64 34Q64 58 40 59T16 34z\"/><path fill=\"#e6d2b8\" d=\"M25 43Q27 32 40 32T55 43Q53 56 40 56T25 43z\" stroke=\"none\"/><path fill=\"#a33b3f\" d=\"M29 43Q40 49 51 43Q49 54 40 54T29 43z\"/><path fill=\"#ff8f9d\" d=\"M34 50.500Q40 47 46 50.500Q44 53.500 40 53.500T34 50.500z\" stroke=\"none\"/><path fill=\"#2a1710\" d=\"M34.500 35.500Q40 32.500 45.500 35.500Q44 40.500 40 40.500T34.500 35.500z\"/><\/g><g class=\"eye\"><circle cx=\"27.500\" cy=\"29.500\" r=\"4.300\" fill=\"#2a1710\"/><circle cx=\"52.500\" cy=\"29.500\" r=\"4.300\" fill=\"#2a1710\"/><circle cx=\"29\" cy=\"28\" r=\"1.500\" fill=\"#fff\"/><circle cx=\"54\" cy=\"28\" r=\"1.500\" fill=\"#fff\"/><\/g><ellipse cx=\"21\" cy=\"40\" rx=\"4\" ry=\"2.600\" fill=\"#ff8f8f\" opacity=\".6\"/><ellipse cx=\"59\" cy=\"40\" rx=\"4\" ry=\"2.600\" fill=\"#ff8f8f\" opacity=\".6\"/><g stroke=\"#3b2417\" stroke-width=\"2.2\" stroke-linejoin=\"round\" stroke-linecap=\"round\"><path fill=\"#9c7c60\" d=\"M22 82q-7-13 0-17q7-2 9 17M58 82q7-13 0-17q-7-2-9 17\"/><\/g><\/svg>", "bush": "<svg viewBox=\"0 0 80 80\"><path fill=\"#2f7a2c\" stroke=\"#1d4f22\" stroke-width=\"2\" d=\"M4 78Q2 68 11 67Q14 58 24 63Q31 55 40 62Q49 55 56 63Q66 58 69 67Q78 68 76 78z\"/><path fill=\"none\" stroke=\"#6fc04e\" stroke-width=\"2\" stroke-linecap=\"round\" d=\"M14 72q4-5 8-2M36 69q4-5 8-1M58 71q4-4 8-1\"/><\/svg>", "palm": "<svg viewBox=\"0 0 60 70\"><path d=\"M30 68Q27 45 33 27\" fill=\"none\" stroke=\"#5b3a1e\" stroke-width=\"6.500\" stroke-linecap=\"round\"/><path d=\"M30 68Q27 45 33 27\" fill=\"none\" stroke=\"#a56c3a\" stroke-width=\"3.800\" stroke-linecap=\"round\"/><g fill=\"#4cae3e\" stroke=\"#1d5a26\" stroke-width=\"1.600\" stroke-linejoin=\"round\"><path d=\"M33 26Q18 14 5 27Q19 20 33 26zM33 26Q48 12 58 27Q46 20 33 26zM33 26Q14 26 11 44Q19 30 33 26zM33 26Q51 26 54 43Q46 31 33 26zM33 26Q24 8 12 9Q26 13 33 26zM33 26Q41 7 53 9Q40 13 33 26z\"/><\/g><circle cx=\"30\" cy=\"29\" r=\"3\" fill=\"#7a4a26\"/><circle cx=\"36\" cy=\"29.500\" r=\"3\" fill=\"#7a4a26\"/><\/svg>", "dolphin": "<svg viewBox=\"0 0 70 44\"><g stroke=\"#1b3f5c\" stroke-width=\"2\" stroke-linejoin=\"round\"><path fill=\"#5d9fc9\" d=\"M4 34Q3 25 10 24Q22 5 42 8Q38 2 45 1Q51 5 51 11Q61 15 66 24Q58 26 52 25Q36 22 18 30Q18 37 12 41Q10 36 4 34z\"/><\/g><path fill=\"#dff1fa\" d=\"M63 24Q50 17 32 23Q46 21 63 24z\"/><circle cx=\"55\" cy=\"18.500\" r=\"1.700\" fill=\"#12293d\"/><\/svg>", "turtle": "<svg viewBox=\"0 0 60 44\"><g stroke=\"#1f4a2c\" stroke-width=\"2\" stroke-linejoin=\"round\"><path class=\"fin\" fill=\"#8ccf6f\" d=\"M38 14Q42 2 50 3Q50 11 42 18z\"/><path class=\"fin\" fill=\"#8ccf6f\" d=\"M38 30Q42 42 50 41Q50 33 42 26z\"/><path fill=\"#8ccf6f\" d=\"M14 12Q8 6 5 9Q8 14 12 17zM14 32Q8 38 5 35Q8 30 12 27z\"/><ellipse cx=\"51\" cy=\"22\" rx=\"7\" ry=\"5.500\" fill=\"#a5dd85\"/><ellipse cx=\"27\" cy=\"22\" rx=\"19\" ry=\"14\" fill=\"#3f8f4a\"/><\/g><path d=\"M20 15l7-3l7 3v13l-7 4l-7-4zM20 15l-8 3M20 28l-8-2M34 15l9 3M34 28l9-2M27 12V8M27 32v4\" fill=\"#68b65c\" stroke=\"#2a6a36\" stroke-width=\"1.600\"/><circle cx=\"53\" cy=\"20\" r=\"1.300\" fill=\"#12291a\"/><\/svg>", "wave": "<svg viewBox=\"0 0 60 20\"><path d=\"M2 15Q16 15 22 8Q30 0 38 8Q44 15 58 15Q46 18 38 13Q30 7 22 13Q14 18 2 15z\" fill=\"#eaf7fd\"/><\/svg>"};
+  var HEART='<svg viewBox="0 0 24 22" aria-hidden="true"><path fill="#ff4f8b" stroke="#fff" stroke-width="2" d="M12 20Q1 12 2 7a5.300 5.300 0 0 1 10-2a5.300 5.300 0 0 1 10 2Q23 12 12 20z"/></svg>';
   // decoration: spots in the open sea of the approved pictures, as fractions of that image's box
   var DECOR=[['siargao','boat',.865,.304],['siargao','boat',.655,.92],['siargao','cloud',.3,.2],['siargao','cloud',.69,.13],
     ['philippines','boat',.844,.23],['philippines','boat',.194,.855],['philippines','cloud',.153,.102],['philippines','cloud',.8,.105],['philippines','cloud',.8,.93],
@@ -44,9 +47,9 @@ var Intro=(function(){
       '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><div class="in-over"></div></div>'+
       '<div class="in-hold"><img class="in-full in-back" src="'+LAST+'" alt=""><img class="in-full in-front" src="'+LAST+'" alt=""></div>'+
       '<video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video>'+
-      '<div class="in-land"><img class="in-full" src="'+FIRST+'" alt=""><div class="in-shade"></div>'+
+      '<div class="in-land"><img class="in-full in-first" src="'+FIRST+'" alt=""><div class="in-shade"></div>'+
         '<h2 class="in-title">Ready for the adventure?</h2>'+
-        '<div class="in-ctl"><div class="in-track"><span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><button class="in-knob" id="in-yes">YES</button></div>'+
+        '<div class="in-ctl"><div class="in-track"><span class="in-path" aria-hidden="true"></span><span class="in-goal" aria-hidden="true"></span><span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><button class="in-knob" id="in-yes" aria-label="YES, swipe up">YES</button></div>'+
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
       '<div class="in-wipe" aria-hidden="true"><div class="in-veil"></div></div>'+
       '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
@@ -55,37 +58,57 @@ var Intro=(function(){
     $('#in-skip').addEventListener('click',finish);
     $('#in-done').addEventListener('click',function(){buzz();finish()});
     knob();gestures();size();window.addEventListener('resize',size);
-    var v=$('.in-vid');if(!RM)v.src=FILM;
-    if(!loading)loading=fetch('map/map.json').then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){loading=null;return null});
+    if(!RM)loadFilm();
+    if(!loading)loading=Promise.all(['map/map.json','map/life.json'].map(function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})})).then(function(a){a[0].life=a[1];return a[0]}).catch(function(){loading=null;return null});
     var mine=root;loading.then(function(j){if(j&&root===mine){M=j;prepare()}});
   }
   function behind(off){[].forEach.call(document.body.children,function(e){if(e.matches('.top,main,nav'))e.inert=off})}
   function size(){if(!root)return;VW=root.clientWidth;VH=root.clientHeight;if(stage==='done'){limit(cam);draw()}}
 
-  // ---- screen 1: the YES knob ----
+  // ---- screen 1: the finger is the film's play head ----
+  // The clip is fetched whole, so seeking never waits for the network. film: '' loading · 'ok' · 'no'
+  function loadFilm(){
+    var v=$('.in-vid'),mine=root;film='';
+    function use(u){if(root!==mine)return;v.muted=true;v.src=u;v.load();
+      v.addEventListener('loadeddata',function(){if(film)return;film='ok';if(stage==='film')roll(false)});
+      v.addEventListener('error',function(){film='no';if(stage==='film')toMap(false)});
+      // iOS paints no frame until a video has played once: start it silently behind the still and stop at once
+      var p=v.play();if(p&&p.then)p.then(function(){if(stage==='land'){v.pause();v.currentTime=0}},function(){})}
+    if(filmURL){use(filmURL);return}
+    fetch(FILM).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){filmURL=URL.createObjectURL(b);use(filmURL)}).catch(function(){if(root!==mine)return;film='no';if(stage==='film')toMap(false)});
+  }
   function knob(){
-    var k=$('#in-yes'),y0=null,moved=false,armed=false,range=1;
-    function put(y,spring){k.style.transition=spring?'transform .45s cubic-bezier(.3,1.6,.5,1)':'none';k.style.transform='translate3d(0,'+y+'px,0)'}
-    k.addEventListener('pointerdown',function(e){if(stage!=='land')return;y0=e.clientY;moved=armed=false;range=k.parentNode.clientHeight-k.offsetHeight-10;try{k.setPointerCapture(e.pointerId)}catch(x){}});
-    k.addEventListener('pointermove',function(e){if(y0==null)return;var d=clamp(e.clientY-y0,-range,0);if(Math.abs(e.clientY-y0)>6)moved=true;put(d,false);
-      var full=d<=-range*.82;if(full&&!armed)buzz();armed=full});
-    // iOS only allows sound from the lift of the finger, so that is where the film starts
-    k.addEventListener('pointerup',function(){if(y0==null)return;y0=null;if(moved&&!armed){put(0,true);return}if(!armed)buzz();put(-range,true);yes()});
-    k.addEventListener('pointercancel',function(){y0=null;put(0,true)});
-    k.addEventListener('click',function(e){if(e.detail===0){buzz();yes()}});      // keyboard and VoiceOver
+    var k=$('#in-yes'),land=$('.in-land'),track=$('.in-track'),y0=null,moved=false,full=false,p=0,want=0,now=0,loop=0,v=$('.in-vid'),pulled=0;
+    function range(){return track.clientHeight-k.offsetHeight-10}
+    function put(q,spring){p=q;k.style.transition=spring?'transform .5s cubic-bezier(.3,1.5,.5,1)':'none';k.style.transform='translate3d(0,'+(-q*range()).toFixed(1)+'px,0)';
+      fade($('.in-title'),+(1-clamp(q*1.8,0,1)).toFixed(3));fade($('.in-hint'),+(1-clamp(q*2.5,0,1)).toFixed(3));fade($('.in-chev'),+(1-clamp(q*4,0,1)).toFixed(3))}
+    // ease the play head after the finger, one seek at a time
+    function follow(){loop=0;if(!root||stage!=='land')return;want=p*SCRUB;pulled=mix(pulled,want,.35);if(Math.abs(pulled-want)<.004)pulled=want;
+      if(film==='ok'&&!v.seeking&&Math.abs(v.currentTime-pulled)>.02){v.currentTime=pulled;if(!root.classList.contains('scrub'))v.addEventListener('seeked',function(){if(root)root.classList.add('scrub')},{once:true})}
+      if(y0!=null||pulled!==want||(film==='ok'&&Math.abs(v.currentTime-pulled)>.02))loop=requestAnimationFrame(follow)}
+    function move(q,spring){put(q,spring);if(!loop&&!RM)loop=requestAnimationFrame(follow)}
+    function done(){full=true;put(1,true);buzz(true);if(RM)still();else{stage='film';root.classList.add('off');roll(false)}}
+    k.addEventListener('pointerdown',function(e){if(stage!=='land')return;y0=e.clientY;moved=full=false;try{k.setPointerCapture(e.pointerId)}catch(x){}});
+    k.addEventListener('pointermove',function(e){if(y0==null||full)return;if(Math.abs(e.clientY-y0)>6)moved=true;var q=clamp((y0-e.clientY)/range(),0,1);if(q>=.96)done();else move(q,false)});
+    // iOS only allows sound from the lift of a finger, so that is where the film gets its voice
+    k.addEventListener('pointerup',function(){if(y0==null)return;y0=null;if(full){if(stage==='film')roll(true);return}
+      if(!moved){track.classList.remove('hop');void track.offsetWidth;track.classList.add('hop')}      // a tap only shows which way to swipe
+      move(0,true)});
+    k.addEventListener('pointercancel',function(){y0=null;if(!full)move(0,true)});
+    k.addEventListener('click',function(e){if(e.detail!==0||stage!=='land'||y0!=null)return;var a=null;      // keyboard and VoiceOver cannot swipe: do it for them
+      requestAnimationFrame(function run(t){if(stage!=='land')return;if(a==null)a=t;var q=(t-a)/900;if(q>=1){done();if(stage==='film')roll(true)}else{move(q,false);requestAnimationFrame(run)}})});
   }
 
-  // ---- screen 2: the film ----
-  function yes(){
-    if(stage!=='land')return;
-    if(RM){still();return}
-    stage='film';var v=$('.in-vid'),seen=false,lastT=-1,stuck=0;
-    v.addEventListener('playing',function(){if(seen||stage!=='film')return;seen=true;root.classList.add('film')});
-    v.addEventListener('ended',function(){toMap(true)});
-    v.addEventListener('error',function(){toMap(seen)});
-    v.muted=false;var p=v.play();
-    if(p&&p.catch)p.catch(function(){if(stage!=='film')return;v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){toMap(seen)})});
-    (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=8)toMap(seen);else watch()},500)})();
+  // ---- screen 2: the film runs on from where the finger left it ----
+  function roll(sound){
+    var v=$('.in-vid');if(film==='no'){toMap(false);return}
+    if(!v._on){v._on=1;var seen=false,lastT=-1,stuck=0;
+      v.addEventListener('timeupdate',function(){if(!seen&&stage==='film'){seen=true;root.classList.add('film')}});
+      v.addEventListener('ended',function(){toMap(true)});
+      (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=8)toMap(seen);else watch()},500)})()}
+    if(!film)return;                                     // still loading: loadeddata calls back
+    if(sound)v.muted=false;
+    var p=v.play();if(p&&p.catch)p.catch(function(){if(stage!=='film'||!sound)return;v.muted=true;v.play().catch(function(){})});
   }
 
   // ---- screen 3: the map ----
@@ -97,7 +120,7 @@ var Intro=(function(){
   }
   function ready(go){var mine=root;(loading||Promise.resolve(null)).then(function(j){if(root!==mine)return;if(!j){finish();return}if(!M){M=j;prepare()}go()})}
   function still(){                                      // Reduce Motion: fade to the finished map
-    stage='wait';ready(function(){stage='map';T=TEND;speed=1;story(T);cam=copy(P.ph);last=0;root.classList.add('mapon');raf=requestAnimationFrame(tick)});
+    stage='wait';ready(function(){stage='map';T=TEND;speed=1;story(T);last=0;root.classList.add('mapon');raf=requestAnimationFrame(tick)});
   }
 
   function copy(c){return {cx:c.cx,cy:c.cy,w:c.w}}
@@ -120,16 +143,21 @@ var Intro=(function(){
 
   function prepare(){
     var pl=M.places,at=function(k){return pl[k].merc};
-    items=[];legs=[];decor=[];imgs={};wipe=[];$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
-    P.si=fit('siargao');P.dxb=fit('uae');P.dxb.w*=.95;
+    items=[];legs=[];decor=[];imgs={};wipe=[];life=[];friends=[];faunaAt=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
+    P.dxb=fit('uae');P.dxb.w*=.95;
     // the island view: El Nido to Siargao fills just over half the screen, so the labels fit beside them
     var span=at('IAO')[0]-at('ENI')[0];P.ph={cx:at('ENI')[0]+span*.48,cy:(at('ENI')[1]+at('IAO')[1])/2-span*.1,w:span/.6};
     Object.keys(M.maps).forEach(function(n){var e=document.createElement('img');e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;
       e.style.width=M.maps[n].w+'px';e.style.height=M.maps[n].h+'px';if(n==='flight')e.className='base';$('.in-imgs').appendChild(e);imgs[n]={el:e,state:0}});
     // fetch (not decode) what the story needs while they watch the film
-    ['siargao','siargao-wide','philippines','flight','uae','gulf'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
+    ['uae','gulf','flight','philippines'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
 
     DECOR.forEach(function(d,i){var b=M.maps[d[0]].merc,o=add('in-'+d[1],'<div class="in-drift" style="animation-delay:-'+i*1.7+'s">'+(d[1]==='boat'?BOAT:CLOUD)+'</div>',[mix(b[0],b[2],d[2]),mix(b[1],b[3],d[3])]);o.host=d[0];decor.push(o)});
+    // living things: waves, palms, sea animals, and the friends who peek out of the islands
+    M.life.forEach(function(d,i){var k=d[1],o;if(k==='friend'){friends.push({host:d[0],x:d[2],y:d[3]});return}
+      o=add('in-'+k,'<div class="in-'+k+'er" style="animation-delay:-'+(i*1.37%7).toFixed(2)+'s">'+ART[k]+'</div>',[d[2],d[3]]);o.host=d[0];o.pad=30;life.push(o)});
+    P.pals=[0,1,2].map(function(n){var e=add('in-pal','<button class="in-peek"><span class="in-body"></span><span class="in-bush">'+ART.bush+'</span></button>',[0,0]);e.n=n;e.next=.4+n*1.1;
+      e.el.firstChild.addEventListener('click',function(){hello(e)});return e});
     function leg(a,b,pts,col,n){var L={pts:pts,dots:[],cls:col,rev:0,len:0};for(var i=1;i<pts.length;i++)L.len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       for(i=0;i<=n;i++){var e=document.createElement('i');e.className='in-dot '+col;$('.in-over').appendChild(e);L.dots.push({el:e,p:along(pts,i/n)})}legs.push(L)}
     leg('DXB','CEB',greatCircle(pl.DXB.lonlat,pl.CEB.lonlat,240),'w',240);
@@ -138,40 +166,32 @@ var Intro=(function(){
     leg('CEB','IAO',arc(at('CEB'),at('IAO'),.22,32),'y',32);
     P.pin={};['DXB','CEB','ENI','IAO'].forEach(function(k){P.pin[k]=add('in-pin','<b></b>',at(k))});
     P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
-      IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO')),SI:add('in-lab t','<span>Siargao</span>',at('IAO'))};
-    var F='<div class="in-pair"><s></s><img src="map/him.webp" alt=""><img src="map/her.webp" alt=""></div>';
+      IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO'))};
+    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+(w==='him'?'Him':'Her')+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
     P.faceD=add('in-face',F,at('DXB'));P.faceS=add('in-face',F,at('GL'));
+    [P.faceD,P.faceS].forEach(function(f){f.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})})});
     P.plane=add('in-plane','<div>'+PLANE+'</div>',at('DXB'));P.plane.rot=P.plane.el.firstChild;
 
     // the cloud bank that hides both cuts
     [[-.42,-.12,1.5],[.12,.0,1.4],[-.5,.2,1.5],[.2,.3,1.5],[-.4,.46,1.4],[.1,.56,1.5],[-.5,.72,1.5],[.2,.82,1.4]].forEach(function(c){
       var e=document.createElement('div');e.className='in-wc';e.innerHTML=BANK;e.style.width=c[2]*115+'%';$('.in-wipe').appendChild(e);wipe.push({el:e,x:c[0],y:c[1],d:c[0]<0?-1:1})});
-    cam=copy(P.si);pick();
+    cam=copy(P.dxb);draw();
   }
 
   // ---- story: everything is a function of T, so a tap can simply run the clock faster ----
-  var S={shut1:[.1,.85],open1:[1.05,2.0],zoom:[1.15,4.5],shut2:[4.75,5.5],cut:5.55,open2:[5.75,6.6],dubai:6.35,fly:[7.0,11.2],legs:[[11.5,12.2],[12.4,13.05],[13.25,13.9]]};
+  var S={shut:[.1,.85],open:[1.0,1.9],dubai:1.5,fly:[2.5,7.5],legs:[[7.9,8.7],[8.95,9.75],[10.0,10.8]]};
   function once(k,f){if(!fired[k]){fired[k]=1;f()}}
-  function zoom(a,b,p){                                  // log zoom; the centre moves with the view width, so places stay put on screen
-    var w=Math.exp(mix(Math.log(a.w),Math.log(b.w),p)),u=Math.abs(b.w-a.w)<1e-9?p:(w-a.w)/(b.w-a.w);return {cx:mix(a.cx,b.cx,u),cy:mix(a.cy,b.cy,u),w:w}}
   function story(t){
-    var pos=null,ahead=null;
-    if(t<S.cut)cam=zoom(P.si,P.ph,ease(seg(t,S.zoom[0],S.zoom[1])));
-    else{
-      var g=seg(t,S.fly[0],S.fly[1]),f=g*g*g*(g*(6*g-15)+10),here=along(legs[0].pts,f),fw=Math.min(FLYW,.97*MAXH*VW/VH);
-      var up=soft(seg(t,S.fly[0]-.25,S.fly[0]+1.05)),on=soft(seg(t,S.fly[0],S.fly[0]+.8)),down=soft(seg(t,S.fly[1]-1.5,S.fly[1]+.15));
-      var c={cx:mix(P.dxb.cx,here[0],on),cy:mix(P.dxb.cy,here[1],on),w:Math.exp(mix(Math.log(P.dxb.w),Math.log(fw),up))};
-      cam={cx:mix(c.cx,P.ph.cx,down),cy:mix(c.cy,P.ph.cy,down),w:Math.exp(mix(Math.log(c.w),Math.log(P.ph.w),down))};
-      pos=here;ahead=along(legs[0].pts,Math.min(1,f+.004));if(f>.996){ahead=here;pos=along(legs[0].pts,.99);var keep=here}
-      legs[0].rev=f;
-      S.legs.forEach(function(g,i){var q=soft(seg(t,g[0],g[1])),L=legs[i+1];L.rev=t>=g[0]?q:-1;if(t>=g[0]){keep=along(L.pts,q);pos=q>.97?along(L.pts,.95):keep;ahead=q>.97?along(L.pts,1):along(L.pts,q+.03)}});
-      P.plane.x=(keep||pos)[0];P.plane.y=(keep||pos)[1];
-      var ang=Math.atan2(ahead[1]-pos[1],ahead[0]-pos[0])*180/Math.PI;P.plane.rot.style.transform='rotate('+ang.toFixed(1)+'deg)';
-    }
+    var pos,ahead,at,g=seg(t,S.fly[0],S.fly[1]),f=g*g*g*(g*(6*g-15)+10),here=along(legs[0].pts,f),fw=Math.min(FLYW,.97*MAXH*VW/VH);
+    var up=soft(seg(t,S.fly[0]-.25,S.fly[0]+1.05)),on=soft(seg(t,S.fly[0],S.fly[0]+.8)),down=soft(seg(t,S.fly[1]-1.5,S.fly[1]+.15));
+    var c={cx:mix(P.dxb.cx,here[0],on),cy:mix(P.dxb.cy,here[1],on),w:Math.exp(mix(Math.log(P.dxb.w),Math.log(fw),up))};
+    cam={cx:mix(c.cx,P.ph.cx,down),cy:mix(c.cy,P.ph.cy,down),w:Math.exp(mix(Math.log(c.w),Math.log(P.ph.w),down))};
+    at=here;pos=along(legs[0].pts,Math.min(f,.99));ahead=along(legs[0].pts,Math.min(1,f+.01));legs[0].rev=f;
+    S.legs.forEach(function(g,i){var q=soft(seg(t,g[0],g[1])),L=legs[i+1].pts;legs[i+1].rev=t>=g[0]?q:-1;if(t>=g[0]){at=along(L,q);pos=along(L,Math.min(q,.95));ahead=along(L,q+.05)}});
+    steer(at,pos,ahead);
     limit(cam);
     var dub=t>=S.dubai;
-    show(P.lab.SI,t>1.3&&t<3.6);show(P.pin.IAO,(t>1.3&&t<S.cut)||t>=S.legs[2][1]);
-    show(P.pin.DXB,dub);show(P.faceD,dub);show(P.lab.DXB,t>=S.dubai+.15);
+    show(P.pin.IAO,t>=S.legs[2][1]);    show(P.pin.DXB,dub);show(P.faceD,dub);show(P.lab.DXB,t>=S.dubai+.15);
     show(P.plane,t>=S.fly[0]+.1&&t<S.legs[2][1]+.15);
     show(P.pin.CEB,t>=S.fly[1]-.05);show(P.lab.CEB,t>=S.fly[1]-.05);
     show(P.pin.ENI,t>=S.legs[0][1]);show(P.lab.ENI,t>=S.legs[0][1]);
@@ -181,11 +201,39 @@ var Intro=(function(){
     S.legs.forEach(function(g,i){if(t>=g[1])once('l'+i,buzz)});
     // the last film frame keeps rising away, then clouds
     var h=$('.in-front'),z=seg(t,0,1);
-    if(t<S.shut1[1]+.05)h.style.transform='scale('+mix(1,.86,z*z)+')';else once('map',function(){root.classList.add('mapon')});
+    if(t<S.shut[1]+.05)h.style.transform='scale('+mix(1,.86,z*z)+')';else once('map',function(){root.classList.add('mapon')});
     bank(t);
   }
+  function steer(at,a,b){P.plane.x=at[0];P.plane.y=at[1];P.plane.rot.style.transform='rotate('+(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI).toFixed(1)+'deg)'}
+  // once the story is told the little plane keeps hopping between the islands
+  var HOPS=[[1,0,4.2],[2,5,9.2],[3,10,13],[3,14,17,1]],ROUND=18;
+  function patrol(){if(clock<P.since)return;var t=(clock-P.since)%ROUND,on=false;HOPS.forEach(function(h){if(t<h[1]||t>h[2])return;on=true;var q=soft(seg(t,h[1],h[2])),L=legs[h[0]].pts,d=.04;if(h[3]){q=1-q;d=-d}
+      steer(along(L,q),along(L,clamp(q-d,0,1)),along(L,clamp(q+d,0,1)))});show(P.plane,on);place(P.plane)}
+
+  // ---- the friends: they peek out of the islands; tap one and it jumps, with a buzz and hearts ----
+  var faunaAt=0;
+  function fauna(){
+    if(T<S.fly[1]-.6)return;
+    var rects=function(q){return [].map.call(root.querySelectorAll(q),function(e){return e.getBoundingClientRect()})};
+    var hits=function(b,x,y){return x+29>b.left&&x-29<b.right&&y+6>b.top&&y-52<b.bottom};
+    var signs=rects('.in-lab.on>span,.in-face.on .in-pair,#in-done:not([hidden]),#in-skip:not([hidden])'),busy=signs.concat(rects('.in-pal.on>button,.in-pin.on>b'));
+    P.pals.forEach(function(o){
+      if(o.on){if(clock>o.until||o.sx<-20||o.sx>VW+20||signs.some(function(b){return hits(b,o.sx,o.sy)}))leave(o);return}
+      if(clock<o.next)return;
+      var k=VW/cam.w,free=friends.filter(function(f){var r=(M.maps[f.host].merc[2]-M.maps[f.host].merc[0])/cam.w;if(r<.75||r>6||P.pals.some(function(q){return q!==o&&q.spot===f})||o.spot===f)return false;
+        var x=(f.x-cam.cx)*k+VW/2,y=(f.y-cam.cy)*k+VH/2;return x>30&&x<VW-30&&y>70&&y<VH-24&&!busy.some(function(b){return hits(b,x,y)})});
+      if(!free.length){o.next=clock+.6;return}
+      var f=free[Math.random()*free.length|0],kind=P.turn=P.turn==='capy'?'quok':'capy';
+      o.spot=f;o.x=f.x;o.y=f.y;o.until=clock+3.4+Math.random()*2;o.el.querySelector('.in-body').innerHTML=ART[kind];o.el.firstChild.setAttribute('aria-label',kind==='capy'?'Capybara':'Quokka');place(o);show(o,true);
+      busy.push({left:o.sx-29,right:o.sx+29,top:o.sy-52,bottom:o.sy+6})});
+  }
+  function leave(o){show(o,false);o.next=clock+.9+Math.random()*1.6}
+  function pop(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c)}
+  function hearts(e){for(var i=0;i<5;i++){var h=document.createElement('span');h.className='in-heart';h.innerHTML=HEART;h.style.setProperty('--x',(i-2)*17+(Math.random()*8-4)+'px');h.style.setProperty('--y',-46-Math.random()*26+'px');h.style.animationDelay=i*.04+'s';e.appendChild(h);setTimeout(function(x){x.remove()},1000,h)}}
+  function hello(o){if(!o.on)return;buzz(true);pop(o.el.firstChild,'yay');hearts(o.el.firstChild);o.until=clock+1.3}
+
   function bank(t){
-    var second=t>=S.shut2[0],a=second?S.shut2:S.shut1,b=second?S.open2:S.open1,c=soft(seg(t,a[0],a[1])),o=soft(seg(t,b[0],b[1])),box=$('.in-wipe');
+    var c=soft(seg(t,S.shut[0],S.shut[1])),o=soft(seg(t,S.open[0],S.open[1])),box=$('.in-wipe');
     if(c===0||o===1){fade(box,0);return}
     fade(box,1);fade($('.in-veil'),+(clamp((c-.55)/.45,0,1)*(1-clamp(o/.45,0,1))).toFixed(3));
     wipe.forEach(function(k){var far=k.d*((1-c)*1.25+o*1.25);k.el.style.transform='translate3d('+((k.x+far)*VW).toFixed(1)+'px,'+(k.y*VH).toFixed(1)+'px,0) scale('+(mix(.8,1.1,c)+o*.35).toFixed(3)+')';fade(k.el,+(Math.min(1,c*2.5)*(1-o*o)).toFixed(3))});
@@ -211,13 +259,15 @@ var Intro=(function(){
       var ok=function(){if(i.state===1){i.state=2;fade(i.el,1)}};i.el.decode?i.el.decode().then(ok,function(){if(i.el.complete&&i.el.naturalWidth)ok()}):(i.el.onload=ok)});
   }
 
+  function place(o){var k=VW/cam.w;o.sx=(o.x-cam.cx)*k+VW/2;o.sy=(o.y-cam.cy)*k+VH/2;o.el.style.transform='translate3d('+o.sx.toFixed(1)+'px,'+o.sy.toFixed(1)+'px,0)'}
   function draw(){
     var k=VW/cam.w,ox=VW/2-cam.cx*k,oy=VH/2-cam.cy*k;
     pick();
     Object.keys(imgs).forEach(function(n){var i=imgs[n];if(!i.state)return;var b=M.maps[n].merc;
       i.el.style.transform='translate3d('+(b[0]*k+ox).toFixed(2)+'px,'+(b[1]*k+oy).toFixed(2)+'px,0) scale('+((b[2]-b[0])*k/M.maps[n].w).toFixed(6)+')'});
     decor.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w;show(o,imgs[o.host].state===2&&r>.75&&r<5.2)});
-    items.forEach(function(o){if(!o.on&&!o.was)return;o.was=o.on;o.el.style.transform='translate3d('+(o.x*k+ox).toFixed(1)+'px,'+(o.y*k+oy).toFixed(1)+'px,0)'});
+    life.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=o.x*k+ox,y=o.y*k+oy;show(o,imgs[o.host].state===2&&r>.75&&r<5.2&&x>-o.pad&&y>-o.pad&&x<VW+o.pad&&y<VH+o.pad)});   // off screen = not animating
+    items.forEach(function(o){if(!o.on&&!o.was)return;o.was=o.on;place(o)});
     legs.forEach(function(L){                            // even dots at every zoom: use every 2nd, 4th… when they would crowd
       var n=L.dots.length-1,gap=L.len*k/n,step=1;while(gap*step<9&&step<16)step*=2;
       L.dots.forEach(function(d,i){var x=d.p[0]*k+ox,y=d.p[1]*k+oy,on=L.rev>0&&i%step===0&&i/n<=L.rev&&x>-9&&y>-9&&x<VW+9&&y<VH+9;fade(d.el,on?1:0);
@@ -226,13 +276,13 @@ var Intro=(function(){
 
   function tick(now){
     if(!root)return;raf=requestAnimationFrame(tick);
-    var dt=last?Math.min(.05,(now-last)/1000):0;last=now;life+=dt;
+    var dt=last?Math.min(.05,(now-last)/1000):0;last=now;clock+=dt;
     if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=TEND)arrived()}
-    else if(stage==='done'&&dirty){dirty=false;draw()}
-    else if(stage==='done'&&life-seenAt>.3){seenAt=life;draw()}        // lets a waiting image in once a slot is free, and puts it in place
+    else if(stage==='done'){if(dirty||clock-seenAt>.3){dirty=false;seenAt=clock;draw()}if(!RM)patrol()}      // the regular redraw lets a waiting picture in, and puts it in place
+    if((stage==='map'||stage==='done')&&clock-faunaAt>.2){faunaAt=clock;fauna()}
   }
   var dirty=false,seenAt=0;
-  function arrived(){stage='done';dirty=true;root.classList.add('done');$('.in-map').removeAttribute('aria-hidden');var b=$('#in-done');b.hidden=false;$('#in-skip').hidden=true}
+  function arrived(){stage='done';dirty=true;P.since=clock+1.5;root.classList.add('done');$('.in-map').removeAttribute('aria-hidden');var b=$('#in-done');b.hidden=false;$('#in-skip').hidden=true}
 
   // ---- fingers: tap = faster during the story; drag and pinch once it is over ----
   function gestures(){
@@ -261,7 +311,7 @@ var Intro=(function(){
   }
   function start(){if(root)return;stage='land';document.documentElement.classList.add('in-open');build()}
   function auto(){if(!LS.introSeen&&bareOpen)start()}
-  window.__intro=function(){return {stage:stage,t:T,cam:root&&M?copy(cam):null}};       // read-only, for tests
+  window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish};
 })();
 (function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto()})();

@@ -44,6 +44,19 @@ def stage(pg, name, timeout=30000):
     pg.wait_for_function(f"__intro().stage === '{name}'", timeout=timeout, polling=30)
 
 
+def swipe(pg, to=1.0, lift=True):
+    """Drag the YES knob up its track; 1.0 is the whole way."""
+    k = pg.locator('#in-yes').bounding_box(); x, y = k['x'] + k['width'] / 2, k['y'] + k['height'] / 2
+    r = pg.evaluate("document.querySelector('.in-track').clientHeight - document.querySelector('.in-knob').offsetHeight - 10")
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y - r * to, steps=12)
+    if lift:
+        pg.mouse.up()
+    return r
+
+
+FILM_AT = "document.querySelector('.in-vid').currentTime"
+
+
 def seen(pg):
     return pg.evaluate("(JSON.parse(localStorage.getItem('isla_v1_prefs') || '{}')).introSeen") == 1
 
@@ -88,10 +101,19 @@ def story(p):
     assert abs(pg.locator('#in-yes').bounding_box()['y'] - (box['y'] - 30)) < 2, 'knob does not follow the finger'
     pg.mouse.up(); pg.wait_for_timeout(600)
     assert abs(pg.locator('#in-yes').bounding_box()['y'] - box['y']) < 1 and pg.evaluate('__intro().stage') == 'land'
-    # full swipe
-    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y - 120, steps=6); pg.mouse.up()
+    # a tap alone never starts it
+    pg.mouse.click(x, y); pg.touchscreen.tap(x, y); pg.wait_for_timeout(900)
+    assert pg.evaluate('__intro().stage') == 'land', 'a tap must not start the film'
+    # the film moves with the finger, and rewinds when it lets go
+    pg.wait_for_function("__intro().film === 'ok'")
+    swipe(pg, .3, lift=False); pg.wait_for_timeout(350); a = pg.evaluate(FILM_AT)
+    pg.mouse.move(x, y - .6 * pg.evaluate("document.querySelector('.in-track').clientHeight - 78"), steps=6); pg.wait_for_timeout(350); b = pg.evaluate(FILM_AT)
+    assert .35 < a < .55 and .8 < b < 1.0, ('film does not follow the finger', a, b)
+    assert pg.evaluate("getComputedStyle(document.querySelector('.in-vid')).opacity === '1' && getComputedStyle(document.querySelector('.in-first')).opacity === '0' && document.querySelector('.in-vid').paused")
+    pg.mouse.up(); pg.wait_for_timeout(800); assert pg.evaluate(FILM_AT) < .05 and pg.evaluate('__intro().stage') == 'land', 'should rewind'
+    swipe(pg)
     assert pg.evaluate('__intro().stage') == 'film'
-    pg.wait_for_function("document.querySelector('.in-vid').currentTime > 1")
+    pg.wait_for_function("document.querySelector('.in-vid').currentTime > 2")
     assert not pg.evaluate("document.querySelector('.in-vid').muted"), 'the film should play with sound after the swipe'
     stage(pg, 'map'); t0 = time.time(); order = []; seen_maps = set()
     while True:
@@ -105,9 +127,9 @@ def story(p):
         assert time.time() - t0 < 30
         pg.wait_for_timeout(50)
     took = time.time() - t0
-    assert 11.5 <= took <= 17, ('map story should take 12-15 s', took)
-    assert order == ['Siargao', 'Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], order
-    assert {'siargao', 'siargao-wide', 'philippines', 'uae', 'gulf', 'flight'} <= seen_maps, seen_maps
+    assert 9 <= took <= 14, ('map story should take about 11 s', took)
+    assert order == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], order
+    assert {'philippines', 'uae', 'gulf', 'flight'} <= seen_maps, seen_maps
     pg.wait_for_timeout(700); pg.screenshot(path=str(SHOTS / 'intro-final.png'))
     # fingers: drag far past the edge, zoom in and out; the limits hold
     for dx, dy in ((300, 700), (-300, -700), (-300, 0), (-300, 0)):
@@ -139,14 +161,14 @@ def skip_and_speed(p):
     b = pg.locator('#in-skip').bounding_box(); assert b['width'] >= 44 and b['height'] >= 44
     pg.click('#in-skip'); pg.wait_for_timeout(600); assert pg.locator('#intro').count() == 0 and seen(pg)
     pg.click('.tab[data-v=info]')
-    pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes'); stage(pg, 'film')        # a plain tap on YES works
+    pg.click('#replayintro'); stage(pg, 'land'); swipe(pg); stage(pg, 'film')
     pg.click('#in-skip'); pg.wait_for_timeout(600); assert pg.locator('#intro').count() == 0
     pg.click('#replayintro'); stage(pg, 'land'); pg.focus('#in-yes'); pg.keyboard.press('Enter'); stage(pg, 'film')
-    stage(pg, 'map'); pg.wait_for_function('__intro().t > 1.5'); t0 = time.time(); pg.touchscreen.tap(195, 500); stage(pg, 'done')
-    assert time.time() - t0 < 9, ('a tap should speed it up', time.time() - t0)
+    stage(pg, 'map'); pg.wait_for_function('__intro().t > 1.5'); t0 = time.time(); pg.touchscreen.tap(195, 600); stage(pg, 'done')
+    assert time.time() - t0 < 7, ('a tap should speed it up', time.time() - t0)
     assert pg.evaluate(STATE)['labels'] == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao']
     pg.click('#in-done'); pg.wait_for_timeout(600)
-    pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes'); stage(pg, 'map'); pg.click('#in-skip'); pg.wait_for_timeout(600)
+    pg.click('#replayintro'); stage(pg, 'land'); swipe(pg); stage(pg, 'map'); pg.click('#in-skip'); pg.wait_for_timeout(600)
     assert pg.locator('#intro').count() == 0
     credits = pg.inner_text('.credits')
     for must in ('EOxCloudless 2024', 'EOX IT Services GmbH', 'modified Copernicus Sentinel data 2024', 'CC BY-NC-SA 4.0', 'OpenStreetMap contributors', 'rendering © EOX'):
@@ -158,18 +180,18 @@ def skip_and_speed(p):
 def film_trouble(p):
     pg, base = phone(p)
     pg.route('**/landing.mp4', lambda r: r.abort())
-    pg.goto(base); stage(pg, 'land'); pg.click('#in-yes'); stage(pg, 'map', 6000)
+    pg.goto(base); stage(pg, 'land'); swipe(pg); stage(pg, 'map', 6000)
     assert 'landing-first' in pg.get_attribute('.in-front', 'src'), 'no film: keep the picture that was on screen'
     pg.click('#in-skip'); pg.wait_for_timeout(500); pg.unroute('**/landing.mp4')
     # the phone refuses sound: play it muted
     pg.evaluate('''() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () {
         return this.muted ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); } }''')
-    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes')
-    pg.wait_for_function("document.querySelector('.in-vid').currentTime > .5"); assert pg.evaluate("document.querySelector('.in-vid').muted")
+    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); swipe(pg)
+    pg.wait_for_function("__intro().stage === 'film' && document.querySelector('.in-vid').currentTime > 2"); assert pg.evaluate("document.querySelector('.in-vid').muted")
     pg.click('#in-skip'); pg.wait_for_timeout(500)
     # no map data at all: the app still opens
     pg.route('**/map.json', lambda r: r.abort()); pg.route('**/landing.mp4', lambda r: r.abort())
-    pg.goto('about:blank'); pg.goto(base + '#info'); pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes'); pg.wait_for_timeout(1200)
+    pg.goto('about:blank'); pg.goto(base + '#info'); pg.click('#replayintro'); stage(pg, 'land'); swipe(pg); pg.wait_for_timeout(1200)
     assert pg.locator('#intro').count() == 0
     return pg
 
@@ -185,7 +207,7 @@ def reduced_and_sizes(p):
         for sel in ('#in-yes', '#in-skip', '.in-hint'):
             b = pg.locator(sel).bounding_box(); assert b['x'] >= 0 and b['x'] + b['width'] <= w and b['y'] + b['height'] <= h, (sel, w)
         pg.screenshot(path=str(SHOTS / f'intro-landing-{w}.png'))
-        pg.click('#in-yes'); stage(pg, 'done', 4000); pg.wait_for_timeout(700)       # no film, no flight: the finished map
+        swipe(pg); stage(pg, 'done', 4000); pg.wait_for_timeout(700)       # no film, no flight: the finished map
         s = pg.evaluate(STATE); check_camera(s, w, h); check_pins(s, w, h)
         assert {'flight', 'philippines'} <= {b[0] for b in s['boxes']}, 'the finished map is missing a picture'
         assert s['labels'] == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], s['labels']
@@ -208,7 +230,7 @@ def offline(p):
     pg.evaluate('navigator.serviceWorker.ready.then(() => 1)')
     pg.wait_for_function('__intro().cam'); pg.click('#in-skip')
     keys = "caches.open('isla-art').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.slice(1)))"
-    want = {'map/map.json', 'map/him.webp', 'map/her.webp', 'intro/landing-first.webp', 'intro/landing-last.webp'} | {m['src'] for m in MAP['maps'].values()}
+    want = {'map/map.json', 'map/life.json', 'map/him.webp', 'map/her.webp', 'map/him-blink.webp', 'map/her-blink.webp', 'intro/landing-first.webp', 'intro/landing-last.webp'} | {m['src'] for m in MAP['maps'].values()}
     for _ in range(100):
         got = set(pg.evaluate(keys))
         if want <= got:
@@ -219,13 +241,44 @@ def offline(p):
     pg.context.set_offline(True); pg.reload(); pg.wait_for_function('window.__booted')
     pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land')
     assert pg.evaluate("(async () => { const i = document.querySelector('.in-land img'); await i.decode(); return i.naturalWidth; })()") == 512
-    pg.click('#in-yes'); stage(pg, 'map', 8000); pg.wait_for_function('__intro().t > 1.5')
+    swipe(pg); stage(pg, 'map', 8000); pg.wait_for_function('__intro().t > 1.5')
     pg.wait_for_function("[...document.querySelectorAll('.in-imgs img[src]')].some(i => i.naturalWidth > 0 && i.style.opacity == 1)")
-    pg.touchscreen.tap(195, 500); stage(pg, 'done'); assert len(pg.evaluate(STATE)['imgs']) >= 2
+    pg.touchscreen.tap(195, 600); stage(pg, 'done'); assert len(pg.evaluate(STATE)['imgs']) >= 2
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, skip_and_speed, film_trouble, reduced_and_sizes, offline)}
+def living_map(p):
+    """Friends pop out of the islands clear of the labels; a tap buzzes and throws hearts. The faces blink."""
+    pg, base = phone(p)
+    pg.add_init_script('window.buzzes = []; Object.defineProperty(navigator, "vibrate", {value: p => { buzzes.push(p); return true; }});')
+    pg.goto(base); stage(pg, 'land'); swipe(pg); stage(pg, 'map'); pg.touchscreen.tap(195, 600); stage(pg, 'done')
+    kinds, tapped = set(), 0
+    for _ in range(40):
+        pg.wait_for_function("document.querySelector('.in-pal.on .in-peek')"); pg.wait_for_timeout(450)
+        got = pg.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+            return [[...document.querySelectorAll('.in-pal.on .in-peek')].map(e => [e.getAttribute('aria-label'), ...R(e)]), [...document.querySelectorAll('.in-lab.on > span, #in-done')].map(R)]; }""")
+        for who, *a in got[0]:
+            kinds.add(who); assert a[2] - a[0] >= 44 and a[3] - a[1] >= 44
+            for b in got[1]:
+                assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, (who, 'covers a label', a, b)
+        if got[0] and tapped < 2:
+            n = pg.evaluate('buzzes.length'); a = got[0][0]; pg.touchscreen.tap((a[1] + a[3]) / 2, (a[2] + a[4]) / 2)
+            if pg.evaluate("document.querySelectorAll('.in-peek.yay .in-heart').length") >= 5:
+                assert pg.evaluate('buzzes.length') > n, 'no buzz'; tapped += 1
+        if tapped == 2 and kinds == {'Capybara', 'Quokka'}:
+            break
+    assert tapped == 2 and kinds == {'Capybara', 'Quokka'}, (tapped, kinds)
+    n = pg.evaluate('buzzes.length'); b = pg.locator('.in-face.on .him').last.bounding_box(); pg.touchscreen.tap(b['x'] + 34, b['y'] + 34)
+    assert pg.evaluate('buzzes.length') > n and pg.locator('.in-head.hey').count() == 1, 'tapping a face should answer'
+    pg.wait_for_function("getComputedStyle(document.querySelectorAll('.in-face.on .her .shut')[1]).opacity === '1'", polling='raf')       # she blinks
+    assert pg.evaluate("document.querySelectorAll('.in-wave.on').length") > 10
+    moving = pg.evaluate("[...new Set(document.getAnimations().flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k))))]")
+    assert set(moving) <= {'transform', 'opacity', 'translate', 'offset', 'easing', 'composite', 'computedOffset'}, ('only transform and opacity may move', moving)
+    pg.screenshot(path=str(SHOTS / 'intro-living.png'))
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (story, skip_and_speed, living_map, offline, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

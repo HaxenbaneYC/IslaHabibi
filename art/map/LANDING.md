@@ -1,5 +1,12 @@
 # Landing screen + journey map (approved by Youssef, 23 Dec 2026)
 
+## Changes by Youssef after trying it (23 Dec 2026). These win over the text below.
+- The swipe moves the film with the finger until the swipe is complete; a tap on YES alone does nothing.
+- The app opens on a new clip of the two flying (he is making it; the scooter film stands in). The map then starts in Dubai:
+  Dubai → Cebu → El Nido → Cebu → Siargao. The Siargao zoom-out opening is gone.
+- The whole map is alive. Capybaras and quokkas pop out of the islands; tapping one gives a buzz.
+- The faces are animated.
+
 This replaces the swing-still opening and the old `docs/intro/map.webp` in `src/intro.js`.
 Approved look: `art/map/1-Dubai.jpg` … `4-Siargao.jpg`. Match them (pins, plane, dotted route, labels, clouds, boats).
 

@@ -11,11 +11,18 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Hosted on GitHub Pages: `main` / `docs` → https://haxenbaneyc.github.io/IslaHabibi/ (path is case-sensitive).
 - Icons: `art/icon-pixel.png` (112×112 pixel-art master, snapped from ChatGPT art) → `python3 make_icons.py`.
 
-## Intro (src/intro.js, spec in art/map/LANDING.md)
-- Landing still + YES knob (swipe up or tap) → `docs/intro/landing.mp4` with sound → clouds → Siargao zooms out to the Philippines →
-  clouds → Dubai with the faces → plane to Cebu → El Nido → Cebu → Siargao → "Let's go". About 14 s; a tap speeds it up; Skip always works.
-- `story(T)` is a pure function of the clock `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
+## Intro (src/intro.js, spec in art/map/LANDING.md, changed by Youssef on 23 Dec: see its top section)
+- Landing still + YES knob. The finger is the film's play head: dragging up scrubs the first `SCRUB` seconds, letting go early rewinds,
+  a full swipe lets it run on with sound. A tap alone only hops the knob. Then clouds → Dubai with the faces → plane to Cebu → El Nido →
+  Cebu → Siargao → "Let's go". About 11 s of map; a tap speeds it up; Skip always works.
+- New film: put the clip in `art/film/`, run `python3 tools/film.py art/film/<clip>.mp4`. It makes every scrubbed frame a keyframe
+  (needed for smooth seeking on iPhone) and writes both stills. Then check `object-position` of `.in-full`.
+- `story(T)` is a pure function of the story time `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
   is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
+- Living map: `docs/map/life.json` holds the spots for waves, palms, dolphins, turtles and the friends (capybara, quokka), each checked
+  against the map pixels by `tools/map/life.py`. Things off screen don't animate. `fauna()` pops the friends up clear of the labels.
+- Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
+- Vibration: iPhones only give a web app the light system tick (iOS 18+), and only from a touch. Android really vibrates.
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
   `LS.introSeen` marks it seen. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
 - Pictures live in the `isla-art` cache, kept across versions, so it works offline. `.mp4` is never cached.
@@ -52,7 +59,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
 
 ## Next up: landing + journey map, step 2
-Step 1 of `art/map/LANDING.md` is built. Step 2 (the map becomes the home screen) starts only after Youssef says yes to step 1;
+Step 1 of `art/map/LANDING.md` is built, still waiting for his yes and for his flying clip (the scooter film stands in for it). Step 2 (the map becomes the home screen) starts only after Youssef says yes to step 1;
 ask him about names, sounds and rewards first.
 
 ## After that: make it personal to the couple
