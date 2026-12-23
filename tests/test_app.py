@@ -146,6 +146,7 @@ def main():
         B.click('#who-edit'); B.fill('#rename-in', 'Partner B'); B.click('#rename-save'); B.wait_for_timeout(3500)
         A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)
         assert 'Partner B' in A.inner_text('#who-b'), 'name did not sync'
+        B.click('#who-b'); assert B.inner_text('#hi').strip() == 'Hey Partner B' and B.locator('#hi svg.pet').count() == 1 and B.locator('.who svg.pet').count() == 2, 'greeting or icons missing'
         assert '☁️' in A.inner_text('#sync'), A.inner_text('#sync')
         B.screenshot(path=str(SHOTS / 'her-check-390.png'))
         A.goto(base + '#info'); A.wait_for_timeout(200)
