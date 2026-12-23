@@ -46,7 +46,9 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
 - Vibration: iPhones only give a web app the light system tick (iOS 18+), and only from a touch. Android really vibrates.
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
-  `LS.introSeen` marks it seen. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
+  `LS.introSeen` = the number of the opening a phone has seen (`SEEN` in intro.js, same number in build.py): raise it for a new opening, or phones that saw the last one never see it. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
+- First open (about 15 MB with everything, film ready after ~6 s on 9 Mbps): the first picture is in the page itself, tiny and blurred (`--tiny`, `html.opening`), then sharp; the film downloads
+  before the map pictures, the scooter film last. Swiped before the film is there: picture and propeller wait up to 10 s, then the map. `stock()` saves the map also on phones that skip the opening.
 - Pictures live in the `isla-art` cache, kept across versions, so it works offline. `.mp4` is never cached.
 - `docs/intro/swing.webp`, `map.webp` and `landing-first.webp` are from older openings and no longer used.
 

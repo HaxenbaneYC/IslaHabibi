@@ -62,6 +62,14 @@ def swipe(pg, to=1.0, lift=True):
     return r
 
 
+def timed(pg, points):
+    """A swipe with exact finger times, [(ms, x, y), ...]: how busy this computer is must not change how fast it looks."""
+    c = pg.context.new_cdp_session(pg); t0 = time.time()
+    for i, (ms, x, y) in enumerate(points):
+        c.send('Input.dispatchTouchEvent', {'type': 'touchMove' if i else 'touchStart', 'touchPoints': [{'x': x, 'y': y}], 'timestamp': t0 + ms / 1000})
+    c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': [], 'timestamp': t0 + points[-1][0] / 1000 + .012})
+
+
 MOVING = '[...new Set(document.getAnimations().flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k))))]'
 CHEAP = {'transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset'}            # nothing else may move
 SCENE = "(() => { const v = document.querySelector('.in-vid'); return {opacity: getComputedStyle(document.querySelector('.in-scene')).opacity, length: v.duration, muted: v.muted}; })()"
@@ -69,7 +77,7 @@ FILM_AT = "document.querySelector('.in-vid').currentTime"
 
 
 def seen(pg):
-    return pg.evaluate("(JSON.parse(localStorage.getItem('isla_v1_prefs') || '{}')).introSeen") == 1
+    return pg.evaluate("(JSON.parse(localStorage.getItem('isla_v1_prefs') || '{}')).introSeen") == 2
 
 
 def check_camera(s, w, h):
@@ -127,8 +135,13 @@ def story(p):
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x - 40, y - 200, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
     assert pg.evaluate('__intro().stage') == 'land', 'only a swipe to the right counts'
     # a quick flick that starts on the picture is enough; the film goes on from there
-    pg.mouse.move(70, 380); pg.mouse.down(); pg.mouse.move(70 + r * .7, 390, steps=5); pg.mouse.up()
-    assert pg.evaluate('__intro().stage') == 'film'
+    path = lambda *at: [(ms, 70 + r * q, 380 + 10 * q) for ms, q in at]
+    timed(pg, path((0, 0), (100, .2), (250, .4), (400, .55), (600, .65), (700, .7))); pg.wait_for_timeout(700)
+    assert pg.evaluate('__intro().stage') == 'land', 'a slow swipe that stops early must rewind'
+    timed(pg, path((0, 0), (40, .3), (80, .6), (110, .7), (400, .7), (560, .701))); pg.wait_for_timeout(700)
+    assert pg.evaluate('__intro().stage') == 'land', 'a finger that comes to rest before lifting must rewind'
+    timed(pg, path((0, 0), (16, .1), (50, .3), (90, .5), (130, .63), (198, .7)))       # quick, but slowing down at the end
+    assert pg.evaluate('__intro().stage') == 'film', 'a quick swipe must start the film'
     pg.wait_for_function("document.querySelector('.in-vid').currentTime > 2")
     assert not pg.evaluate("document.querySelector('.in-vid').muted"), 'the film should play with sound after the swipe'
     stage(pg, 'map'); t0 = time.time(); order = []; seen_maps = set(); landed = False; widths = []
@@ -208,10 +221,10 @@ def skip_and_speed(p):
 
 def film_trouble(p):
     pg, base = phone(p)
-    pg.route('**/dubai-flight.mp4', lambda r: r.abort())
+    pg.route('**/dubai-flight.mp4', lambda r: r.abort()); pg.route('**/landing.mp4', lambda r: r.abort())      # both from the start: the second one is fetched early
     pg.goto(base); stage(pg, 'land'); swipe(pg); stage(pg, 'map', 6000)
     # the scooter film does not come either: its picture instead, then the finished map
-    pg.route('**/landing.mp4', lambda r: r.abort()); pg.touchscreen.tap(195, 600); stage(pg, 'arrival'); pg.wait_for_timeout(900)
+    pg.touchscreen.tap(195, 600); stage(pg, 'arrival'); pg.wait_for_timeout(900)
     assert pg.evaluate("(() => { const v = document.querySelector('.in-vid'), r = document.querySelector('.in-rise'); return getComputedStyle(r).opacity === '1' && getComputedStyle(v).opacity === '0' && r.src.includes('landing-last') && r.naturalWidth > 0; })()")
     stage(pg, 'done', 12000); pg.click('#in-done'); pg.wait_for_timeout(500); pg.unroute('**/dubai-flight.mp4'); pg.unroute('**/landing.mp4')
     # the phone refuses sound: play it muted
@@ -275,6 +288,26 @@ def offline(p):
     assert pg.evaluate('__intro().film') == 'no'
     pg.touchscreen.tap(195, 600); stage(pg, 'arrival'); assert pg.evaluate("document.querySelector('.in-rise').naturalWidth") > 0, 'no picture for the landing'
     stage(pg, 'done'); assert len(pg.evaluate(STATE)['imgs']) >= 2
+    return pg
+
+
+def first_open(p):
+    """Never an empty screen, the film before the map pictures, the new opening also on phones that saw the old one; the map saved for the boat in any case."""
+    pg, base = phone(p, sw='allow'); got = []
+    pg.on('request', lambda r: got.append(r.url.replace(base, '')))
+    pg.goto(base + '#plan'); pg.evaluate("localStorage.setItem('isla_v1_prefs', JSON.stringify({me: 'b', introSeen: 1}))")
+    pg.wait_for_function("caches.open('isla-art').then(c => c.keys()).then(k => k.filter(r => /map\\/.*webp/.test(r.url)).length >= %d)" % len(MAP['maps']), timeout=15000)
+    pg.goto('about:blank'); pg.evaluate('1'); got.clear()
+    pg.route('**/dubai-flight-first.webp*', lambda r: (time.sleep(1), r.continue_())); pg.route('**/*.mp4', lambda r: (time.sleep(1.5), r.continue_()))
+    pg.goto(base, wait_until='commit'); stage(pg, 'land')
+    assert 'data:image/webp' in pg.evaluate("getComputedStyle(document.querySelector('.in-first')).backgroundImage"), 'an empty screen while the picture loads'
+    assert not pg.evaluate("document.documentElement.classList.contains('opening')") and pg.locator('#who-b.on').count() == 1
+    pg.wait_for_function("__intro().film === 'ok'"); pg.wait_for_function("document.querySelector('.in-imgs img[src]')")
+    pics = [u for u in got if re.match(r'map/(uae|gulf|flight|philippines|cebu)', u)]
+    assert not pics or got.index('intro/dubai-flight.mp4') < got.index(pics[0]), ('the map pictures starve the film', got)
+    pg.click('#in-skip'); pg.wait_for_timeout(600); assert seen(pg)
+    pg.goto('about:blank'); pg.goto(base); pg.wait_for_timeout(500); assert pg.locator('#intro').count() == 0, 'only once per phone'
+    assert pg.evaluate("getComputedStyle(document.body, '::before').content") in ('none', 'normal')
     return pg
 
 
@@ -426,7 +459,7 @@ def sound_late(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, fan, sound, sound_after_tap, sound_late, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
+SCENARIOS = {f.__name__: f for f in (story, first_open, fan, sound, sound_after_tap, sound_late, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

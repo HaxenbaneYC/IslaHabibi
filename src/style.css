@@ -159,6 +159,8 @@ html.in-open{overflow:hidden}
 #intro.out{opacity:0;pointer-events:none}
 #intro [hidden]{display:none}
 /* the stills and the film share one crop, so the cuts between them are invisible. The map takes over from the last film frame, so this must stay 50% 50% */
+/* the first picture, tiny and blurred, until the real one is there (--tiny comes from build.py) */
+html.opening body::before{content:'';position:fixed;inset:0;z-index:40;background:#5a3a26 var(--tiny) 50% 50%/cover}.in-first{background:var(--tiny) 50% 50%/cover}
 .in-full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;pointer-events:none}
 .in-land{position:absolute;inset:0}
 .in-shade{position:absolute;inset:0;background:linear-gradient(rgba(38,20,52,.42),rgba(38,20,52,0) 30%,rgba(20,14,30,0) 66%,rgba(20,14,30,.62))}

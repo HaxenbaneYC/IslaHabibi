@@ -33,6 +33,16 @@ def logo_uri():
     return 'data:image/png;base64,' + base64.b64encode(buf.getvalue()).decode()
 
 
+def tiny_uri():
+    """The opening's first picture at 36x64, inside the page: never an empty screen while the real one loads."""
+    import base64, io
+    from PIL import Image, ImageFilter
+    src = Image.open(DOCS / 'intro' / 'dubai-flight-first.webp').convert('RGB')
+    buf = io.BytesIO()
+    src.resize((36, round(36 * src.height / src.width)), Image.LANCZOS).filter(ImageFilter.GaussianBlur(.6)).save(buf, 'WEBP', quality=45, method=6)
+    return 'data:image/webp;base64,' + base64.b64encode(buf.getvalue()).decode()
+
+
 HEAD = '''<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -49,10 +59,16 @@ HEAD = '''<!DOCTYPE html>
 <meta name="robots" content="noindex">
 <title>{name} 🏝️</title>
 <style>
+:root{{--tiny:url({tiny})}}
 {css}
 #boot-fail{{display:none;position:fixed;inset:0;z-index:99;background:#111413;color:#ecebe6;padding:calc(env(safe-area-inset-top) + 40px) 24px;font:16px/1.5 system-ui,sans-serif}}
 #boot-fail button{{margin-top:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#4fc4ae;color:#111;font-weight:700;font-size:16px}}
 </style>
+<script>
+// first visit: show the opening's picture from the very first moment, and ask for the sharp one right away
+try{{if(!location.hash&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{{}}')||{{}}).introSeen!==2){{document.documentElement.classList.add('opening');
+ var l=document.createElement('link');l.rel='preload';l.as='image';l.href='intro/dubai-flight-first.webp';document.head.appendChild(l)}}}}catch(e){{}}
+</script>
 </head>
 <body>
 <div id="boot-fail"><b>The app didn’t start.</b><div id="boot-err" style="opacity:.7;margin-top:8px;font-size:13px"></div>
@@ -141,7 +157,7 @@ def main():
     ih = icon_hash()
     css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js')
     body = body.replace('__LOGO__', logo_uri())
-    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css) + body + TAIL.format(app=app, sync=sync, intro=intro)
+    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, intro=intro)
     (DOCS / 'index.html').write_text(page, encoding='utf-8')
     ver = hashlib.sha1(page.encode()).hexdigest()[:12]
     (DOCS / 'sw.js').write_text(SW.format(name=NAME, ver=ver), encoding='utf-8')

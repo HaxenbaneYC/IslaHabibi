@@ -11,7 +11,8 @@ var Intro=(function(){
   var SCRUB=2;                                     // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
-  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],life=[],friends=[],spots=[],film='',urls={};
+  var SEEN=2;                                            // which opening a phone has seen; 1 was the one before the Dubai film. A new opening = one more, here and in build.py
+  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],life=[],friends=[],spots=[],film='',urls={},fed=false;
   var woke=false,quiet=false,purr=null;             // the phone allows sound · switched off by hand · the propeller's sound
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
@@ -106,7 +107,8 @@ var Intro=(function(){
 
   // ---- screen 1: the finger is the film's play head ----
   // Clips are fetched whole, so seeking never waits for the network. film: '' loading · 'ok' · 'no'
-  function clip(u){return urls[u]?Promise.resolve(urls[u]):fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return urls[u]=URL.createObjectURL(b)})}
+  var stop={};
+  function clip(u){return urls[u]||(stop[u]=window.AbortController?new AbortController():{abort:function(){}},urls[u]=fetch(u,{signal:stop[u].signal}).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return URL.createObjectURL(b)}).catch(function(e){delete urls[u];throw e}))}
   function loadFilm(){
     var v=$('.in-vid'),mine=root;film='';
     function use(u){if(root!==mine)return;v.muted=true;v.src=u;v.load();
@@ -118,7 +120,7 @@ var Intro=(function(){
   }
   // Swipe right, from anywhere on the picture. The knob, the film and the drifting air all follow the finger.
   function knob(){
-    var k=$('#in-yes'),land=$('.in-land'),track=$('.in-track'),scene=$('.in-scene'),v=$('.in-vid'),x0=null,id=null,moved=false,full=false,p=0,pulled=0,loop=0,trail=[];
+    var k=$('#in-yes'),land=$('.in-land'),track=$('.in-track'),scene=$('.in-scene'),v=$('.in-vid'),x0=null,id=null,moved=false,full=false,p=0,pulled=0,loop=0,trail=[],t0=0;
     var fill=$('.in-fill'),goal=$('.in-goal'),air=$('.in-air'),title=$('.in-title');
     function range(){return track.clientWidth-k.offsetWidth-10}
     function put(q,spring){p=q;var t=spring?'transform .5s cubic-bezier(.3,1.4,.5,1)':'none',x=q*range();
@@ -136,13 +138,14 @@ var Intro=(function(){
       scene.style.transition='none';scene.style.transform=getComputedStyle(scene).transform;scene.classList.remove('idle');void scene.offsetWidth;scene.style.transition='transform .5s ease-out';scene.style.transform='none'}
     function rest(){if(stage!=='land')return;root.classList.remove('held','scrub');scene.classList.add('idle')}      // back to the picture with the turning propeller
     function done(){full=true;put(1,true);buzz(true);if(RM)still();else{stage='film';root.classList.add('off');hum();roll(false)}}
-    land.addEventListener('pointerdown',function(e){if(stage!=='land'||x0!=null)return;x0=e.clientX;id=e.pointerId;moved=full=false;trail=[[e.timeStamp,x0]];try{land.setPointerCapture(id)}catch(x){}});
+    land.addEventListener('pointerdown',function(e){if(stage!=='land'||x0!=null)return;x0=e.clientX;id=e.pointerId;moved=full=false;trail=[[t0=e.timeStamp,x0]];try{land.setPointerCapture(id)}catch(x){}});
     land.addEventListener('pointermove',function(e){if(x0==null||full||e.pointerId!==id)return;var d=e.clientX-x0;if(!moved){if(Math.abs(d)<6)return;moved=true;hold()}
       trail.push([e.timeStamp,e.clientX]);while(trail.length>2&&e.timeStamp-trail[0][0]>90)trail.shift();
       var q=clamp(d/range(),0,1);if(q>=.97)done();else move(q,false)});
     land.addEventListener('pointerup',function(e){if(x0==null||e.pointerId!==id)return;x0=null;if(full){if(stage==='film')roll(true);return}
       if(!moved){pop(track,'hop');return}                                                              // a tap only shows which way to swipe
-      var a=trail[0],speed=e.timeStamp-a[0]>140?0:(e.clientX-a[1])/Math.max(16,e.timeStamp-a[0]);
+      var a=trail[0],last=trail[trail.length-1],speed=(e.clientX-a[1])/Math.max(16,e.timeStamp-a[0]);           // at the end, or over the whole swipe: a quick one often slows
+      speed=e.timeStamp-last[0]>100?0:Math.max(speed,p*range()/Math.max(16,e.timeStamp-t0));                    // down just before the finger lifts. Resting first means no
       if(p>=.85||(p>=.5&&speed>.5)){done();if(stage==='film')roll(true)}else move(0,true)});            // nearly there, or a real flick: let it go
     land.addEventListener('pointercancel',function(e){if(e.pointerId!==id)return;x0=null;if(!full)move(0,true)});
     k.addEventListener('click',function(e){if(e.detail!==0||stage!=='land'||x0!=null)return;var a=null;hold();      // keyboard and VoiceOver cannot swipe: do it for them
@@ -156,8 +159,7 @@ var Intro=(function(){
       v.addEventListener('timeupdate',function(){if(!seen&&stage==='film'){seen=true;root.classList.add('film')}
         if(stage==='arrival'&&v.currentTime>0&&!root.classList.contains('arrive'))root.classList.add('arrive')});
       v.addEventListener('ended',function(){if(stage==='film')toMap();else if(stage==='arrival')rise()});
-      (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=(film?8:20))toMap();else watch()},500)})();
-      clip(ARRIVE).catch(function(){})}
+      (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=(film?8:20))toMap();else watch()},500)})();}
     if(!film)return;                                     // still loading: loadeddata calls back
     sing(v,lift);
   }
@@ -166,7 +168,8 @@ var Intro=(function(){
   // The film ends on the map itself, plane included, so the map lies ready underneath in exactly the same place and the film just lets go.
   function toMap(){
     if(stage!=='film')return;stage='wait';var v=$('.in-vid');try{v.pause()}catch(e){}
-    ready(function(){var t0=performance.now();(function wait(){if(!root||stage!=='wait')return;
+    ready(function(){var t0=performance.now();if(!fed){fed=true;if(stop[FILM])stop[FILM].abort();draw()}      // too slow for the film: leave the line to the map
+      (function wait(){if(!root||stage!=='wait')return;
       if((imgs.uae.state!==2||!P.plane.rot.complete)&&performance.now()-t0<4000){later(wait,60);return}      // hold the last frame until the picture under it is there
       home();T=0;story(T);draw();$('.in-scene').style.transition='';root.classList.add('mapon');
       stage='map';speed=1;fired={};last=0;raf=requestAnimationFrame(tick);later(nextFilm,450)})()});
@@ -229,8 +232,10 @@ var Intro=(function(){
     P.ceb={cx:at('CEB')[0],cy:at('CEB')[1],w:Math.min(.0042,.0062*VW/VH)};P.low=copy(P.ceb);P.met=0;
     Object.keys(M.maps).forEach(function(n){var e=document.createElement('img');e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;
       e.style.width=M.maps[n].w+'px';e.style.height=M.maps[n].h+'px';if(n==='flight')e.className='base';$('.in-imgs').appendChild(e);imgs[n]={el:e,state:0}});
-    // fetch (not decode) what the story needs while they watch the film
-    ['uae','gulf','flight','philippines','cebu-wide','cebu'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
+    // fetch (not decode) what the story needs while they watch the film. One after the other and the film first: on 4G they would starve it
+    fed=false;
+    ['uae','gulf','flight','philippines','cebu-wide','cebu'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).then(function(r){return r.blob()}).catch(function(){})})},RM?Promise.resolve():clip(FILM).catch(function(){}).then(function(){fed=true;if(root&&M&&(stage==='land'||stage==='film'))draw()}))
+      .then(function(){if(root&&!RM)return clip(ARRIVE)}).catch(function(){}).then(function(){keep(M)});
 
     DECOR.forEach(function(d,i){var b=M.maps[d[0]].merc,o=add('in-'+d[1],'<div class="in-drift" style="animation-delay:-'+i*1.7+'s">'+(d[1]==='boat'?BOAT:CLOUD)+'</div>',[mix(b[0],b[2],d[2]),mix(b[1],b[3],d[3])]);o.host=d[0];decor.push(o)});
     // living things: waves, palms, sea animals; 'land' and 'sea' are places where a friend may turn up
@@ -331,6 +336,7 @@ var Intro=(function(){
 
   // ---- images: at most MAXIMG hold a picture; the rest have no src, so iOS can drop their pixels ----
   function pick(){
+    if(!fed&&!RM&&(stage==='land'||stage==='film'))return;      // the film first, see prepare()
     var v=view(cam),base=cover(v),near=[];
     Object.keys(M.maps).forEach(function(n){if(n===base)return;var b=M.maps[n].merc,r=(b[2]-b[0])/cam.w;
       if(r<.25||r>5||b[2]<v[0]||b[0]>v[2]||b[3]<v[1]||b[1]>v[3])return;near.push([Math.abs(Math.log(r/1.3)),n])});
@@ -395,18 +401,20 @@ var Intro=(function(){
   }
 
   // keep every map picture on the phone for the boat (the first visit runs before the service worker is in charge)
-  function keep(){if(!window.caches||!M)return;var u=Object.keys(M.maps).map(function(n){return M.maps[n].src});
+  function keep(m){if(!window.caches||!m)return;var u=['map/map.json','map/life.json'].concat(Object.keys(m.maps).map(function(n){return m.maps[n].src}));
     caches.open('isla-art').then(function(c){return u.reduce(function(p,x){return p.then(function(){return c.match(x)}).then(function(h){if(!h)return c.add(x)}).catch(function(){})},Promise.resolve())}).catch(function(){})}
+  // also on a phone that opens straight into the app and never plays the opening: once, quietly, when the app has settled
+  function stock(){setTimeout(function(){if(!root&&window.caches&&navigator.onLine!==false)fetch('map/map.json').then(function(r){return r.json()}).then(keep).catch(function(){})},2500)}
 
   function finish(){
-    if(!root)return;keep();timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);window.removeEventListener('resize',size);
-    LS.introSeen=1;lsSave();document.removeEventListener('visibilitychange',away);
+    if(!root)return;keep(M);timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);window.removeEventListener('resize',size);
+    LS.introSeen=SEEN;lsSave();document.removeEventListener('visibilitychange',away);
     if(purr){try{purr.c.close()}catch(e){}purr=null}woke=quiet=false;try{navigator.audioSession.type='auto'}catch(e){}
     var v=$('.in-vid');try{v.pause();v.removeAttribute('src');v.load()}catch(e){}
     behind(false);var r=root;root=null;stage='';M=null;P={};alive=coming=false;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
   }
   function start(){if(root)return;stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(a&&a.isActive)wake()}      // Replay is a tap already
-  function auto(){if(!LS.introSeen&&bareOpen)start()}
+  function auto(){if(LS.introSeen!==SEEN&&bareOpen)start();else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
   window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null,sound:on(),purr:purr&&purr.s&&purr.c.state==='running'?purr.g.gain.value:0}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish};
 })();
