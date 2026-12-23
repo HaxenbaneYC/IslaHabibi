@@ -341,5 +341,6 @@ document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click'
 window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
 
 function renderAll(){renderHeader();renderDay();renderFood();renderActs();renderChecklist();renderPrep()}
+var bareOpen=!location.hash;                             // show() writes the tab into the hash, so note this first (the intro needs it)
 renderAll();setSync();show(location.hash.slice(1)||'plan');
 

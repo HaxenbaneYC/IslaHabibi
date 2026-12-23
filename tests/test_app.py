@@ -83,7 +83,7 @@ def main():
             for who in ('a', 'b'):
                 ctx = b.new_context(viewport={'width': 390, 'height': 844}, color_scheme=scheme, service_workers='block')
                 pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
-                pg.goto(base); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))")
+                pg.goto(base + '#plan'); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))")
                 for tab in ('plan', 'food', 'acts', 'check', 'info'):
                     pg.goto(base + '#' + tab); pg.reload(); pg.wait_for_timeout(150)
                     if tab == 'info': pg.click('#wordscard summary')
@@ -187,39 +187,10 @@ eat cake'''
         assert 'words' in json.loads(REPO['content'])
         print('private words ok')
 
-        # 3c. intro: replay from Info, swipe to travel, fly to the map, route draws, back to the app
-        for rm in ('no-preference', 'reduce'):
-            ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block', reduced_motion=rm, has_touch=True)
-            pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
-            pg.goto(base + '#info'); pg.wait_for_timeout(200)
-            assert pg.locator('#intro').count() == 0, 'intro must not auto-start without the film'
-            pg.click('#replayintro'); pg.wait_for_timeout(400)
-            assert pg.locator('#intro #in-start').is_visible()
-            if rm == 'no-preference': pg.screenshot(path=str(SHOTS / 'intro-1-start.png'))
-            pg.click('#in-go', force=True); pg.wait_for_timeout(200)
-            assert pg.locator('#in-travel').is_visible()
-            pg.click('#in-travel', force=True)
-            if rm == 'no-preference':
-                pg.wait_for_timeout(600); pg.screenshot(path=str(SHOTS / 'intro-2-fly.png'))
-                pg.wait_for_timeout(900); pg.screenshot(path=str(SHOTS / 'intro-3-dubai.png'))
-                pg.wait_for_timeout(5000)
-            else:
-                pg.wait_for_timeout(800)
-            assert pg.locator('#intro svg path').count() == 5, pg.locator('#intro svg path').count()
-            assert pg.locator('#intro svg circle').count() == 4
-            assert pg.locator('#in-done').is_visible()
-            if rm == 'no-preference': pg.screenshot(path=str(SHOTS / 'intro-4-map.png'))
-            pg.click('#in-done', force=True); pg.wait_for_timeout(600)
-            assert pg.locator('#intro').count() == 0
-            assert pg.evaluate("JSON.parse(localStorage.getItem('isla_v1_prefs')).introSeen") == 1
-            sw = pg.evaluate('document.documentElement.scrollWidth'); assert sw <= 390, sw
-            ctx.close()
-        print('intro ok')
-
         # 4. bad saved data can't crash it
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
-        pg.goto(base); pg.evaluate('localStorage.setItem("isla_v1", JSON.stringify({check:[1,2],ticks:{x:"bad"},names:5}))')
+        pg.goto(base + '#plan'); pg.evaluate('localStorage.setItem("isla_v1", JSON.stringify({check:[1,2],ticks:{x:"bad"},names:5}))')
         pg.reload(); pg.wait_for_timeout(300)
         assert pg.evaluate('window.__booted')
         pg.evaluate('localStorage.setItem("isla_v1", JSON.stringify({words:{tabs:5,a:"x",b:[1,null,"ok"],cd:{},t:"no"}}))')

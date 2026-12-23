@@ -1,0 +1,252 @@
+"""Playwright checks for the landing, the film and the journey map. Run: python3 tests/test_intro.py  (after python3 build.py)
+
+Each scenario has its own server and browser, so they run side by side (about 40 s in all).
+Name one or more to run only those: python3 tests/test_intro.py story offline
+"""
+import concurrent.futures
+import functools
+import http.server
+import json
+import pathlib
+import sys
+import threading
+import time
+import traceback
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DOCS = ROOT / 'docs'
+SHOTS = ROOT / 'tests' / 'shots'
+MAP = json.loads((DOCS / 'map' / 'map.json').read_text())
+FLIGHT = MAP['maps']['flight']['merc']
+STATE = '''() => { const s = __intro(), q = c => [...document.querySelectorAll(c)];
+  return {...s, imgs: q('.in-imgs img[src]').map(i => i.dataset.map),
+          boxes: q('.in-imgs img[src]').filter(i => i.style.opacity > 0).map(i => { const r = i.getBoundingClientRect(); return [i.dataset.map, r.left, r.top, r.right, r.bottom]; }), labels: q('.in-lab.on').map(e => e.innerText.replace(/\\s+/g, ' ').trim()),
+          faces: q('.in-face.on').length, pins: q('.in-pin').map(e => ({on: e.classList.contains('on'), x: e.getBoundingClientRect().x, y: e.getBoundingClientRect().y}))} }'''
+
+
+class Quiet(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a):
+        pass
+
+
+def phone(p, w=390, h=844, sw='block', motion='no-preference'):
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(DOCS)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
+    ctx = b.new_context(viewport={'width': w, 'height': h}, service_workers=sw, reduced_motion=motion, has_touch=True, is_mobile=True)
+    pg = ctx.new_page(); pg.set_default_timeout(15000)
+    pg.errors = []; pg.on('pageerror', lambda e: pg.errors.append(str(e)))
+    return pg, f'http://127.0.0.1:{srv.server_port}/'
+
+
+def stage(pg, name, timeout=30000):
+    pg.wait_for_function(f"__intro().stage === '{name}'", timeout=timeout, polling=30)
+
+
+def seen(pg):
+    return pg.evaluate("(JSON.parse(localStorage.getItem('isla_v1_prefs') || '{}')).introSeen") == 1
+
+
+def check_camera(s, w, h):
+    c = s['cam']; vh = c['w'] * h / w
+    assert len(s['imgs']) <= 3, ('more than 3 pictures decoded', s['imgs'], s['t'])
+    assert vh <= .1121, ('view too tall', vh)
+    e = 1e-9
+    assert c['cx'] - c['w'] / 2 >= FLIGHT[0] - e and c['cx'] + c['w'] / 2 <= FLIGHT[2] + e, ('empty edge', c)
+    assert c['cy'] - vh / 2 >= FLIGHT[1] - e and c['cy'] + vh / 2 <= FLIGHT[3] + e, ('empty edge', c)
+
+
+def check_pins(s, w, h):
+    """Every pin and every picture sits where map.json says: x = (merc.x - cam.x) * scale."""
+    c = s['cam']; k = w / c['w']
+    for name, *box in s['boxes']:
+        m = MAP['maps'][name]['merc']
+        want = [(v - (c['cy'] if i % 2 else c['cx'])) * k + (h if i % 2 else w) / 2 for i, v in enumerate(m)]
+        off = max(abs(a - b) for a, b in zip(box, want)); assert off < max(.5, (m[2] - m[0]) * k * .001), (name, off, s['stage'], s['t'])
+    for name, pin in zip(('DXB', 'CEB', 'ENI', 'IAO'), s['pins']):
+        mx, my = MAP['places'][name]['merc']
+        if pin['on']:
+            x, y = (mx - c['cx']) * k + w / 2, (my - c['cy']) * k + h / 2
+            assert abs(pin['x'] - x) < .2 and abs(pin['y'] - y) < .2, (name, pin, x, y)
+
+
+def story(p):
+    pg, base = phone(p)
+    pg.goto(base + '#plan')
+    saved = {'v': 1, 'ticks': {'d1-0': {'done': True, 't': 5}}, 'check': {}, 'custom': {}}
+    pg.evaluate('s => localStorage.setItem("isla_v1", JSON.stringify(s))', saved)
+    before = pg.evaluate('localStorage.getItem("isla_v1")')
+    assert pg.locator('#intro').count() == 0, 'a link to a tab must not open the landing'
+    pg.goto('about:blank'); pg.goto(base); stage(pg, 'land')
+    assert pg.inner_text('.in-title') == 'Ready for the adventure?'
+    assert pg.inner_text('.in-hint') == 'Swipe to travel to the islands!'
+    assert pg.inner_text('#in-yes') == 'YES'
+    box = pg.locator('#in-yes').bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
+    # let go early: the knob follows, then springs back and nothing starts
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y - 30, steps=4)
+    assert abs(pg.locator('#in-yes').bounding_box()['y'] - (box['y'] - 30)) < 2, 'knob does not follow the finger'
+    pg.mouse.up(); pg.wait_for_timeout(600)
+    assert abs(pg.locator('#in-yes').bounding_box()['y'] - box['y']) < 1 and pg.evaluate('__intro().stage') == 'land'
+    # full swipe
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y - 120, steps=6); pg.mouse.up()
+    assert pg.evaluate('__intro().stage') == 'film'
+    pg.wait_for_function("document.querySelector('.in-vid').currentTime > 1")
+    assert not pg.evaluate("document.querySelector('.in-vid').muted"), 'the film should play with sound after the swipe'
+    stage(pg, 'map'); t0 = time.time(); order = []; seen_maps = set()
+    while True:
+        s = pg.evaluate(STATE)
+        if s['stage'] == 'done':
+            break
+        check_camera(s, 390, 844); check_pins(s, 390, 844); seen_maps |= set(s['imgs'])
+        for l in s['labels']:
+            if l not in order:
+                order.append(l)
+        assert time.time() - t0 < 30
+        pg.wait_for_timeout(50)
+    took = time.time() - t0
+    assert 11.5 <= took <= 17, ('map story should take 12-15 s', took)
+    assert order == ['Siargao', 'Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], order
+    assert {'siargao', 'siargao-wide', 'philippines', 'uae', 'gulf', 'flight'} <= seen_maps, seen_maps
+    pg.wait_for_timeout(700); pg.screenshot(path=str(SHOTS / 'intro-final.png'))
+    # fingers: drag far past the edge, zoom in and out; the limits hold
+    for dx, dy in ((300, 700), (-300, -700), (-300, 0), (-300, 0)):
+        pg.mouse.move(195, 420); pg.mouse.down(); pg.mouse.move(195 + dx / 2, 420 + dy / 2, steps=5); pg.mouse.up(); pg.wait_for_timeout(60)
+        check_camera(pg.evaluate(STATE), 390, 844); check_pins(pg.evaluate(STATE), 390, 844)
+    pinch = '''([a, b]) => { const r = document.getElementById('intro'), f = (t, id, y) => r.dispatchEvent(new PointerEvent(t, {pointerId: id, clientX: 195, clientY: y, bubbles: true}));
+      f('pointerdown', 11, 400 - a); f('pointerdown', 12, 400 + a);
+      for (let i = 1; i <= 20; i++) { const d = a + (b - a) * i / 20; f('pointermove', 11, 400 - d); f('pointermove', 12, 400 + d); }
+      f('pointerup', 11, 400 - b); f('pointerup', 12, 400 + b); }'''
+    w0 = pg.evaluate('__intro().cam.w'); pg.evaluate(pinch, [40, 90]); w1 = pg.evaluate('__intro().cam.w'); assert w1 < w0, 'pinch does not zoom in'
+    for _ in range(4):
+        pg.evaluate(pinch, [20, 300])
+    pg.wait_for_timeout(700); s = pg.evaluate(STATE); check_camera(s, 390, 844); assert s['cam']['w'] >= .00299, 'too deep'
+    for _ in range(4):
+        pg.evaluate(pinch, [300, 20])
+    pg.wait_for_timeout(700); check_camera(pg.evaluate(STATE), 390, 844)
+    pg.click('#in-done'); pg.wait_for_timeout(700)
+    assert pg.locator('#intro').count() == 0 and seen(pg)
+    assert pg.evaluate('localStorage.getItem("isla_v1")') == before, 'the intro touched the trip data'
+    pg.click('.tab[data-v=check]')                                             # the app under it is usable again
+    pg.goto('about:blank'); pg.goto(base); pg.wait_for_timeout(500)
+    assert pg.locator('#intro').count() == 0, 'plays by itself only once'
+    return pg
+
+
+def skip_and_speed(p):
+    pg, base = phone(p)
+    pg.goto(base); stage(pg, 'land')
+    b = pg.locator('#in-skip').bounding_box(); assert b['width'] >= 44 and b['height'] >= 44
+    pg.click('#in-skip'); pg.wait_for_timeout(600); assert pg.locator('#intro').count() == 0 and seen(pg)
+    pg.click('.tab[data-v=info]')
+    pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes'); stage(pg, 'film')        # a plain tap on YES works
+    pg.click('#in-skip'); pg.wait_for_timeout(600); assert pg.locator('#intro').count() == 0
+    pg.click('#replayintro'); stage(pg, 'land'); pg.focus('#in-yes'); pg.keyboard.press('Enter'); stage(pg, 'film')
+    stage(pg, 'map'); pg.wait_for_function('__intro().t > 1.5'); t0 = time.time(); pg.touchscreen.tap(195, 500); stage(pg, 'done')
+    assert time.time() - t0 < 9, ('a tap should speed it up', time.time() - t0)
+    assert pg.evaluate(STATE)['labels'] == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao']
+    pg.click('#in-done'); pg.wait_for_timeout(600)
+    pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes'); stage(pg, 'map'); pg.click('#in-skip'); pg.wait_for_timeout(600)
+    assert pg.locator('#intro').count() == 0
+    credits = pg.inner_text('.credits')
+    for must in ('EOxCloudless 2024', 'EOX IT Services GmbH', 'modified Copernicus Sentinel data 2024', 'CC BY-NC-SA 4.0', 'OpenStreetMap contributors', 'rendering © EOX'):
+        assert must in credits, must
+    assert pg.evaluate('document.documentElement.scrollWidth') <= 390
+    return pg
+
+
+def film_trouble(p):
+    pg, base = phone(p)
+    pg.route('**/landing.mp4', lambda r: r.abort())
+    pg.goto(base); stage(pg, 'land'); pg.click('#in-yes'); stage(pg, 'map', 6000)
+    assert 'landing-first' in pg.get_attribute('.in-front', 'src'), 'no film: keep the picture that was on screen'
+    pg.click('#in-skip'); pg.wait_for_timeout(500); pg.unroute('**/landing.mp4')
+    # the phone refuses sound: play it muted
+    pg.evaluate('''() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () {
+        return this.muted ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); } }''')
+    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes')
+    pg.wait_for_function("document.querySelector('.in-vid').currentTime > .5"); assert pg.evaluate("document.querySelector('.in-vid').muted")
+    pg.click('#in-skip'); pg.wait_for_timeout(500)
+    # no map data at all: the app still opens
+    pg.route('**/map.json', lambda r: r.abort()); pg.route('**/landing.mp4', lambda r: r.abort())
+    pg.goto('about:blank'); pg.goto(base + '#info'); pg.click('#replayintro'); stage(pg, 'land'); pg.click('#in-yes'); pg.wait_for_timeout(1200)
+    assert pg.locator('#intro').count() == 0
+    return pg
+
+
+def reduced_and_sizes(p):
+    for w, h in ((320, 568), (360, 740), (390, 844), (430, 932)):
+        pg, base = phone(p, w, h, motion='reduce')
+        pg.goto(base); stage(pg, 'land')
+        # both riders in frame: they span x 47-335, y 245-575 of the 512x768 still
+        scale = max(w / 512, h / 768); left = (w - 512 * scale) * .30; top = (h - 768 * scale) / 2
+        assert left + 47 * scale >= -1 and left + 335 * scale <= w, ('riders cut off', w, left)
+        t = pg.locator('.in-title').bounding_box(); assert t['y'] + t['height'] < top + 262 * scale, ('title over the riders', w)
+        for sel in ('#in-yes', '#in-skip', '.in-hint'):
+            b = pg.locator(sel).bounding_box(); assert b['x'] >= 0 and b['x'] + b['width'] <= w and b['y'] + b['height'] <= h, (sel, w)
+        pg.screenshot(path=str(SHOTS / f'intro-landing-{w}.png'))
+        pg.click('#in-yes'); stage(pg, 'done', 4000); pg.wait_for_timeout(700)       # no film, no flight: the finished map
+        s = pg.evaluate(STATE); check_camera(s, w, h); check_pins(s, w, h)
+        assert {'flight', 'philippines'} <= {b[0] for b in s['boxes']}, 'the finished map is missing a picture'
+        assert s['labels'] == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], s['labels']
+        boxes = pg.evaluate("[...document.querySelectorAll('.in-lab.on > span')].slice(1).concat(document.querySelectorAll('.in-face.on .in-pair')[1]).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })")
+        for a in boxes:
+            assert a[0] >= 0 and a[2] <= w, ('label off screen', w, a)
+        for i, a in enumerate(boxes):
+            for b in boxes[i + 1:]:
+                assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, ('labels overlap', w, a, b)
+        assert pg.evaluate("[...document.querySelectorAll('.in-dot')].filter(d => d.style.opacity == 1).length") > 30
+        b = pg.locator('#in-done').bounding_box(); assert b['height'] >= 44
+        pg.screenshot(path=str(SHOTS / f'intro-map-{w}.png'))
+        pg.click('#in-done'); pg.wait_for_timeout(500); assert pg.locator('#intro').count() == 0 and seen(pg) and not pg.errors, pg.errors
+    return pg
+
+
+def offline(p):
+    pg, base = phone(p, sw='allow')
+    pg.goto(base); stage(pg, 'land')
+    pg.evaluate('navigator.serviceWorker.ready.then(() => 1)')
+    pg.wait_for_function('__intro().cam'); pg.click('#in-skip')
+    keys = "caches.open('isla-art').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.slice(1)))"
+    want = {'map/map.json', 'map/him.webp', 'map/her.webp', 'intro/landing-first.webp', 'intro/landing-last.webp'} | {m['src'] for m in MAP['maps'].values()}
+    for _ in range(100):
+        got = set(pg.evaluate(keys))
+        if want <= got:
+            break
+        pg.wait_for_timeout(100)
+    assert want <= got, want - got
+    assert not any('mp4' in g for g in got), 'the film must not be cached'
+    pg.context.set_offline(True); pg.reload(); pg.wait_for_function('window.__booted')
+    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land')
+    assert pg.evaluate("(async () => { const i = document.querySelector('.in-land img'); await i.decode(); return i.naturalWidth; })()") == 512
+    pg.click('#in-yes'); stage(pg, 'map', 8000); pg.wait_for_function('__intro().t > 1.5')
+    pg.wait_for_function("[...document.querySelectorAll('.in-imgs img[src]')].some(i => i.naturalWidth > 0 && i.style.opacity == 1)")
+    pg.touchscreen.tap(195, 500); stage(pg, 'done'); assert len(pg.evaluate(STATE)['imgs']) >= 2
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (story, skip_and_speed, film_trouble, reduced_and_sizes, offline)}
+
+
+def run(name):
+    t0 = time.time()
+    try:
+        with sync_playwright() as p:
+            pg = SCENARIOS[name](p)
+            assert not pg.errors, pg.errors
+        return name, None, time.time() - t0
+    except Exception:
+        return name, traceback.format_exc(), time.time() - t0
+
+
+if __name__ == '__main__':
+    SHOTS.mkdir(exist_ok=True)
+    names = sys.argv[1:] or list(SCENARIOS)
+    bad = 0
+    with concurrent.futures.ProcessPoolExecutor(3) as pool:
+        for name, err, took in pool.map(run, names):
+            print(f"{name}: {'FAIL' if err else 'ok'} ({took:.0f} s)")
+            if err:
+                bad += 1; print(err)
+    print('ALL PASS' if not bad else f'{bad} FAILED')
+    sys.exit(bool(bad))

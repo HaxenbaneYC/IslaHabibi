@@ -11,12 +11,15 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Hosted on GitHub Pages: `main` / `docs` → https://haxenbaneyc.github.io/IslaHabibi/ (path is case-sensitive).
 - Icons: `art/icon-pixel.png` (112×112 pixel-art master, snapped from ChatGPT art) → `python3 make_icons.py`.
 
-## Intro (src/intro.js)
-- Swing still + bubbles → swipe → `docs/intro/film.mp4` (once uploaded) → "Swipe to travel to the Philippines" →
-  fly into the moon glow → map zooms out from Dubai → route draws leg by leg (haptic per island) → "Let's go".
-- Auto-plays once per phone only when `intro/film.mp4` exists (HEAD check) and the URL has no hash; replay in Info.
-  `LS.introSeen` marks it seen. Reduce Motion: plain fades, route shown drawn. The SW never caches `.mp4`.
-- Once the film exists, tests that open the bare URL must set `introSeen` first.
+## Intro (src/intro.js, spec in art/map/LANDING.md)
+- Landing still + YES knob (swipe up or tap) → `docs/intro/landing.mp4` with sound → clouds → Siargao zooms out to the Philippines →
+  clouds → Dubai with the faces → plane to Cebu → El Nido → Cebu → Siargao → "Let's go". About 14 s; a tap speeds it up; Skip always works.
+- `story(T)` is a pure function of the clock `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
+  is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
+- Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
+  `LS.introSeen` marks it seen. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
+- Pictures live in the `isla-art` cache, kept across versions, so it works offline. `.mp4` is never cached.
+- `docs/intro/swing.webp` and `map.webp` are from the old opening and no longer used.
 
 ## Data
 - `localStorage['isla_v1']`: shared trip data `{v, ticks, check, custom, names:{a,b,t}, del:{'col/id':time}}`.
@@ -32,7 +35,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - This repo is **public**: no names, tokens or personal notes in code. Names live in the synced data
   (defaults "Him"/"Her").
 - Her profile ('b') switches to the pink dolphin/mountain theme.
-- Test before saying it works: `python3 build.py && python3 tests/test_app.py`
+- Test before saying it works: `python3 build.py && python3 tests/test_app.py && python3 tests/test_intro.py`
   (320/360/390/430 px no sideways scroll, persistence, two-phone sync against a fake GitHub, corrupt data).
 - Phone rules: 44 px taps, undo for destructive taps, escape user text.
 
@@ -48,9 +51,9 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
   Siargao 5 nights (surf, island hopping, Sugba, Magpupungko, coconut road) · Sat 22 fly home via Cebu.
 - Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
 
-## Next up: landing + journey map (approved)
-Build `art/map/LANDING.md` step 1, exactly as written. All assets are in `docs/map/` and `docs/intro/`. Show Youssef screenshots,
-wait for his yes, then step 2. It supersedes the swing opening in `src/intro.js` and the map section of `art/intro/README.md`.
+## Next up: landing + journey map, step 2
+Step 1 of `art/map/LANDING.md` is built. Step 2 (the map becomes the home screen) starts only after Youssef says yes to step 1;
+ask him about names, sounds and rewards first.
 
 ## After that: make it personal to the couple
 Rename tabs, sections and labels in the couple's own words; custom pixel icons instead of emojis

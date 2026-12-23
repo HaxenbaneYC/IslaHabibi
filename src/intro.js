@@ -1,93 +1,267 @@
-// ---- Intro: swing still → (film, once uploaded) → "Swipe to travel" → fly to the map → app ----
-// Film: docs/intro/film.mp4 (9:16). Plays automatically once per phone when the file exists; replay from Info.
+// ---- Landing → film → journey map (spec: art/map/LANDING.md) ----
+// Plays by itself once per phone; replay from Info. Every place and image box comes from docs/map/map.json.
 var Intro=(function(){
-  var FILM='intro/film.mp4',SWING='intro/swing.webp',MAP='intro/map.webp';
-  // pin anchors as fractions of map.webp (1024x1536), from art/intro/README.md
-  var PIN={dxb:[.16,.10],ceb:[.52,.57],eln:[.13,.45],iao:[.80,.58]};
-  var LEGS=[['dxb','ceb'],['ceb','eln'],['eln','ceb'],['ceb','iao'],['iao','dxb']];
+  var FIRST='intro/landing-first.webp',LAST='intro/landing-last.webp',FILM='intro/landing.mp4';
+  var MAXIMG=3,FEATHER=.06,MAXH=.112;              // decoded images at once · faded edge · tallest view (merc)
+  var FLYW=.05,TEND=14.4;                          // view width while following the plane · seconds of map story
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var root,timers=[],hasFilm=false,stage='';
+  var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,life=0,fired={},VW=0,VH=0;
+  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[];
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
   function buzz(){try{haptic()}catch(e){}}
+  function clamp(x,a,b){return x<a?a:x>b?b:x}
+  function mix(a,b,t){return a+(b-a)*t}
+  function seg(t,a,b){return clamp((t-a)/(b-a),0,1)}
+  function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
+  function soft(x){return x*x*(3-2*x)}
+  function fade(el,v){if(el._o!==v){el._o=v;el.style.opacity=v}}
 
+  // ---- art, drawn after the approved pictures ----
+  var PLANE='<svg viewBox="-34 -34 68 68" aria-hidden="true"><g stroke="#24435f" stroke-width="1.6" stroke-linejoin="round">'+
+    '<path fill="#fff" d="M4-4L-10-30h8L17-4zM4 4L-10 30h8L17 4z"/><path fill="#ff6b9d" d="M-10-30h8l6 9.500h-9zM-10 30h8l6-9.500h-9z"/>'+
+    '<path fill="#ff6b9d" d="M-20-3l-8-12h7l11 12zM-20 3l-8 12h7l11-12z"/>'+
+    '<path fill="#fff" d="M-27-3Q-10-6 16-5.500Q29-4 31 0Q29 4 16 5.500Q-10 6-27 3Q-30 0-27-3z"/></g><path fill="#24435f" d="M21-3.500q5 .8 6.500 3.500q-1.500 2.700-6.500 3.500z"/></svg>';
+  var CLOUD='<svg viewBox="0 0 120 72" aria-hidden="true"><path fill="#d3e3f0" d="M20 70a16 16 0 0 1-3-31a19 19 0 0 1 27-14a25 25 0 0 1 46 7a18 18 0 0 1 12 38z"/>'+
+    '<path fill="#fff" d="M20 63a13 13 0 0 1-2-25a18 18 0 0 1 26-14a24 24 0 0 1 43 7a15 15 0 0 1 11 32z"/></svg>';
+  var BANK=(function(){var c='';[[30,48,30],[62,34,34],[96,40,32],[126,52,28],[48,66,30],[82,68,34],[112,68,28],[20,64,20],[142,66,18]].forEach(function(p){
+    c+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="url(#in-puff)"/>'});
+    return '<svg viewBox="0 0 160 104" aria-hidden="true"><defs><radialGradient id="in-puff" cx=".5" cy=".42" r=".58"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fcfeff"/><stop offset=".78" stop-color="#e3eef7" stop-opacity=".92"/><stop offset="1" stop-color="#d3e3f0" stop-opacity="0"/></radialGradient></defs>'+c+'</svg>'})();
+  var BOAT='<svg viewBox="0 0 64 34" aria-hidden="true"><path d="M14 5h34M14 29h34M22 5v24M40 5v24" stroke="#8a5330" stroke-width="2.400" stroke-linecap="round" fill="none"/>'+
+    '<path d="M2 17Q16 10 34 10.500T62 17Q50 23.500 34 23.500T2 17z" fill="#fff" stroke="#24435f" stroke-width="1.500"/><path d="M10 17h44" stroke="#ff6b9d" stroke-width="2.500"/>'+
+    '<rect x="23" y="12" width="17" height="10" rx="2" fill="#ffd45e" stroke="#24435f" stroke-width="1.200"/></svg>';
+  // decoration: spots in the open sea of the approved pictures, as fractions of that image's box
+  var DECOR=[['siargao','boat',.865,.304],['siargao','boat',.655,.92],['siargao','cloud',.3,.2],['siargao','cloud',.69,.13],
+    ['philippines','boat',.844,.23],['philippines','boat',.194,.855],['philippines','cloud',.153,.102],['philippines','cloud',.8,.105],['philippines','cloud',.8,.93],
+    ['uae','boat',.36,.36],['uae','cloud',.29,.13],['uae','cloud',.7,.872],
+    ['flight','cloud',.213,.69],['flight','cloud',.45,.834],['flight','cloud',.62,.6]];
+
+  // ---- markup ----
   function build(){
-    root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-label','Intro');
+    root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Intro');
+    if(RM)root.className='rm';
     root.innerHTML=
-      '<div class="in-layer" id="in-start"><img src="'+SWING+'" alt="">'+
-        '<div class="in-bub in-a">Ready to see the turtulas?</div><div class="in-bub in-b">Sí, gordi 🥰</div>'+
-        '<button class="in-cta" id="in-go">Swipe up ↑</button></div>'+
-      '<div class="in-layer" id="in-film" hidden><video id="in-vid" playsinline preload="auto"></video>'+
-        '<button class="in-mute" id="in-mute" aria-label="Sound">🔊</button></div>'+
-      '<div class="in-layer" id="in-hold" hidden><button class="in-cta" id="in-travel">Swipe to travel to the Philippines ↑</button></div>'+
-      '<div class="in-bloom"></div><div class="in-cloud c1"></div><div class="in-cloud c2"></div><div class="in-cloud c3"></div>'+
-      '<div class="in-map"><div class="in-mapbox"><img src="'+MAP+'" alt="Route map">'+
-        '<svg viewBox="0 0 1000 1500" aria-hidden="true"></svg></div>'+
-        '<button class="in-cta" id="in-done" hidden>Let\u2019s go 🏝️</button></div>'+
+      '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><div class="in-over"></div></div>'+
+      '<div class="in-hold"><img class="in-full in-back" src="'+LAST+'" alt=""><img class="in-full in-front" src="'+LAST+'" alt=""></div>'+
+      '<video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video>'+
+      '<div class="in-land"><img class="in-full" src="'+FIRST+'" alt=""><div class="in-shade"></div>'+
+        '<h2 class="in-title">Ready for the adventure?</h2>'+
+        '<div class="in-ctl"><div class="in-track"><span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><button class="in-knob" id="in-yes">YES</button></div>'+
+        '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
+      '<div class="in-wipe" aria-hidden="true"><div class="in-veil"></div></div>'+
+      '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
       '<button class="in-skip" id="in-skip">Skip</button>';
-    document.body.appendChild(root);
+    document.body.appendChild(root);behind(true);$('#in-yes').focus({preventScroll:true});
     $('#in-skip').addEventListener('click',finish);
-    $('#in-go').addEventListener('click',fromStart);
-    $('#in-travel').addEventListener('click',fly);
-    $('#in-done').addEventListener('click',finish);
-    $('#in-mute').addEventListener('click',function(){var v=$('#in-vid');v.muted=!v.muted;this.textContent=v.muted?'🔇':'🔊'});
-    var y0=null;
-    root.addEventListener('touchstart',function(e){y0=e.touches[0].clientY},{passive:true});
-    root.addEventListener('touchend',function(e){if(y0==null)return;var dy=e.changedTouches[0].clientY-y0;y0=null;
-      if(dy>-40)return;if(stage==='start')fromStart();else if(stage==='hold')fly()},{passive:true});
+    $('#in-done').addEventListener('click',function(){buzz();finish()});
+    knob();gestures();size();window.addEventListener('resize',size);
+    var v=$('.in-vid');if(!RM)v.src=FILM;
+    if(!loading)loading=fetch('map/map.json').then(function(r){if(!r.ok)throw 0;return r.json()}).catch(function(){loading=null;return null});
+    var mine=root;loading.then(function(j){if(j&&root===mine){M=j;prepare()}});
+  }
+  function behind(off){[].forEach.call(document.body.children,function(e){if(e.matches('.top,main,nav'))e.inert=off})}
+  function size(){if(!root)return;VW=root.clientWidth;VH=root.clientHeight;if(stage==='done'){limit(cam);draw()}}
+
+  // ---- screen 1: the YES knob ----
+  function knob(){
+    var k=$('#in-yes'),y0=null,moved=false,armed=false,range=1;
+    function put(y,spring){k.style.transition=spring?'transform .45s cubic-bezier(.3,1.6,.5,1)':'none';k.style.transform='translate3d(0,'+y+'px,0)'}
+    k.addEventListener('pointerdown',function(e){if(stage!=='land')return;y0=e.clientY;moved=armed=false;range=k.parentNode.clientHeight-k.offsetHeight-10;try{k.setPointerCapture(e.pointerId)}catch(x){}});
+    k.addEventListener('pointermove',function(e){if(y0==null)return;var d=clamp(e.clientY-y0,-range,0);if(Math.abs(e.clientY-y0)>6)moved=true;put(d,false);
+      var full=d<=-range*.82;if(full&&!armed)buzz();armed=full});
+    // iOS only allows sound from the lift of the finger, so that is where the film starts
+    k.addEventListener('pointerup',function(){if(y0==null)return;y0=null;if(moved&&!armed){put(0,true);return}if(!armed)buzz();put(-range,true);yes()});
+    k.addEventListener('pointercancel',function(){y0=null;put(0,true)});
+    k.addEventListener('click',function(e){if(e.detail===0){buzz();yes()}});      // keyboard and VoiceOver
   }
 
-  function showLayer(id){['#in-start','#in-film','#in-hold'].forEach(function(s){$(s).hidden=(s!==id)})}
-
-  function fromStart(){
-    if(stage!=='start')return;buzz();
-    if(!hasFilm){stage='hold';$('#in-start').classList.add('keep');$('#in-hold').hidden=false;$('#in-go').hidden=true;return}
-    stage='film';var v=$('#in-vid');v.src=FILM;v.muted=false;showLayer('#in-film');   // the swipe is the gesture that allows sound
-    v.addEventListener('ended',function(){stage='hold';$('#in-hold').hidden=false},{once:true});
-    v.play().catch(function(){v.muted=true;$('#in-mute').textContent='🔇';v.play().catch(function(){stage='hold';$('#in-hold').hidden=false})});
+  // ---- screen 2: the film ----
+  function yes(){
+    if(stage!=='land')return;
+    if(RM){still();return}
+    stage='film';var v=$('.in-vid'),seen=false,lastT=-1,stuck=0;
+    v.addEventListener('playing',function(){if(seen||stage!=='film')return;seen=true;root.classList.add('film')});
+    v.addEventListener('ended',function(){toMap(true)});
+    v.addEventListener('error',function(){toMap(seen)});
+    v.muted=false;var p=v.play();
+    if(p&&p.catch)p.catch(function(){if(stage!=='film')return;v.muted=true;var q=v.play();if(q&&q.catch)q.catch(function(){toMap(seen)})});
+    (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=8)toMap(seen);else watch()},500)})();
   }
 
-  function pt(k){return [PIN[k][0]*1000,PIN[k][1]*1500]}
-  function legPath(a,b,i){var p=pt(a),q=pt(b),mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2,dx=q[0]-p[0],dy=q[1]-p[1],
-    bend=(i%2?-1:1)*.22;return 'M'+p[0]+','+p[1]+' Q'+(mx-dy*bend)+','+(my+dx*bend)+' '+q[0]+','+q[1]}
-  function drawRoute(done){
-    var svg=$('svg'),ns='http://www.w3.org/2000/svg',t=0,step=RM?0:520;
-    svg.innerHTML='';
-    LEGS.forEach(function(l,i){var path=document.createElementNS(ns,'path');path.setAttribute('d',legPath(l[0],l[1],i));path.setAttribute('class','in-leg');svg.appendChild(path);
-      var len=path.getTotalLength?path.getTotalLength():800;path.style.strokeDasharray=len;path.style.strokeDashoffset=RM?0:len;
-      later(function(){path.style.transition=RM?'none':'stroke-dashoffset .5s cubic-bezier(.4,0,.2,1)';path.style.strokeDashoffset=0},t);
-      t+=step;later(function(){pin(l[1]);if(!RM)buzz()},t)});
-    pin('dxb');later(done,t+(RM?0:250));
+  // ---- screen 3: the map ----
+  function toMap(filmed){
+    if(stage!=='film')return;stage='wait';
+    if(!filmed)[].forEach.call(root.querySelectorAll('.in-hold img'),function(i){i.src=FIRST});
+    root.classList.add('hold');var v=$('.in-vid');try{v.pause()}catch(e){}
+    ready(function(){stage='map';T=0;speed=1;fired={};last=0;raf=requestAnimationFrame(tick)});
   }
-  function pin(k){var svg=$('svg');if(svg.querySelector('[data-k='+k+']'))return;var p=pt(k),ns='http://www.w3.org/2000/svg',c=document.createElementNS(ns,'circle');
-    c.setAttribute('cx',p[0]);c.setAttribute('cy',p[1]);c.setAttribute('r',16);c.setAttribute('class','in-pin');c.dataset.k=k;svg.appendChild(c)}
+  function ready(go){var mine=root;(loading||Promise.resolve(null)).then(function(j){if(root!==mine)return;if(!j){finish();return}if(!M){M=j;prepare()}go()})}
+  function still(){                                      // Reduce Motion: fade to the finished map
+    stage='wait';ready(function(){stage='map';T=TEND;speed=1;story(T);cam=copy(P.ph);last=0;root.classList.add('mapon');raf=requestAnimationFrame(tick)});
+  }
 
-  function fly(){
-    if(stage!=='hold')return;stage='fly';buzz();$('#in-hold').hidden=true;$('#in-skip').hidden=true;
-    var box=$('.in-mapbox');box.style.transformOrigin=(PIN.dxb[0]*100)+'% '+(PIN.dxb[1]*100)+'%';
-    if(RM){root.classList.add('rm-map');later(function(){drawRoute(arrived)},420);return}
-    root.classList.add('flying');                         // 0–0.9 s: zoom into the moon + bloom + clouds
-    later(function(){root.classList.add('mapin')},900);   // 0.9–1.3 s: bloom → map at 3.5× on Dubai
-    later(function(){root.classList.add('settle')},1300); // 1.3–2.4 s: ease out to the full map
-    later(function(){drawRoute(arrived)},2450);
+  function copy(c){return {cx:c.cx,cy:c.cy,w:c.w}}
+  function merc(lon,lat){return [(lon+180)/360,(1-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/Math.PI)/2]}
+  function greatCircle(a,b,n){
+    function v(p){var o=p[0]*Math.PI/180,l=p[1]*Math.PI/180;return [Math.cos(l)*Math.cos(o),Math.cos(l)*Math.sin(o),Math.sin(l)]}
+    var A=v(a),B=v(b),w=Math.acos(A[0]*B[0]+A[1]*B[1]+A[2]*B[2]),out=[];
+    for(var i=0;i<=n;i++){var s=Math.sin((1-i/n)*w)/Math.sin(w),t=Math.sin(i/n*w)/Math.sin(w),x=s*A[0]+t*B[0],y=s*A[1]+t*B[1],z=s*A[2]+t*B[2];
+      out.push(merc(Math.atan2(y,x)*180/Math.PI,Math.asin(z)*180/Math.PI))}
+    return out;
   }
-  function arrived(){stage='map';$('#in-done').hidden=false}
+  function arc(a,b,bend,n){var mx=(a[0]+b[0])/2-(b[1]-a[1])*bend,my=(a[1]+b[1])/2+(b[0]-a[0])*bend,out=[];
+    for(var i=0;i<=n;i++){var t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*mx+t*t*b[0],u*u*a[1]+2*u*t*my+t*t*b[1]])}return out}
+  function along(pts,p){var f=clamp(p,0,1)*(pts.length-1),i=Math.min(pts.length-2,f|0),t=f-i;return [mix(pts[i][0],pts[i+1][0],t),mix(pts[i][1],pts[i+1][1],t)]}
+  function inner(n){var b=M.maps[n].merc,x=n==='flight'?0:(b[2]-b[0])*FEATHER,y=n==='flight'?0:(b[3]-b[1])*FEATHER;return [b[0]+x,b[1]+y,b[2]-x,b[3]-y]}
+  function fit(n){var b=inner(n);return {cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,w:.99*Math.min(b[2]-b[0],(b[3]-b[1])*VW/VH)}}
+
+  function add(cls,html,xy){var e=document.createElement('div');e.className='in-it '+cls;e.innerHTML=html||'';$('.in-over').appendChild(e);var o={el:e,x:xy?xy[0]:0,y:xy?xy[1]:0,on:false};items.push(o);return o}
+  function show(o,on){if(o.on!==on){o.on=on;o.el.classList.toggle('on',on)}}
+
+  function prepare(){
+    var pl=M.places,at=function(k){return pl[k].merc};
+    items=[];legs=[];decor=[];imgs={};wipe=[];$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
+    P.si=fit('siargao');P.dxb=fit('uae');P.dxb.w*=.95;
+    // the island view: El Nido to Siargao fills just over half the screen, so the labels fit beside them
+    var span=at('IAO')[0]-at('ENI')[0];P.ph={cx:at('ENI')[0]+span*.48,cy:(at('ENI')[1]+at('IAO')[1])/2-span*.1,w:span/.6};
+    Object.keys(M.maps).forEach(function(n){var e=document.createElement('img');e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;
+      e.style.width=M.maps[n].w+'px';e.style.height=M.maps[n].h+'px';if(n==='flight')e.className='base';$('.in-imgs').appendChild(e);imgs[n]={el:e,state:0}});
+    // fetch (not decode) what the story needs while they watch the film
+    ['siargao','siargao-wide','philippines','flight','uae','gulf'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
+
+    DECOR.forEach(function(d,i){var b=M.maps[d[0]].merc,o=add('in-'+d[1],'<div class="in-drift" style="animation-delay:-'+i*1.7+'s">'+(d[1]==='boat'?BOAT:CLOUD)+'</div>',[mix(b[0],b[2],d[2]),mix(b[1],b[3],d[3])]);o.host=d[0];decor.push(o)});
+    function leg(a,b,pts,col,n){var L={pts:pts,dots:[],cls:col,rev:0,len:0};for(var i=1;i<pts.length;i++)L.len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
+      for(i=0;i<=n;i++){var e=document.createElement('i');e.className='in-dot '+col;$('.in-over').appendChild(e);L.dots.push({el:e,p:along(pts,i/n)})}legs.push(L)}
+    leg('DXB','CEB',greatCircle(pl.DXB.lonlat,pl.CEB.lonlat,240),'w',240);
+    leg('CEB','ENI',arc(at('CEB'),at('ENI'),.03,48),'p',64);
+    leg('ENI','CEB',arc(at('ENI'),at('CEB'),.22,48),'p',64);
+    leg('CEB','IAO',arc(at('CEB'),at('IAO'),.22,32),'y',32);
+    P.pin={};['DXB','CEB','ENI','IAO'].forEach(function(k){P.pin[k]=add('in-pin','<b></b>',at(k))});
+    P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
+      IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO')),SI:add('in-lab t','<span>Siargao</span>',at('IAO'))};
+    var F='<div class="in-pair"><s></s><img src="map/him.webp" alt=""><img src="map/her.webp" alt=""></div>';
+    P.faceD=add('in-face',F,at('DXB'));P.faceS=add('in-face',F,at('GL'));
+    P.plane=add('in-plane','<div>'+PLANE+'</div>',at('DXB'));P.plane.rot=P.plane.el.firstChild;
+
+    // the cloud bank that hides both cuts
+    [[-.42,-.12,1.5],[.12,.0,1.4],[-.5,.2,1.5],[.2,.3,1.5],[-.4,.46,1.4],[.1,.56,1.5],[-.5,.72,1.5],[.2,.82,1.4]].forEach(function(c){
+      var e=document.createElement('div');e.className='in-wc';e.innerHTML=BANK;e.style.width=c[2]*115+'%';$('.in-wipe').appendChild(e);wipe.push({el:e,x:c[0],y:c[1],d:c[0]<0?-1:1})});
+    cam=copy(P.si);pick();
+  }
+
+  // ---- story: everything is a function of T, so a tap can simply run the clock faster ----
+  var S={shut1:[.1,.85],open1:[1.05,2.0],zoom:[1.15,4.5],shut2:[4.75,5.5],cut:5.55,open2:[5.75,6.6],dubai:6.35,fly:[7.0,11.2],legs:[[11.5,12.2],[12.4,13.05],[13.25,13.9]]};
+  function once(k,f){if(!fired[k]){fired[k]=1;f()}}
+  function zoom(a,b,p){                                  // log zoom; the centre moves with the view width, so places stay put on screen
+    var w=Math.exp(mix(Math.log(a.w),Math.log(b.w),p)),u=Math.abs(b.w-a.w)<1e-9?p:(w-a.w)/(b.w-a.w);return {cx:mix(a.cx,b.cx,u),cy:mix(a.cy,b.cy,u),w:w}}
+  function story(t){
+    var pos=null,ahead=null;
+    if(t<S.cut)cam=zoom(P.si,P.ph,ease(seg(t,S.zoom[0],S.zoom[1])));
+    else{
+      var g=seg(t,S.fly[0],S.fly[1]),f=g*g*g*(g*(6*g-15)+10),here=along(legs[0].pts,f),fw=Math.min(FLYW,.97*MAXH*VW/VH);
+      var up=soft(seg(t,S.fly[0]-.25,S.fly[0]+1.05)),on=soft(seg(t,S.fly[0],S.fly[0]+.8)),down=soft(seg(t,S.fly[1]-1.5,S.fly[1]+.15));
+      var c={cx:mix(P.dxb.cx,here[0],on),cy:mix(P.dxb.cy,here[1],on),w:Math.exp(mix(Math.log(P.dxb.w),Math.log(fw),up))};
+      cam={cx:mix(c.cx,P.ph.cx,down),cy:mix(c.cy,P.ph.cy,down),w:Math.exp(mix(Math.log(c.w),Math.log(P.ph.w),down))};
+      pos=here;ahead=along(legs[0].pts,Math.min(1,f+.004));if(f>.996){ahead=here;pos=along(legs[0].pts,.99);var keep=here}
+      legs[0].rev=f;
+      S.legs.forEach(function(g,i){var q=soft(seg(t,g[0],g[1])),L=legs[i+1];L.rev=t>=g[0]?q:-1;if(t>=g[0]){keep=along(L.pts,q);pos=q>.97?along(L.pts,.95):keep;ahead=q>.97?along(L.pts,1):along(L.pts,q+.03)}});
+      P.plane.x=(keep||pos)[0];P.plane.y=(keep||pos)[1];
+      var ang=Math.atan2(ahead[1]-pos[1],ahead[0]-pos[0])*180/Math.PI;P.plane.rot.style.transform='rotate('+ang.toFixed(1)+'deg)';
+    }
+    limit(cam);
+    var dub=t>=S.dubai;
+    show(P.lab.SI,t>1.3&&t<3.6);show(P.pin.IAO,(t>1.3&&t<S.cut)||t>=S.legs[2][1]);
+    show(P.pin.DXB,dub);show(P.faceD,dub);show(P.lab.DXB,t>=S.dubai+.15);
+    show(P.plane,t>=S.fly[0]+.1&&t<S.legs[2][1]+.15);
+    show(P.pin.CEB,t>=S.fly[1]-.05);show(P.lab.CEB,t>=S.fly[1]-.05);
+    show(P.pin.ENI,t>=S.legs[0][1]);show(P.lab.ENI,t>=S.legs[0][1]);
+    show(P.lab.IAO,t>=S.legs[2][1]);show(P.faceS,t>=S.legs[2][1]+.12);
+    if(RM)return;
+    if(dub)once('dxb',buzz);if(t>=S.fly[1]-.05)once('ceb',buzz);
+    S.legs.forEach(function(g,i){if(t>=g[1])once('l'+i,buzz)});
+    // the last film frame keeps rising away, then clouds
+    var h=$('.in-front'),z=seg(t,0,1);
+    if(t<S.shut1[1]+.05)h.style.transform='scale('+mix(1,.86,z*z)+')';else once('map',function(){root.classList.add('mapon')});
+    bank(t);
+  }
+  function bank(t){
+    var second=t>=S.shut2[0],a=second?S.shut2:S.shut1,b=second?S.open2:S.open1,c=soft(seg(t,a[0],a[1])),o=soft(seg(t,b[0],b[1])),box=$('.in-wipe');
+    if(c===0||o===1){fade(box,0);return}
+    fade(box,1);fade($('.in-veil'),+(clamp((c-.55)/.45,0,1)*(1-clamp(o/.45,0,1))).toFixed(3));
+    wipe.forEach(function(k){var far=k.d*((1-c)*1.25+o*1.25);k.el.style.transform='translate3d('+((k.x+far)*VW).toFixed(1)+'px,'+(k.y*VH).toFixed(1)+'px,0) scale('+(mix(.8,1.1,c)+o*.35).toFixed(3)+')';fade(k.el,+(Math.min(1,c*2.5)*(1-o*o)).toFixed(3))});
+  }
+
+  // ---- camera limits: never past the edge of the big map, never blurrier than the art allows ----
+  function limit(c){var b=M.maps.flight.merc,r=VH/VW;c.w=Math.min(c.w,MAXH/r,b[2]-b[0]);var h=c.w*r;c.cx=clamp(c.cx,b[0]+c.w/2,b[2]-c.w/2);c.cy=clamp(c.cy,b[1]+h/2,b[3]-h/2);return c}
+  function view(c){var h=c.w*VH/VW;return [c.cx-c.w/2,c.cy-h/2,c.cx+c.w/2,c.cy+h/2]}
+  function cover(v,not){var best='flight';Object.keys(M.maps).forEach(function(n){var b=inner(n);if(n!==not&&b[0]<=v[0]&&b[1]<=v[1]&&b[2]>=v[2]&&b[3]>=v[3])best=n});return best}
+  function sharp(c){c.w=Math.max(c.w,.003);                                     // for fingers only: stop zooming in when the best image runs out of pixels
+    for(var i=0;i<12;i++){var n=cover(view(c)),m=M.maps[n],need=VW/(2.2*m.w/(m.merc[2]-m.merc[0]));if(c.w>=Math.min(need,.0179))return c;c.w*=1.12;limit(c)}return c}
+
+  // ---- images: at most MAXIMG hold a picture; the rest have no src, so iOS can drop their pixels ----
+  function pick(){
+    var v=view(cam),base=cover(v),near=[];
+    Object.keys(M.maps).forEach(function(n){if(n===base)return;var b=M.maps[n].merc,r=(b[2]-b[0])/cam.w;
+      if(r<.25||r>5||b[2]<v[0]||b[0]>v[2]||b[3]<v[1]||b[1]>v[3])return;near.push([Math.abs(Math.log(r/1.3)),n])});
+    near.sort(function(a,b){return a[0]-b[0]});var want=[base].concat(near.map(function(x){return x[1]})),under=cover(v,base),held=0;
+    if(want.indexOf(under)<0)want.push(under);want=want.slice(0,MAXIMG);      // a spare slot holds the next layer down, ready for the zoom out
+    Object.keys(imgs).forEach(function(n){var i=imgs[n];if(i.state&&want.indexOf(n)<0&&i.state!==3){i.state=3;fade(i.el,0);i.t=setTimeout(function(){i.state=0;i.el.removeAttribute('src')},260)}
+      if(i.state===3&&want.indexOf(n)>=0){clearTimeout(i.t);i.state=2;fade(i.el,1)}if(i.state)held++});
+    want.forEach(function(n){var i=imgs[n];if(i.state||held>=MAXIMG)return;held++;i.state=1;i.el.src=M.maps[n].src;
+      var ok=function(){if(i.state===1){i.state=2;fade(i.el,1)}};i.el.decode?i.el.decode().then(ok,function(){if(i.el.complete&&i.el.naturalWidth)ok()}):(i.el.onload=ok)});
+  }
+
+  function draw(){
+    var k=VW/cam.w,ox=VW/2-cam.cx*k,oy=VH/2-cam.cy*k;
+    pick();
+    Object.keys(imgs).forEach(function(n){var i=imgs[n];if(!i.state)return;var b=M.maps[n].merc;
+      i.el.style.transform='translate3d('+(b[0]*k+ox).toFixed(2)+'px,'+(b[1]*k+oy).toFixed(2)+'px,0) scale('+((b[2]-b[0])*k/M.maps[n].w).toFixed(6)+')'});
+    decor.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w;show(o,imgs[o.host].state===2&&r>.75&&r<5.2)});
+    items.forEach(function(o){if(!o.on&&!o.was)return;o.was=o.on;o.el.style.transform='translate3d('+(o.x*k+ox).toFixed(1)+'px,'+(o.y*k+oy).toFixed(1)+'px,0)'});
+    legs.forEach(function(L){                            // even dots at every zoom: use every 2nd, 4th… when they would crowd
+      var n=L.dots.length-1,gap=L.len*k/n,step=1;while(gap*step<9&&step<16)step*=2;
+      L.dots.forEach(function(d,i){var x=d.p[0]*k+ox,y=d.p[1]*k+oy,on=L.rev>0&&i%step===0&&i/n<=L.rev&&x>-9&&y>-9&&x<VW+9&&y<VH+9;fade(d.el,on?1:0);
+        if(on)d.el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)'})});
+  }
+
+  function tick(now){
+    if(!root)return;raf=requestAnimationFrame(tick);
+    var dt=last?Math.min(.05,(now-last)/1000):0;last=now;life+=dt;
+    if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=TEND)arrived()}
+    else if(stage==='done'&&dirty){dirty=false;draw()}
+    else if(stage==='done'&&life-seenAt>.3){seenAt=life;draw()}        // lets a waiting image in once a slot is free, and puts it in place
+  }
+  var dirty=false,seenAt=0;
+  function arrived(){stage='done';dirty=true;root.classList.add('done');$('.in-map').removeAttribute('aria-hidden');var b=$('#in-done');b.hidden=false;$('#in-skip').hidden=true}
+
+  // ---- fingers: tap = faster during the story; drag and pinch once it is over ----
+  function gestures(){
+    var pts={},down=null;
+    function list(){return Object.keys(pts).map(function(k){return pts[k]})}
+    root.addEventListener('pointerdown',function(e){if(e.target.closest('button'))return;pts[e.pointerId]=[e.clientX,e.clientY];down=[e.clientX,e.clientY]});
+    root.addEventListener('pointermove',function(e){var p=pts[e.pointerId];if(!p||stage!=='done')return;var a=list(),k=VW/cam.w;
+      if(a.length===1){cam.cx-=(e.clientX-p[0])/k;cam.cy-=(e.clientY-p[1])/k;pts[e.pointerId]=[e.clientX,e.clientY]}
+      else{var d0=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m0=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];pts[e.pointerId]=[e.clientX,e.clientY];a=list();
+        var d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m1=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];if(d0<1||d1<1)return;
+        var gx=cam.cx+(m0[0]-VW/2)/k,gy=cam.cy+(m0[1]-VH/2)/k;cam.w*=d0/d1;limit(cam);sharp(cam);k=VW/cam.w;cam.cx=gx-(m1[0]-VW/2)/k;cam.cy=gy-(m1[1]-VH/2)/k}
+      limit(cam);sharp(cam);dirty=true});
+    function up(e){var had=pts[e.pointerId];delete pts[e.pointerId];if(had&&e.type==='pointerup'&&stage==='map'&&!RM&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12)speed=3}
+    root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
+  }
+
+  // keep every map picture on the phone for the boat (the first visit runs before the service worker is in charge)
+  function keep(){if(!window.caches||!M)return;var u=Object.keys(M.maps).map(function(n){return M.maps[n].src});
+    caches.open('isla-art').then(function(c){return u.reduce(function(p,x){return p.then(function(){return c.match(x)}).then(function(h){if(!h)return c.add(x)}).catch(function(){})},Promise.resolve())}).catch(function(){})}
 
   function finish(){
-    timers.forEach(clearTimeout);timers=[];
+    if(!root)return;keep();timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);window.removeEventListener('resize',size);
     LS.introSeen=1;lsSave();
-    var v=root&&root.querySelector('#in-vid');if(v){try{v.pause()}catch(e){}}
-    if(!root)return;var r=root;root=null;stage='';r.classList.add('out');setTimeout(function(){r.remove()},RM?0:450);
+    var v=$('.in-vid');try{v.pause();v.removeAttribute('src');v.load()}catch(e){}
+    behind(false);var r=root;root=null;stage='';M=null;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
   }
-
-  function start(){
-    if(root)return;build();stage='start';showLayer('#in-start');
-    fetch(FILM,{method:'HEAD',cache:'no-store'}).then(function(r){hasFilm=r.ok}).catch(function(){hasFilm=false});
-  }
-  function auto(){
-    if(LS.introSeen||location.hash)return;
-    fetch(FILM,{method:'HEAD',cache:'no-store'}).then(function(r){if(r.ok&&!LS.introSeen){hasFilm=true;start()}}).catch(function(){});
-  }
+  function start(){if(root)return;stage='land';document.documentElement.classList.add('in-open');build()}
+  function auto(){if(!LS.introSeen&&bareOpen)start()}
+  window.__intro=function(){return {stage:stage,t:T,cam:root&&M?copy(cam):null}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish};
 })();
 (function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto()})();

@@ -1,12 +1,16 @@
-// Isla Habibi service worker · version 7a3ab7e57a1d
-const VERSION = "7a3ab7e57a1d";
+// Isla Habibi service worker · version a04ef57a49b0
+const VERSION = "a04ef57a49b0";
 const CACHE = "isla-" + VERSION;
+const ART = "isla-art";                                                        // map and landing pictures: kept across versions, so the boat has them
+const ART_FIRST = ["map/map.json", "map/him.webp", "map/her.webp", "intro/landing-first.webp", "intro/landing-last.webp"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(["./", "index.html"].map(u =>
-    fetch(u, { cache: "reload" }).then(r => r.ok && c.put(u, r))))).then(() => self.skipWaiting()));
+    fetch(u, { cache: "reload" }).then(r => r.ok && c.put(u, r)))))
+    .then(() => caches.open(ART)).then(c => Promise.all(ART_FIRST.map(u =>
+      fetch(u, { cache: "reload" }).then(r => r.ok && c.put(u, r)).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== ART).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener("fetch", e => {
@@ -22,7 +26,8 @@ self.addEventListener("fetch", e => {
     })));
     return;
   }
-  e.respondWith(caches.open(CACHE).then(c => c.match(req).then(hit => {
+  const art = /\/(map|intro)\//.test(url.pathname);
+  e.respondWith(caches.open(art ? ART : CACHE).then(c => c.match(req).then(hit => {
     const fresh = fetch(req).then(r => { if (r.ok) c.put(req, r.clone()); return r; });
     if (hit) { e.waitUntil(fresh.catch(() => {})); return hit; }
     return fresh;
