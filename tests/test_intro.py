@@ -246,7 +246,7 @@ def reduced_and_sizes(p):
         for i, a in enumerate(boxes):
             for b in boxes[i + 1:]:
                 assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, ('labels overlap', w, a, b)
-        assert pg.evaluate("[...document.querySelectorAll('.in-dot')].filter(d => d.style.opacity == 1).length") > 30
+        assert pg.evaluate("+document.querySelector('.in-route').dataset.dots") > 30
         b = pg.locator('#in-done').bounding_box(); assert b['height'] >= 44
         pg.screenshot(path=str(SHOTS / f'intro-map-{w}.png'))
         pg.click('#in-done'); pg.wait_for_timeout(500); assert pg.locator('#intro').count() == 0 and seen(pg) and not pg.errors, pg.errors
@@ -310,6 +310,10 @@ def living_map(p):
     pg.wait_for_function("getComputedStyle(document.querySelectorAll('.in-face.on .her .shut')[0]).opacity === '1'", polling='raf')       # she blinks
     assert pg.evaluate("document.querySelectorAll('.in-wave.on').length") > 10
     assert set(pg.evaluate(MOVING)) <= CHEAP, pg.evaluate(MOVING)
+    # what made it stutter on a phone: live masks and shadows on the map, hidden things that keep moving, hundreds of elements
+    heavy = pg.evaluate("""() => [...document.querySelectorAll('#intro *')].filter(e => { const c = getComputedStyle(e); return c.filter !== 'none' || c.maskImage !== 'none'; }).map(e => e.className)""")
+    hidden = pg.evaluate("document.getAnimations().filter(a => !a.effect.target.closest('.in-map, .in-go, .in-skip')).map(a => a.animationName)")
+    assert not heavy and not hidden, ('slow on a phone', heavy, hidden); assert pg.evaluate("document.querySelectorAll('.in-over *').length") < 1400
     pg.screenshot(path=str(SHOTS / 'intro-living.png'))
     return pg
 

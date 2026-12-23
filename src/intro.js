@@ -20,6 +20,7 @@ var Intro=(function(){
   function ease(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}
   function soft(x){return x*x*(3-2*x)}
   function fade(el,v){if(el._o!==v){el._o=v;el.style.opacity=v}}
+  function shift(el,v){if(el._t!==v){el._t=v;el.style.transform=v}}      // only touch what really moved
 
   // ---- art, drawn after the approved pictures ----
   var CLOUD='<svg viewBox="0 0 120 72" aria-hidden="true"><path fill="#d3e3f0" d="M20 70a16 16 0 0 1-3-31a19 19 0 0 1 27-14a25 25 0 0 1 46 7a18 18 0 0 1 12 38z"/>'+
@@ -45,7 +46,7 @@ var Intro=(function(){
     root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Intro');
     if(RM)root.className='rm';
     root.innerHTML=
-      '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><div class="in-over"></div></div>'+
+      '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><canvas class="in-route"></canvas><div class="in-over"></div></div>'+
       '<div class="in-scene idle"><img class="in-full in-rise" alt=""><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""></div>'+
       '<div class="in-land"><div class="in-shade"></div><div class="in-air" aria-hidden="true">'+AIR+'</div>'+
         '<h2 class="in-title" aria-label="Ready for the adventure?"><span class="in-words" aria-hidden="true">'+lively('Ready for the adventure?')+'</span></h2>'+
@@ -141,6 +142,7 @@ var Intro=(function(){
   // It plays in the same video element: iPhones let that one speak, because the swipe started it.
   var coming=false;
   function nextFilm(){if(!root||RM)return;var v=$('.in-vid'),mine=root;coming=false;
+    $('.in-land').style.display='none';                  // or its letters and glints keep moving, unseen, under the map
     root.classList.remove('film','scrub');$('.in-scene').classList.add('second');$('.in-first').hidden=true;$('.in-rise').src=STILL;
     clip(ARRIVE).then(function(u){if(root!==mine||stage!=='map')return;
       v.addEventListener('loadedmetadata',function(){if(root===mine)coming=true},{once:true});v.src=u;v.load()}).catch(function(){})}
@@ -187,7 +189,7 @@ var Intro=(function(){
 
   function prepare(){
     var pl=M.places,at=function(k){return pl[k].merc};
-    items=[];legs=[];decor=[];imgs={};life=[];friends=[];spots=[];faunaAt=0;round=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
+    items=[];legs=[];drawn='';decor=[];imgs={};life=[];friends=[];spots=[];faunaAt=0;round=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
     // the island view: El Nido to Siargao fills just over half the screen, so the labels fit beside them
     var span=at('IAO')[0]-at('ENI')[0];P.ph={cx:at('ENI')[0]+span*.48,cy:(at('ENI')[1]+at('IAO')[1])/2-span*.1,w:span/.6};
     P.ceb={cx:at('CEB')[0],cy:at('CEB')[1],w:Math.min(.0042,.0062*VW/VH)};P.low=copy(P.ceb);P.met=0;
@@ -201,7 +203,7 @@ var Intro=(function(){
     M.life.forEach(function(d,i){var k=d[1],o;if(k==='land'||k==='sea'){spots.push({host:d[0],sea:k==='sea',x:d[2],y:d[3]});return}
       o=add('in-'+k,'<div class="in-'+k+'er" style="animation-delay:-'+(i*1.37%7).toFixed(2)+'s">'+ART[k]+'</div>',[d[2],d[3]]);o.host=d[0];o.pad=30;life.push(o)});
     function leg(a,b,pts,col,n){var L={pts:pts,dots:[],cls:col,rev:0,len:0};for(var i=1;i<pts.length;i++)L.len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
-      for(i=0;i<=n;i++){var e=document.createElement('i');e.className='in-dot '+col;$('.in-over').appendChild(e);L.dots.push({el:e,p:along(pts,i/n)})}legs.push(L)}
+      for(i=0;i<=n;i++)L.dots.push(along(pts,i/n));legs.push(L)}
     leg('DXB','CEB',greatCircle(pl.DXB.lonlat,pl.CEB.lonlat,240),'w',240);
     leg('CEB','ENI',arc(at('CEB'),at('ENI'),.03,48),'p',64);
     leg('ENI','CEB',arc(at('ENI'),at('CEB'),.22,48),'p',64);
@@ -306,19 +308,30 @@ var Intro=(function(){
       var ok=function(){if(i.state===1){i.state=2;fade(i.el,1)}};i.el.decode?i.el.decode().then(ok,function(){if(i.el.complete&&i.el.naturalWidth)ok()}):(i.el.onload=ok)});
   }
 
-  function place(o){var k=VW/cam.w;o.sx=(o.x-cam.cx)*k+VW/2+(o.dx||0);o.sy=(o.y-cam.cy)*k+VH/2+(o.dy||0);o.el.style.transform='translate3d('+o.sx.toFixed(1)+'px,'+o.sy.toFixed(1)+'px,0)'}
+  function place(o){var k=VW/cam.w;o.sx=(o.x-cam.cx)*k+VW/2+(o.dx||0);o.sy=(o.y-cam.cy)*k+VH/2+(o.dy||0);shift(o.el,'translate3d('+o.sx.toFixed(1)+'px,'+o.sy.toFixed(1)+'px,0)')}
   function draw(){
     var k=VW/cam.w,ox=VW/2-cam.cx*k,oy=VH/2-cam.cy*k;
     pick();
     Object.keys(imgs).forEach(function(n){var i=imgs[n];if(!i.state)return;var b=M.maps[n].merc;
-      i.el.style.transform='translate3d('+(b[0]*k+ox).toFixed(2)+'px,'+(b[1]*k+oy).toFixed(2)+'px,0) scale('+((b[2]-b[0])*k/M.maps[n].w).toFixed(6)+')'});
-    decor.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w;show(o,alive&&imgs[o.host].state===2&&r>.75&&r<5.2)});
+      shift(i.el,'translate3d('+(b[0]*k+ox).toFixed(2)+'px,'+(b[1]*k+oy).toFixed(2)+'px,0) scale('+((b[2]-b[0])*k/M.maps[n].w).toFixed(6)+')')});
+    decor.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=o.x*k+ox,y=o.y*k+oy;show(o,alive&&imgs[o.host].state===2&&r>.75&&r<5.2&&x>-60&&y>-40&&x<VW+60&&y<VH+40)});
     life.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=o.x*k+ox,y=o.y*k+oy;show(o,alive&&imgs[o.host].state===2&&r>.75&&r<5.2&&x>-o.pad&&y>-o.pad&&x<VW+o.pad&&y<VH+o.pad)});   // off screen = not animating
     items.forEach(function(o){if(!o.on&&!o.was)return;o.was=o.on;place(o)});
-    legs.forEach(function(L){                            // even dots at every zoom: use every 2nd, 4th… when they would crowd
-      var n=L.dots.length-1,gap=L.len*k/n,step=1;while(gap*step<9&&step<16)step*=2;
-      L.dots.forEach(function(d,i){var x=d.p[0]*k+ox,y=d.p[1]*k+oy,on=L.rev>0&&i%step===0&&i/n<=L.rev&&x>-9&&y>-9&&x<VW+9&&y<VH+9;fade(d.el,on?1:0);
-        if(on)d.el.style.transform='translate3d('+x.toFixed(1)+'px,'+y.toFixed(1)+'px,0)'})});
+    route(k,ox,oy);
+  }
+  // The dotted route is painted on one canvas: as 400 separate elements it made the whole map stutter.
+  var INK={w:'#fff',p:'#ff7fae',y:'#ffd45e'},drawn='',dotted=0;
+  function route(k,ox,oy){
+    var now=[cam.cx,cam.cy,cam.w,VW,VH].concat(legs.map(function(L){return L.rev})).join();if(now===drawn)return;drawn=now;
+    var c=$('.in-route'),d=Math.min(2,window.devicePixelRatio||1),W=Math.round(VW*d),H=Math.round(VH*d),g=c.getContext('2d');
+    if(c.width!==W||c.height!==H){c.width=W;c.height=H}else if(dotted)g.clearRect(0,0,W,H);
+    dotted=0;
+    legs.forEach(function(L){if(!(L.rev>0))return;         // even dots at every zoom: use every 2nd, 4th… when they would crowd
+      var n=L.dots.length-1,gap=L.len*k/n,step=1,at=[];while(gap*step<9&&step<16)step*=2;
+      for(var i=0;i<=n&&i/n<=L.rev;i+=step){var x=L.dots[i][0]*k+ox,y=L.dots[i][1]*k+oy;if(x>-9&&y>-9&&x<VW+9&&y<VH+9)at.push(x*d,y*d)}
+      if(!at.length)return;dotted+=at.length/2;
+      [['rgba(0,25,45,.28)',3.1,1],[INK[L.cls],2.5,0]].forEach(function(s){g.fillStyle=s[0];g.beginPath();for(var i=0;i<at.length;i+=2){g.moveTo(at[i]+s[1]*d,at[i+1]+s[2]*d);g.arc(at[i],at[i+1]+s[2]*d,s[1]*d,0,7)}g.fill()})});
+    c.dataset.dots=dotted;
   }
 
   function tick(now){
@@ -327,7 +340,7 @@ var Intro=(function(){
     if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=S.land&&!P.met)arrival();else if(T>=TEND)arrived()}
     else if(stage==='arrival'){if(clock-seenAt>.2){seenAt=clock;draw()}}
     else if(stage==='done'){if(dirty||clock-seenAt>.3){dirty=false;seenAt=clock;draw()}if(!RM)patrol()}      // the regular redraw lets a waiting picture in, and puts it in place
-    if((stage==='map'||stage==='done')&&clock-faunaAt>.1){faunaAt=clock;fauna()}
+    if((stage==='map'||stage==='done')&&clock-faunaAt>.2){faunaAt=clock;fauna()}
   }
   var dirty=false,seenAt=0;
   function arrived(){stage='done';dirty=true;P.since=clock+1.5;root.classList.add('done');$('.in-map').removeAttribute('aria-hidden');var b=$('#in-done');b.hidden=false;$('#in-skip').hidden=true}

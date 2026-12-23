@@ -29,6 +29,8 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   It plays in the same `<video>`, because iPhones only allow sound in an element a touch has started. Offline only that last frame shows, then the same rise. Reduce Motion: neither.
 - `story(T)` is a pure function of the story time `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
   is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
+- Speed (Youssef noticed lag, 23 Dec): the dotted route is one canvas (`route()`), soft picture edges are baked into the files (`python3 tools/map/feather.py` after any new map
+  picture or `landing-last.webp`), no CSS masks or filters on the map, and nothing hidden or off screen may keep animating. `living_map` in the tests guards this.
 - Living map: `docs/map/life.json` holds the spots for waves and palms, plus many `land` / `sea` places where a friend may turn up, each checked
   against the map pixels by `tools/map/life.py`. Things off screen don't animate.
 - Friends (`gather()`, `fauna()`, `caught()`): capybaras and quokkas on land, dolphins and turtles at sea, about six, at random places far apart and
