@@ -245,7 +245,7 @@ var Intro=(function(){
     P.pin={};['DXB','CEB','ENI','IAO'].forEach(function(k){P.pin[k]=add('in-pin','<b></b>',at(k))});
     P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
       IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO'))};
-    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+(w==='him'?'Him':'Her')+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
+    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
     P.faceS=add('in-face',F,at('GL'));
     P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
     P.plane=add('in-plane','<img src="map/plane.webp" alt="">',at('DXB'));var i=P.plane.rot=P.plane.el.firstChild;i.style.cssText='width:'+(BOX[2]-BOX[0])+'px;left:'+(BOX[0]-MID[0])+'px;top:'+(BOX[1]-MID[1])+'px;transform-origin:'+(MID[0]-BOX[0])+'px '+(MID[1]-BOX[1])+'px';

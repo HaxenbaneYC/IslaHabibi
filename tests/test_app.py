@@ -91,7 +91,7 @@ def main():
                     assert not small, f'tap targets under 44px ({scheme}/{who}/{tab}): {small[:6]}'
                     if scheme == 'dark' or who == 'a':
                         low = pg.evaluate(CONTRAST)
-                        if who == 'b': low = [x for x in low if 'Her' not in x[0]]  # her pink pill: waiting on the owner's pick of pink shade
+                        if who == 'b': low = [x for x in low if 'Carla' not in x[0]]  # her pink pill: waiting on the owner's pick of pink shade
                         assert not low, f'low contrast on accent controls ({scheme}/{who}/{tab}): {low[:4]}'
                 ctx.close()
         print('tap targets + accent contrast ok')
@@ -143,6 +143,8 @@ def main():
         A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)
         assert A.locator('[data-delc]').count() == 0, 'delete did not sync'
         # rename syncs
+        assert B.inner_text('#who-a').strip() == 'Youssef' and B.inner_text('#who-b').strip() == 'Carla'
+        assert B.evaluate("(() => { const o = JSON.parse(localStorage.getItem('isla_v1') || '{}'); return !(o.names && (o.names.a || o.names.b)); })()"), 'default names must not be stored'
         B.click('#who-edit'); B.fill('#rename-in', 'Partner B'); B.click('#rename-save'); B.wait_for_timeout(3500)
         A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)
         assert 'Partner B' in A.inner_text('#who-b'), 'name did not sync'

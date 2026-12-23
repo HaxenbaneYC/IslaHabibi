@@ -58,8 +58,8 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   on return to foreground and every 45 s; push 2.5 s after a change; 409 â†’ re-pull, merge, retry.
 
 ## Rules
-- This repo is **public**: no names, tokens or personal notes in code. Names live in the synced data
-  (defaults "Him"/"Her").
+- This repo is **public**: no tokens, nicknames, inside jokes or personal notes in code. Only the two first names may be in it,
+  as the default profile names (Youssef decided this on 23 Dec 2026). A name changed with the pencil lives in the synced data.
 - Her profile ('b') switches to the pink dolphin/mountain theme.
 - Profile icons (`PET` in app.js): the blue quokka with goggles ('a') and the capybara with the flower ('b') from the opening film, drawn as SVG.
 - Test before saying it works: `python3 build.py && python3 tests/test_app.py && python3 tests/test_intro.py`
