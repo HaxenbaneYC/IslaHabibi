@@ -154,8 +154,8 @@ html.in-open{overflow:hidden}
 #intro{position:fixed;inset:0;z-index:50;background:#16608f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;transition:opacity .4s}
 #intro.out{opacity:0;pointer-events:none}
 #intro [hidden]{display:none}
-/* the stills and the film share one crop, so the cuts between them are invisible; 30% keeps both riders in frame, raised hand included */
-.in-full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:30% 50%;display:block;pointer-events:none}
+/* the stills and the film share one crop, so the cuts between them are invisible. The map takes over from the last film frame, so this must stay 50% 50% */
+.in-full{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;display:block;pointer-events:none}
 .in-land{position:absolute;inset:0}
 .in-shade{position:absolute;inset:0;background:linear-gradient(rgba(38,20,52,.42),rgba(38,20,52,0) 30%,rgba(20,14,30,0) 66%,rgba(20,14,30,.62))}
 .in-scene{position:absolute;inset:0;pointer-events:none}.in-scene.idle{animation:inbreathe 9s ease-in-out infinite alternate}
@@ -199,21 +199,23 @@ html.in-open{overflow:hidden}
 .in-go{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%);min-height:58px;padding:0 34px;border:0;border-radius:29px;background:#ff4f8b;color:#fff;font-family:inherit;font-weight:800;font-size:20px;line-height:1;white-space:nowrap;box-shadow:0 8px 22px rgba(4,30,55,.45),inset 0 0 0 3px #fff;animation:inpop .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes inpop{from{opacity:0;transform:translateX(-50%) scale(.6)}}
 /* which screen is on top */
-.in-vid{opacity:0}.in-hold{opacity:0}
-#intro.scrub .in-vid{opacity:1}#intro.scrub .in-first,#intro.film .in-first,#intro.hold .in-first{opacity:0}#intro.off .in-ctl,#intro.off .in-shade{opacity:0;transition:opacity .35s;pointer-events:none}
-#intro.film .in-vid{opacity:1}#intro.film .in-land,#intro.hold .in-land{opacity:0;pointer-events:none}
-#intro.hold .in-hold{opacity:1}#intro.hold .in-vid{opacity:0}
-#intro.mapon .in-hold,#intro.mapon .in-land,#intro.mapon .in-scene{opacity:0;pointer-events:none}
-.in-map,.in-imgs,.in-over,.in-wipe,.in-hold{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.in-vid{opacity:0}
+#intro.scrub .in-vid{opacity:1}#intro.scrub .in-first,#intro.film .in-first{opacity:0}#intro.off .in-ctl,#intro.off .in-shade{opacity:0;transition:opacity .35s;pointer-events:none}
+#intro.film .in-vid{opacity:1}#intro.film .in-land{opacity:0;pointer-events:none}
+#intro.mapon .in-land{opacity:0;pointer-events:none}#intro.mapon .in-scene{opacity:0;transition:opacity .35s}
+/* Siargao: the scooter film grows out of the pin and folds back into it */
+.in-scene.second .in-full{object-position:30% 50%}
+#intro .in-scene.second{transition:none}.in-scene.second .in-first{opacity:0}
+#intro.arrive .in-scene,#intro.arrive .in-vid,#intro.pic .in-scene .in-first{opacity:1}#intro.arrive .in-scene{animation:inopen .75s cubic-bezier(.3,1,.4,1) both}#intro.arrive .in-over button{pointer-events:none!important}
+#intro.leave .in-scene{animation:inclose .5s cubic-bezier(.6,0,.8,.3) both}
+@keyframes inopen{0%{opacity:0;transform:scale(.03)}25%{opacity:1}100%{transform:none}}@keyframes inclose{75%{opacity:1}100%{opacity:0;transform:scale(.03)}}
+.in-map,.in-imgs,.in-over{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .in-map{isolation:isolate}
-/* the last frame shrinks as the camera rises: a soft larger copy behind it hides its edges */
-.in-back{transform:scale(1.25);filter:blur(16px)}
-.in-front{-webkit-mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent);mask-image:linear-gradient(transparent,#000 9%,#000 91%,transparent)}
 .in-imgs img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;opacity:0;transition:opacity .25s;will-change:transform,opacity;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);-webkit-mask-composite:source-in;
   mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent),linear-gradient(transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 .in-imgs img.base{-webkit-mask-image:none;mask-image:none}
-.in-light{position:absolute;inset:-40%;background:radial-gradient(closest-side,rgba(255,244,205,.2),rgba(255,244,205,0));animation:inlight 16s ease-in-out infinite alternate}
+.in-light{position:absolute;inset:-40%;background:radial-gradient(closest-side,rgba(255,244,205,.2),rgba(255,244,205,0));opacity:0;transition:opacity 1.5s;animation:inlight 16s ease-in-out infinite alternate}#intro.lit .in-light,#intro.rm .in-light{opacity:1}
 @keyframes inlight{from{transform:translate3d(-28%,-18%,0)}to{transform:translate3d(28%,16%,0)}}
 /* map furniture: each .in-it is a zero-size anchor sitting exactly on its place */
 .in-it{position:absolute;left:0;top:0;width:0;height:0}
@@ -247,9 +249,8 @@ html.in-open{overflow:hidden}
 .in-heart{position:absolute;left:50%;top:30%;width:18px;height:17px;margin-left:-9px;opacity:0;animation:inheart .85s ease-out both;pointer-events:none;z-index:2}.in-heart svg{display:block;width:100%;height:100%}
 @keyframes inheart{0%{opacity:0;transform:scale(.3)}25%{opacity:1}100%{opacity:0;transform:translate(var(--x),var(--y)) scale(1.1)}}
 .in-pair s{position:absolute;left:50%;bottom:-10px;margin-left:-15px;border:solid transparent;border-width:26px 15px 0;border-top-color:#fff}
-.in-plane{z-index:5}.in-plane>div{left:-31px;top:-31px;width:62px;height:62px;will-change:transform;filter:drop-shadow(0 4px 5px rgba(0,25,45,.4))}
-.in-plane svg{transition:transform .4s}#intro.done .in-plane svg{transform:scale(.62)}
-.in-plane svg,.in-drift svg,.in-wc svg{display:block;width:100%;height:100%;overflow:visible}
+.in-plane{z-index:5}.in-plane>img{display:block;max-width:none;height:auto;will-change:transform;transition:none}
+.in-drift svg{display:block;width:100%;height:100%;overflow:visible}
 .in-cloud{z-index:2}.in-cloud .in-drift{left:-38px;top:-23px;width:76px;height:46px;animation:indrift 13s ease-in-out infinite alternate;transition:opacity .8s}
 .in-boat .in-drift{left:-20px;top:-11px;width:40px;height:21px;animation:inboat 3.4s ease-in-out infinite;transition:opacity .8s}
 @keyframes indrift{from{transform:translate3d(-14px,0,0)}to{transform:translate3d(14px,-4px,0)}}
@@ -294,8 +295,6 @@ html.in-open{overflow:hidden}
 .in-pal.turtle.on .in-body{animation:inpaddle 5s ease-in-out infinite}
 @keyframes inpaddle{0%,100%{transform:translate3d(-4px,0,0) rotate(-9deg)}50%{transform:translate3d(4px,-3px,0) rotate(9deg)}}
 
-.in-wipe{opacity:0}.in-veil{position:absolute;inset:0;background:#e9f2f9;opacity:0}
-.in-wc{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
 @media (max-width:340px){.in-face.on .in-pair{transform:scale(.84)}}
 @media (max-height:640px){.in-title{top:calc(env(safe-area-inset-top) + 62px)}.in-ctl{bottom:calc(env(safe-area-inset-bottom) + 12px);gap:7px}}
 @media (prefers-reduced-motion:reduce){#intro *{animation:none!important}#intro *,.in-knob{transition-property:opacity!important}.in-land{transition:opacity .4s}}

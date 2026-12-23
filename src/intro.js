@@ -1,13 +1,15 @@
 // ---- Landing → film → journey map (spec: art/map/LANDING.md) ----
 // Plays by itself once per phone; replay from Info. Every place and image box comes from docs/map/map.json.
 var Intro=(function(){
-  var FIRST='intro/dubai-flight-first.webp',LAST='intro/dubai-flight-last.webp',FILM='intro/dubai-flight.mp4';
+  var FIRST='intro/dubai-flight-first.webp',FILM='intro/dubai-flight.mp4',ARRIVE='intro/landing.mp4',STILL='intro/landing-first.webp';      // the flight opens the app; the scooter film plays on arrival in Siargao
+  var ENDCAM=[55.3,25.205,1.1],FW=1080,FH=1920;     // what the last film frame shows: centre lon, lat, degrees across the frame (art/film/FILM.md)
+  var BOX=[190,583,866,1415],MID=[530,960],TILT=2.7; // the plane in that frame: its crop (tools/map/plane.py), its middle, and how far its nose points down
   var MAXIMG=3,FEATHER=.06,MAXH=.112;              // decoded images at once · faded edge · tallest view (merc)
-  var FLYW=.05,TEND=11.4;                          // view width while following the plane · seconds of map story
+  var FLYW=.05,TEND=10.2;                          // view width while following the plane · seconds of map story
   var SCRUB=2;                                     // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
-  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[],life=[],friends=[],spots=[],film='',filmURL='';
+  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],life=[],friends=[],spots=[],film='',urls={};
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
   function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
@@ -19,15 +21,8 @@ var Intro=(function(){
   function fade(el,v){if(el._o!==v){el._o=v;el.style.opacity=v}}
 
   // ---- art, drawn after the approved pictures ----
-  var PLANE='<svg viewBox="-34 -34 68 68" aria-hidden="true"><g stroke="#24435f" stroke-width="1.6" stroke-linejoin="round">'+
-    '<path fill="#fff" d="M4-4L-10-30h8L17-4zM4 4L-10 30h8L17 4z"/><path fill="#ff6b9d" d="M-10-30h8l6 9.500h-9zM-10 30h8l6-9.500h-9z"/>'+
-    '<path fill="#ff6b9d" d="M-20-3l-8-12h7l11 12zM-20 3l-8 12h7l11-12z"/>'+
-    '<path fill="#fff" d="M-27-3Q-10-6 16-5.500Q29-4 31 0Q29 4 16 5.500Q-10 6-27 3Q-30 0-27-3z"/></g><path fill="#24435f" d="M21-3.500q5 .8 6.500 3.500q-1.500 2.700-6.500 3.500z"/></svg>';
   var CLOUD='<svg viewBox="0 0 120 72" aria-hidden="true"><path fill="#d3e3f0" d="M20 70a16 16 0 0 1-3-31a19 19 0 0 1 27-14a25 25 0 0 1 46 7a18 18 0 0 1 12 38z"/>'+
     '<path fill="#fff" d="M20 63a13 13 0 0 1-2-25a18 18 0 0 1 26-14a24 24 0 0 1 43 7a15 15 0 0 1 11 32z"/></svg>';
-  var BANK=(function(){var c='';[[30,48,30],[62,34,34],[96,40,32],[126,52,28],[48,66,30],[82,68,34],[112,68,28],[20,64,20],[142,66,18]].forEach(function(p){
-    c+='<circle cx="'+p[0]+'" cy="'+p[1]+'" r="'+p[2]+'" fill="url(#in-puff)"/>'});
-    return '<svg viewBox="0 0 160 104" aria-hidden="true"><defs><radialGradient id="in-puff" cx=".5" cy=".42" r=".58"><stop offset="0" stop-color="#fff"/><stop offset=".55" stop-color="#fcfeff"/><stop offset=".78" stop-color="#e3eef7" stop-opacity=".92"/><stop offset="1" stop-color="#d3e3f0" stop-opacity="0"/></radialGradient></defs>'+c+'</svg>'})();
   var BOAT='<svg viewBox="0 0 64 34" aria-hidden="true"><path d="M14 5h34M14 29h34M22 5v24M40 5v24" stroke="#8a5330" stroke-width="2.400" stroke-linecap="round" fill="none"/>'+
     '<path d="M2 17Q16 10 34 10.500T62 17Q50 23.500 34 23.500T2 17z" fill="#fff" stroke="#24435f" stroke-width="1.500"/><path d="M10 17h44" stroke="#ff6b9d" stroke-width="2.500"/>'+
     '<rect x="23" y="12" width="17" height="10" rx="2" fill="#ffd45e" stroke="#24435f" stroke-width="1.200"/></svg>';
@@ -50,7 +45,6 @@ var Intro=(function(){
     if(RM)root.className='rm';
     root.innerHTML=
       '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><div class="in-over"></div></div>'+
-      '<div class="in-hold"><img class="in-full in-back" src="'+LAST+'" alt=""><img class="in-full in-front" src="'+LAST+'" alt=""></div>'+
       '<div class="in-scene idle"><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""></div>'+
       '<div class="in-land"><div class="in-shade"></div><div class="in-air" aria-hidden="true">'+AIR+'</div>'+
         '<h2 class="in-title" aria-label="Ready for the adventure?"><span class="in-words" aria-hidden="true">'+lively('Ready for the adventure?')+'</span></h2>'+
@@ -58,7 +52,6 @@ var Intro=(function(){
           '<span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><span class="in-goal" aria-hidden="true"><i>'+ART.palm+'</i></span>'+
           '<button class="in-knob" id="in-yes" aria-label="YES, swipe right"><span>YES</span></button></div>'+
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
-      '<div class="in-wipe" aria-hidden="true"><div class="in-veil"></div></div>'+
       '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
       '<button class="in-skip" id="in-skip">Skip</button>';
     document.body.appendChild(root);behind(true);$('#in-yes').focus({preventScroll:true});
@@ -70,19 +63,19 @@ var Intro=(function(){
     var mine=root;loading.then(function(j){if(j&&root===mine){M=j;prepare()}});
   }
   function behind(off){[].forEach.call(document.body.children,function(e){if(e.matches('.top,main,nav'))e.inert=off})}
-  function size(){if(!root)return;VW=root.clientWidth;VH=root.clientHeight;if(stage==='done'){limit(cam);draw()}}
+  function size(){if(!root)return;VW=root.clientWidth;VH=root.clientHeight;if(M&&(stage==='land'||stage==='film')){home();draw()}if(stage==='done'){limit(cam);draw()}}
 
   // ---- screen 1: the finger is the film's play head ----
-  // The clip is fetched whole, so seeking never waits for the network. film: '' loading · 'ok' · 'no'
+  // Clips are fetched whole, so seeking never waits for the network. film: '' loading · 'ok' · 'no'
+  function clip(u){return urls[u]?Promise.resolve(urls[u]):fetch(u).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){return urls[u]=URL.createObjectURL(b)})}
   function loadFilm(){
     var v=$('.in-vid'),mine=root;film='';
     function use(u){if(root!==mine)return;v.muted=true;v.src=u;v.load();
-      v.addEventListener('loadeddata',function(){if(film)return;film='ok';if(stage==='film')roll(false)});
-      v.addEventListener('error',function(){film='no';if(stage==='film')toMap(false)});
+      v.addEventListener('loadeddata',function(){if(film||root!==mine)return;film='ok';if(stage==='film')roll(false)});
+      v.addEventListener('error',function(){if(root!==mine)return;if(stage==='arrival'){settle();return}if(stage==='map'){coming=false;return}film='no';if(stage==='film')toMap(false)});
       // iOS paints no frame until a video has played once: start it silently behind the still and stop at once
       var p=v.play();if(p&&p.then)p.then(function(){if(stage==='land'){v.pause();v.currentTime=0}},function(){})}
-    if(filmURL){use(filmURL);return}
-    fetch(FILM).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){filmURL=URL.createObjectURL(b);use(filmURL)}).catch(function(){if(root!==mine)return;film='no';if(stage==='film')toMap(false)});
+    clip(FILM).then(use).catch(function(){if(root!==mine)return;film='no';if(stage==='film')toMap(false)});
   }
   // Swipe right, from anywhere on the picture. The knob, the film and the drifting air all follow the finger.
   function knob(){
@@ -120,28 +113,53 @@ var Intro=(function(){
 
   // ---- screen 2: the film runs on from where the finger left it ----
   function roll(sound){
-    var v=$('.in-vid');if(film==='no'){toMap(false);return}
+    var v=$('.in-vid');if(film==='no'){toMap();return}
     if(!v._on){v._on=1;var seen=false,lastT=-1,stuck=0;
-      v.addEventListener('timeupdate',function(){if(!seen&&stage==='film'){seen=true;root.classList.add('film')}});
-      v.addEventListener('ended',function(){toMap(true)});
-      (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=8)toMap(seen);else watch()},500)})()}
+      v.addEventListener('timeupdate',function(){if(!seen&&stage==='film'){seen=true;root.classList.add('film')}
+        if(stage==='arrival'&&v.currentTime>0&&!root.classList.contains('arrive'))root.classList.add('arrive')});
+      v.addEventListener('ended',function(){if(stage==='film')toMap();else if(stage==='arrival')leave()});
+      (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=(film?8:20))toMap();else watch()},500)})();
+      clip(ARRIVE).catch(function(){})}
     if(!film)return;                                     // still loading: loadeddata calls back
     if(sound)v.muted=false;
-    var p=v.play();if(p&&p.catch)p.catch(function(){if(stage!=='film'||!sound)return;v.muted=true;v.play().catch(function(){})});
+    voice(v,sound);
   }
+  function voice(v,sound){var p=v.play();if(p&&p.catch)p.catch(function(){if((stage!=='film'&&stage!=='arrival')||!sound)return;v.muted=true;v.play().catch(function(){})})}
 
   // ---- screen 3: the map ----
-  function toMap(filmed){
-    if(stage!=='film')return;stage='wait';
-    if(!filmed)[].forEach.call(root.querySelectorAll('.in-hold img'),function(i){i.src=FIRST});
-    root.classList.add('hold');var v=$('.in-vid');try{v.pause()}catch(e){}
-    ready(function(){stage='map';T=0;speed=1;fired={};last=0;raf=requestAnimationFrame(tick)});
+  // The film ends on the map itself, plane included, so the map lies ready underneath in exactly the same place and the film just lets go.
+  function toMap(){
+    if(stage!=='film')return;stage='wait';var v=$('.in-vid');try{v.pause()}catch(e){}
+    ready(function(){var t0=performance.now();(function wait(){if(!root||stage!=='wait')return;
+      if((imgs.uae.state!==2||!P.plane.rot.complete)&&performance.now()-t0<4000){later(wait,60);return}      // hold the last frame until the picture under it is there
+      home();T=0;story(T);draw();$('.in-scene').style.transition='';root.classList.add('mapon');
+      stage='map';speed=1;fired={};last=0;raf=requestAnimationFrame(tick);later(nextFilm,450)})()});
   }
+
+  // ---- screen 4: Siargao. The scooter film opens out of the pin, and folds back into it ----
+  // It plays in the same video element: iPhones let that one speak, because the swipe started it.
+  var coming=false;
+  function nextFilm(){if(!root||RM)return;var v=$('.in-vid'),mine=root;coming=false;
+    root.classList.remove('film','scrub');$('.in-scene').classList.add('second');$('.in-first').src=STILL;
+    clip(ARRIVE).then(function(u){if(root!==mine||stage!=='map')return;
+      v.addEventListener('loadedmetadata',function(){if(root===mine)coming=true},{once:true});v.src=u;v.load()}).catch(function(){})}
+  function arrival(){
+    var v=$('.in-vid'),s=$('.in-scene'),p=P.pin.IAO;stage='arrival';s.style.transform='';s.style.transformOrigin=p.sx.toFixed(1)+'px '+p.sy.toFixed(1)+'px';
+    if(!coming){                                         // no signal: the picture instead of the film
+      if(!$('.in-first').naturalWidth){settle();return}
+      root.classList.add('arrive','pic');later(leave,2600);return}
+    voice(v,!v.muted);later(function(){if(stage==='arrival'&&!root.classList.contains('arrive'))settle()},2500);
+  }
+  function leave(){if(stage!=='arrival'||root.classList.contains('leave'))return;root.classList.add('leave');later(settle,520)}
+  function settle(){if(stage!=='arrival')return;try{$('.in-vid').pause()}catch(e){}root.classList.remove('arrive','leave','pic');arrived()}
   function ready(go){var mine=root;(loading||Promise.resolve(null)).then(function(j){if(root!==mine)return;if(!j){finish();return}if(!M){M=j;prepare()}go()})}
   function still(){                                      // Reduce Motion: fade to the finished map
     stage='wait';ready(function(){stage='map';T=TEND;speed=1;story(T);last=0;root.classList.add('mapon');raf=requestAnimationFrame(tick)});
   }
 
+  // the camera of the last film frame, cropped by this screen the way object-fit:cover crops the film
+  function home(){var s=Math.max(VW/FW,VH/FH),m=merc(ENDCAM[0],ENDCAM[1]);P.film=s;P.dxb={cx:m[0],cy:m[1],w:ENDCAM[2]/360*VW/(FW*s)};cam=copy(P.dxb);
+    if(P.plane){P.from=[VW/2+(MID[0]-FW/2)*s,VH/2+(MID[1]-FH/2)*s];story(0)}}
   function copy(c){return {cx:c.cx,cy:c.cy,w:c.w}}
   function merc(lon,lat){return [(lon+180)/360,(1-Math.log(Math.tan(Math.PI/4+lat*Math.PI/360))/Math.PI)/2]}
   function greatCircle(a,b,n){
@@ -155,15 +173,13 @@ var Intro=(function(){
     for(var i=0;i<=n;i++){var t=i/n,u=1-t;out.push([u*u*a[0]+2*u*t*mx+t*t*b[0],u*u*a[1]+2*u*t*my+t*t*b[1]])}return out}
   function along(pts,p){var f=clamp(p,0,1)*(pts.length-1),i=Math.min(pts.length-2,f|0),t=f-i;return [mix(pts[i][0],pts[i+1][0],t),mix(pts[i][1],pts[i+1][1],t)]}
   function inner(n){var b=M.maps[n].merc,x=n==='flight'?0:(b[2]-b[0])*FEATHER,y=n==='flight'?0:(b[3]-b[1])*FEATHER;return [b[0]+x,b[1]+y,b[2]-x,b[3]-y]}
-  function fit(n){var b=inner(n);return {cx:(b[0]+b[2])/2,cy:(b[1]+b[3])/2,w:.99*Math.min(b[2]-b[0],(b[3]-b[1])*VW/VH)}}
 
   function add(cls,html,xy){var e=document.createElement('div');e.className='in-it '+cls;e.innerHTML=html||'';$('.in-over').appendChild(e);var o={el:e,x:xy?xy[0]:0,y:xy?xy[1]:0,on:false};items.push(o);return o}
   function show(o,on){if(o.on!==on){o.on=on;o.el.classList.toggle('on',on)}}
 
   function prepare(){
     var pl=M.places,at=function(k){return pl[k].merc};
-    items=[];legs=[];decor=[];imgs={};wipe=[];life=[];friends=[];spots=[];faunaAt=0;round=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
-    P.dxb=fit('uae');P.dxb.w*=.95;
+    items=[];legs=[];decor=[];imgs={};life=[];friends=[];spots=[];faunaAt=0;round=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
     // the island view: El Nido to Siargao fills just over half the screen, so the labels fit beside them
     var span=at('IAO')[0]-at('ENI')[0];P.ph={cx:at('ENI')[0]+span*.48,cy:(at('ENI')[1]+at('IAO')[1])/2-span*.1,w:span/.6};
     Object.keys(M.maps).forEach(function(n){var e=document.createElement('img');e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;
@@ -185,47 +201,44 @@ var Intro=(function(){
     P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
       IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO'))};
     var one=function(w){return '<button class="in-head '+w+'" aria-label="'+(w==='him'?'Him':'Her')+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
-    P.faceD=add('in-face',F,at('DXB'));P.faceS=add('in-face',F,at('GL'));
-    [P.faceD,P.faceS].forEach(function(f){f.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})})});
-    P.plane=add('in-plane','<div>'+PLANE+'</div>',at('DXB'));P.plane.rot=P.plane.el.firstChild;
+    P.faceS=add('in-face',F,at('GL'));
+    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
+    P.plane=add('in-plane','<img src="map/plane.webp" alt="">',at('DXB'));var i=P.plane.rot=P.plane.el.firstChild;i.style.cssText='width:'+(BOX[2]-BOX[0])+'px;left:'+(BOX[0]-MID[0])+'px;top:'+(BOX[1]-MID[1])+'px;transform-origin:'+(MID[0]-BOX[0])+'px '+(MID[1]-BOX[1])+'px';
 
-    // the cloud bank that hides both cuts
-    [[-.42,-.12,1.5],[.12,.0,1.4],[-.5,.2,1.5],[.2,.3,1.5],[-.4,.46,1.4],[.1,.56,1.5],[-.5,.72,1.5],[.2,.82,1.4]].forEach(function(c){
-      var e=document.createElement('div');e.className='in-wc';e.innerHTML=BANK;e.style.width=c[2]*115+'%';$('.in-wipe').appendChild(e);wipe.push({el:e,x:c[0],y:c[1],d:c[0]<0?-1:1})});
-    cam=copy(P.dxb);draw();
+    home();draw();
   }
 
   // ---- story: everything is a function of T, so a tap can simply run the clock faster ----
-  var S={shut:[.1,.85],open:[1.0,1.9],dubai:1.5,fly:[2.5,7.5],legs:[[7.9,8.7],[8.95,9.75],[10.0,10.8]]};
+  var S={fly:[.45,6.2],legs:[[6.6,7.4],[7.65,8.45],[8.7,9.5]]};
+  var BIG=.15,SMALL=.105,TINY=.08;                 // the plane, in film-frame scale: over the sea · between the islands · afterwards
   function once(k,f){if(!fired[k]){fired[k]=1;f()}}
   function story(t){
     var pos,ahead,at,g=seg(t,S.fly[0],S.fly[1]),f=g*g*g*(g*(6*g-15)+10),here=along(legs[0].pts,f),fw=Math.min(FLYW,.97*MAXH*VW/VH);
-    var up=soft(seg(t,S.fly[0]-.25,S.fly[0]+1.05)),on=soft(seg(t,S.fly[0],S.fly[0]+.8)),down=soft(seg(t,S.fly[1]-1.5,S.fly[1]+.15));
+    var up=soft(seg(t,S.fly[0]-.2,S.fly[0]+1.7)),on=soft(seg(t,S.fly[0],S.fly[0]+.7)),down=soft(seg(t,S.fly[1]-1.5,S.fly[1]+.15));
     var c={cx:mix(P.dxb.cx,here[0],on),cy:mix(P.dxb.cy,here[1],on),w:Math.exp(mix(Math.log(P.dxb.w),Math.log(fw),up))};
     cam={cx:mix(c.cx,P.ph.cx,down),cy:mix(c.cy,P.ph.cy,down),w:Math.exp(mix(Math.log(c.w),Math.log(P.ph.w),down))};
     at=here;pos=along(legs[0].pts,Math.min(f,.99));ahead=along(legs[0].pts,Math.min(1,f+.01));legs[0].rev=f;
     S.legs.forEach(function(g,i){var q=soft(seg(t,g[0],g[1])),L=legs[i+1].pts;legs[i+1].rev=t>=g[0]?q:-1;if(t>=g[0]){at=along(L,q);pos=along(L,Math.min(q,.95));ahead=along(L,q+.05)}});
-    steer(at,pos,ahead);
     limit(cam);
-    var dub=t>=S.dubai;
-    show(P.pin.IAO,t>=S.legs[2][1]);    show(P.pin.DXB,dub);show(P.faceD,dub);show(P.lab.DXB,t>=S.dubai+.15);
-    show(P.plane,t>=S.fly[0]+.1&&t<S.legs[2][1]+.15);
+    // it starts exactly where the film left it, then shrinks onto the route as the camera rises
+    var k=VW/cam.w,rest=1-up;steer(at,pos,ahead,Math.exp(mix(mix(Math.log(P.film),Math.log(BIG),up),Math.log(SMALL),down)),up);
+    P.plane.dx=rest*(P.from[0]-((at[0]-cam.cx)*k+VW/2));P.plane.dy=rest*(P.from[1]-((at[1]-cam.cy)*k+VH/2));
+    var dub=t>=S.fly[0]+1.3;alive=t>S.fly[0];
+    show(P.pin.IAO,t>=S.legs[2][1]);show(P.pin.DXB,dub);show(P.lab.DXB,dub);
+    show(P.plane,t<S.legs[2][1]+.15);
     show(P.pin.CEB,t>=S.fly[1]-.05);show(P.lab.CEB,t>=S.fly[1]-.05);
     show(P.pin.ENI,t>=S.legs[0][1]);show(P.lab.ENI,t>=S.legs[0][1]);
     show(P.lab.IAO,t>=S.legs[2][1]);show(P.faceS,t>=S.legs[2][1]+.12);
     if(RM)return;
-    if(dub)once('dxb',buzz);if(t>=S.fly[1]-.05)once('ceb',buzz);
+    if(alive)once('go',function(){root.classList.add('lit');buzz()});if(t>=S.fly[1]-.05)once('ceb',buzz);
     S.legs.forEach(function(g,i){if(t>=g[1])once('l'+i,buzz)});
-    // the last film frame keeps rising away, then clouds
-    var h=$('.in-front'),z=seg(t,0,1);
-    if(t<S.shut[1]+.05)h.style.transform='scale('+mix(1,.86,z*z)+')';else once('map',function(){root.classList.add('mapon')});
-    bank(t);
   }
-  function steer(at,a,b){P.plane.x=at[0];P.plane.y=at[1];P.plane.rot.style.transform='rotate('+(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI).toFixed(1)+'deg)'}
+  var alive=false;
+  function steer(at,a,b,size,turn){var o=P.plane;o.x=at[0];o.y=at[1];o.dx=o.dy=0;o.rot.style.transform='rotate('+(turn*(Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI-TILT)).toFixed(2)+'deg) scale('+size.toFixed(4)+')'}
   // once the story is told the little plane keeps hopping between the islands
   var HOPS=[[1,0,4.2],[2,5,9.2],[3,10,13],[3,14,17,1]],ROUND=18;
   function patrol(){if(clock<P.since)return;var t=(clock-P.since)%ROUND,on=false;HOPS.forEach(function(h){if(t<h[1]||t>h[2])return;on=true;var q=soft(seg(t,h[1],h[2])),L=legs[h[0]].pts,d=.04;if(h[3]){q=1-q;d=-d}
-      steer(along(L,q),along(L,clamp(q-d,0,1)),along(L,clamp(q+d,0,1)))});show(P.plane,on);place(P.plane)}
+      steer(along(L,q),along(L,clamp(q-d,0,1)),along(L,clamp(q+d,0,1)),TINY,1)});show(P.plane,on);place(P.plane)}
 
   // ---- the friends: capybaras and quokkas on land, dolphins and turtles at sea ----
   // They are there the moment the plane lands, at random places far from each other, and stay until tapped: a buzz, hearts, gone.
@@ -264,14 +277,6 @@ var Intro=(function(){
   function hearts(e){for(var i=0;i<5;i++){var h=document.createElement('span');h.className='in-heart';h.innerHTML=HEART;h.style.setProperty('--x',(i-2)*17+(Math.random()*8-4)+'px');h.style.setProperty('--y',-46-Math.random()*26+'px');h.style.animationDelay=i*.04+'s';e.appendChild(h);setTimeout(function(x){x.remove()},1000,h)}}
 
 
-  function bank(t){
-    var c=soft(seg(t,S.shut[0],S.shut[1])),o=soft(seg(t,S.open[0],S.open[1])),box=$('.in-wipe');
-    if(c===0||o===1){fade(box,0);return}
-    fade(box,1);fade($('.in-veil'),+(clamp((c-.55)/.45,0,1)*(1-clamp(o/.45,0,1))).toFixed(3));
-    wipe.forEach(function(k){var far=k.d*((1-c)*1.25+o*1.25);k.el.style.transform='translate3d('+((k.x+far)*VW).toFixed(1)+'px,'+(k.y*VH).toFixed(1)+'px,0) scale('+(mix(.8,1.1,c)+o*.35).toFixed(3)+')';fade(k.el,+(Math.min(1,c*2.5)*(1-o*o)).toFixed(3))});
-  }
-
-  // ---- camera limits: never past the edge of the big map, never blurrier than the art allows ----
   function limit(c){var b=M.maps.flight.merc,r=VH/VW;c.w=Math.min(c.w,MAXH/r,b[2]-b[0]);var h=c.w*r;c.cx=clamp(c.cx,b[0]+c.w/2,b[2]-c.w/2);c.cy=clamp(c.cy,b[1]+h/2,b[3]-h/2);return c}
   function view(c){var h=c.w*VH/VW;return [c.cx-c.w/2,c.cy-h/2,c.cx+c.w/2,c.cy+h/2]}
   function cover(v,not){var best='flight';Object.keys(M.maps).forEach(function(n){var b=inner(n);if(n!==not&&b[0]<=v[0]&&b[1]<=v[1]&&b[2]>=v[2]&&b[3]>=v[3])best=n});return best}
@@ -291,14 +296,14 @@ var Intro=(function(){
       var ok=function(){if(i.state===1){i.state=2;fade(i.el,1)}};i.el.decode?i.el.decode().then(ok,function(){if(i.el.complete&&i.el.naturalWidth)ok()}):(i.el.onload=ok)});
   }
 
-  function place(o){var k=VW/cam.w;o.sx=(o.x-cam.cx)*k+VW/2;o.sy=(o.y-cam.cy)*k+VH/2;o.el.style.transform='translate3d('+o.sx.toFixed(1)+'px,'+o.sy.toFixed(1)+'px,0)'}
+  function place(o){var k=VW/cam.w;o.sx=(o.x-cam.cx)*k+VW/2+(o.dx||0);o.sy=(o.y-cam.cy)*k+VH/2+(o.dy||0);o.el.style.transform='translate3d('+o.sx.toFixed(1)+'px,'+o.sy.toFixed(1)+'px,0)'}
   function draw(){
     var k=VW/cam.w,ox=VW/2-cam.cx*k,oy=VH/2-cam.cy*k;
     pick();
     Object.keys(imgs).forEach(function(n){var i=imgs[n];if(!i.state)return;var b=M.maps[n].merc;
       i.el.style.transform='translate3d('+(b[0]*k+ox).toFixed(2)+'px,'+(b[1]*k+oy).toFixed(2)+'px,0) scale('+((b[2]-b[0])*k/M.maps[n].w).toFixed(6)+')'});
-    decor.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w;show(o,imgs[o.host].state===2&&r>.75&&r<5.2)});
-    life.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=o.x*k+ox,y=o.y*k+oy;show(o,imgs[o.host].state===2&&r>.75&&r<5.2&&x>-o.pad&&y>-o.pad&&x<VW+o.pad&&y<VH+o.pad)});   // off screen = not animating
+    decor.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w;show(o,alive&&imgs[o.host].state===2&&r>.75&&r<5.2)});
+    life.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=o.x*k+ox,y=o.y*k+oy;show(o,alive&&imgs[o.host].state===2&&r>.75&&r<5.2&&x>-o.pad&&y>-o.pad&&x<VW+o.pad&&y<VH+o.pad)});   // off screen = not animating
     items.forEach(function(o){if(!o.on&&!o.was)return;o.was=o.on;place(o)});
     legs.forEach(function(L){                            // even dots at every zoom: use every 2nd, 4th… when they would crowd
       var n=L.dots.length-1,gap=L.len*k/n,step=1;while(gap*step<9&&step<16)step*=2;
@@ -309,7 +314,7 @@ var Intro=(function(){
   function tick(now){
     if(!root)return;raf=requestAnimationFrame(tick);
     var dt=last?Math.min(.05,(now-last)/1000):0;last=now;clock+=dt;
-    if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=TEND)arrived()}
+    if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=TEND){if(RM)arrived();else arrival()}}
     else if(stage==='done'){if(dirty||clock-seenAt>.3){dirty=false;seenAt=clock;draw()}if(!RM)patrol()}      // the regular redraw lets a waiting picture in, and puts it in place
     if((stage==='map'||stage==='done')&&clock-faunaAt>.1){faunaAt=clock;fauna()}
   }
@@ -327,7 +332,7 @@ var Intro=(function(){
         var d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m1=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];if(d0<1||d1<1)return;
         var gx=cam.cx+(m0[0]-VW/2)/k,gy=cam.cy+(m0[1]-VH/2)/k;cam.w*=d0/d1;limit(cam);sharp(cam);k=VW/cam.w;cam.cx=gx-(m1[0]-VW/2)/k;cam.cy=gy-(m1[1]-VH/2)/k}
       limit(cam);sharp(cam);dirty=true});
-    function up(e){var had=pts[e.pointerId];delete pts[e.pointerId];if(had&&e.type==='pointerup'&&stage==='map'&&!RM&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12)speed=3}
+    function up(e){var had=pts[e.pointerId];delete pts[e.pointerId];if(had&&e.type==='pointerup'&&!RM&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12){if(stage==='map')speed=3;else if(stage==='arrival')leave()}}
     root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
   }
 
@@ -339,7 +344,7 @@ var Intro=(function(){
     if(!root)return;keep();timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);window.removeEventListener('resize',size);
     LS.introSeen=1;lsSave();
     var v=$('.in-vid');try{v.pause();v.removeAttribute('src');v.load()}catch(e){}
-    behind(false);var r=root;root=null;stage='';M=null;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
+    behind(false);var r=root;root=null;stage='';M=null;P={};alive=coming=false;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
   }
   function start(){if(root)return;stage='land';document.documentElement.classList.add('in-open');build()}
   function auto(){if(!LS.introSeen&&bareOpen)start()}

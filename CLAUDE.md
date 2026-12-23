@@ -14,15 +14,17 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 ## Intro (src/intro.js, spec in art/map/LANDING.md, changed by Youssef on 23 Dec: see its top section)
 - Opening screen + YES slider: swipe **right**, from anywhere on the picture. The finger is the film's play head: it scrubs the first `SCRUB`
   seconds, letting go early rewinds, a full swipe (or a real flick past halfway) lets it run on with sound. A tap alone only hops the knob.
-  Then clouds → Dubai with the faces → plane to Cebu → El Nido → Cebu → Siargao → "Let's go". About 11 s of map; a tap speeds it up; Skip works.
+  The film ends on the map; then Dubai → Cebu → El Nido → Cebu → Siargao (about 10 s), the scooter film in Siargao, "Let's go". A tap speeds the map up and closes the scooter film; Skip works.
 - The opening screen is alive while it waits: words land and ripple letter by letter (`lively()`), picture breathes (`.in-scene`), sun glints, knob tugs.
   Youssef wants the motion in the text and controls, not cartoons drawn over the film. `hold()` settles
   the picture to exactly the film's size when a finger lands, so there is no jump.
-- Film = `docs/intro/dubai-flight.mp4`. **What is there now is the scooter clip, standing in until Youssef's flying clip arrives** (he rejected a drawn stand-in). For his clip run
-  `python3 tools/film.py <clip>` (also works on a clip he dropped straight into that path; the original is kept in `art/film/`). It makes every
-  scrubbed frame a keyframe (needed for smooth seeking on iPhone) and writes both stills; `film_file` in the tests checks it was done.
-  Then check `object-position` of `.in-full` and that title and slider don't cover the two of them.
-- `docs/intro/landing*` are older copies of the scooter film, unused.
+- Opening film = `docs/intro/dubai-flight.mp4`, made with `python3 tools/film.py art/film/dubai-flight-v3.mp4` (notes in `art/film/FILM.md`). The tool makes every
+  scrubbed frame a keyframe (needed for smooth seeking on iPhone) and writes the first still; `film_file` in the tests checks it was done.
+- **No cut from film to map**: the film's last frame is the map at `ENDCAM`, and `home()` crops it the way `object-fit:cover` does, so `.in-full` must stay `object-position:50% 50%`.
+  The map lies ready underneath and the film fades off it. The plane (`docs/map/plane.webp`, from `tools/map/plane.py`, `BOX` equal in both files) starts exactly on the one in the film,
+  then shrinks. `hand_over` in the tests compares the two frames at three phone sizes. A new film needs a new ENDCAM/BOX/MID/TILT.
+- Arrival in Siargao = the scooter film, `docs/intro/landing.mp4` (`arrival()`): it grows out of the pin and folds back in. It plays in the same `<video>`, because iPhones
+  only allow sound in an element a touch has started. Offline its first frame (`landing-first.webp`) shows for a moment instead. Reduce Motion: neither.
 - `story(T)` is a pure function of the story time `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
   is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
 - Living map: `docs/map/life.json` holds the spots for waves and palms, plus many `land` / `sea` places where a friend may turn up, each checked
@@ -35,7 +37,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
   `LS.introSeen` marks it seen. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
 - Pictures live in the `isla-art` cache, kept across versions, so it works offline. `.mp4` is never cached.
-- `docs/intro/swing.webp` and `map.webp` are from the old opening and no longer used.
+- `docs/intro/swing.webp`, `map.webp` and `landing-last.webp` are from older openings and no longer used.
 
 ## Data
 - `localStorage['isla_v1']`: shared trip data `{v, ticks, check, custom, names:{a,b,t}, del:{'col/id':time}}`.
@@ -68,7 +70,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
 
 ## Next up: landing + journey map, step 2
-Step 1 of `art/map/LANDING.md` is built, still waiting for his yes and for his flying clip (the scooter film stands in for it). Step 2 (the map becomes the home screen) starts only after Youssef says yes to step 1;
+Step 1 of `art/map/LANDING.md` is built with his Dubai flight film, still waiting for his yes. Step 2 (the map becomes the home screen) starts only after Youssef says yes to step 1;
 ask him about names, sounds and rewards first.
 
 ## After that: make it personal to the couple

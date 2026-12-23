@@ -3,8 +3,9 @@
 ## Changes by Youssef after trying it (23 Dec 2026). These win over the text below.
 - The swipe goes to the right and moves the film with the finger until it is complete; a tap on YES alone does nothing.
 - The opening screen itself is animated while it waits.
-- The app opens on a new clip of the two flying, `docs/intro/dubai-flight.mp4` (he is making it; the scooter clip stands in until then). The map then starts in Dubai:
+- The app opens on a new clip of the two flying, `docs/intro/dubai-flight.mp4` (from `art/film/dubai-flight-v3.mp4`, see `art/film/FILM.md`). It ends on the map, so there are no clouds in between, and the map goes on from there:
   Dubai → Cebu → El Nido → Cebu → Siargao. The Siargao zoom-out opening is gone.
+- The map plane is `art/film/plane-top.png`. The scooter film ("Good morning, Philippines!") plays on arrival in Siargao.
 - The whole map is alive. Capybaras and quokkas on the islands, dolphins and turtles in the sea, at random places far apart;
   tapping one gives a buzz and it vanishes.
 - The faces are animated.
