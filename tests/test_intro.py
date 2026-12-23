@@ -96,7 +96,7 @@ def story(p):
     before = pg.evaluate('localStorage.getItem("isla_v1")')
     assert pg.locator('#intro').count() == 0, 'a link to a tab must not open the landing'
     pg.goto('about:blank'); pg.goto(base); stage(pg, 'land')
-    assert ' '.join(pg.inner_text('.in-title').split()) == 'Ready for the adventure?'; pg.wait_for_timeout(1700)
+    assert pg.get_attribute('.in-title', 'aria-label') == ' '.join(pg.inner_text('.in-title').split()) == 'Ready for the adventure?'; pg.wait_for_timeout(1700)
     assert pg.inner_text('.in-hint') == 'Swipe to travel to the islands!'
     assert pg.inner_text('#in-yes') == 'YES'
     box = pg.locator('#in-yes').bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2

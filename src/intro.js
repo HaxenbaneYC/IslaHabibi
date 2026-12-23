@@ -39,10 +39,10 @@ var Intro=(function(){
     ['uae','boat',.36,.36],['uae','cloud',.29,.13],['uae','cloud',.7,.872],
     ['flight','cloud',.213,.69],['flight','cloud',.45,.834],['flight','cloud',.62,.6]];
 
-  // the air over the opening picture: soft clouds and birds drift by, light glints
-  var AIR=[[2,130,-6,32],[59,190,-17,27],[66,150,-3,36]].map(function(c){return '<div class="in-puff" style="top:'+c[0]+'%;width:'+c[1]+'px;animation-duration:'+c[3]+'s;animation-delay:'+c[2]+'s">'+BANK+'</div>'}).join('')+
-    [[21,-3],[24,-3.500],[19,-4.200]].map(function(b,i){return '<div class="in-bird" style="top:'+b[0]+'%;animation-delay:'+b[1]+'s"><i style="animation-delay:-'+i*.23+'s"><svg viewBox="0 0 28 12"><path d="M2 3Q9 1 14 9Q19 1 26 3" fill="none" stroke="#3a2340" stroke-width="2.600" stroke-linecap="round"/></svg></i></div>'}).join('')+
-    [[14,30],[82,24],[90,46],[10,56],[70,66],[30,70],[52,27]].map(function(g,i){return '<b class="in-glint" style="left:'+g[0]+'%;top:'+g[1]+'%;animation-delay:-'+(i*.83).toFixed(2)+'s"></b>'}).join('');
+  // specks of sunlight over the opening picture
+  var AIR=[[14,30],[82,24],[90,46],[10,56],[70,66],[30,70],[52,27]].map(function(g,i){return '<b class="in-glint" style="left:'+g[0]+'%;top:'+g[1]+'%;animation-delay:-'+(i*.83).toFixed(2)+'s"></b>'}).join('');
+  // words land one by one, then a wave keeps running through the letters
+  function lively(text){var n=0;return text.split(' ').map(function(w,i){return '<span style="animation-delay:'+(.15+i*.13).toFixed(2)+'s">'+w.split('').map(function(c){return '<i style="animation-delay:'+(1.4+n++*.055).toFixed(2)+'s">'+c+'</i>'}).join('')+'</span>'}).join(' ')}
 
   // ---- markup ----
   function build(){
@@ -53,7 +53,7 @@ var Intro=(function(){
       '<div class="in-hold"><img class="in-full in-back" src="'+LAST+'" alt=""><img class="in-full in-front" src="'+LAST+'" alt=""></div>'+
       '<div class="in-scene idle"><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""></div>'+
       '<div class="in-land"><div class="in-shade"></div><div class="in-air" aria-hidden="true">'+AIR+'</div>'+
-        '<h2 class="in-title">'+'Ready for the adventure?'.split(' ').map(function(w,i){return '<span style="animation-delay:'+(.15+i*.11).toFixed(2)+'s">'+w+'</span>'}).join(' ')+'</h2>'+
+        '<h2 class="in-title" aria-label="Ready for the adventure?"><span class="in-words" aria-hidden="true">'+lively('Ready for the adventure?')+'</span></h2>'+
         '<div class="in-ctl"><div class="in-track"><span class="in-rail" aria-hidden="true"><i class="in-fill"></i><i class="in-shine"></i></span>'+
           '<span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><span class="in-goal" aria-hidden="true"><i>'+ART.palm+'</i></span>'+
           '<button class="in-knob" id="in-yes" aria-label="YES, swipe right"><span>YES</span></button></div>'+
