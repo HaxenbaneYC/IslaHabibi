@@ -258,7 +258,7 @@ var Intro=(function(){
     var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
     // the faces stand where the trip is today: Cebu before it starts and on day 1, then El Nido, then Siargao
     P.now=todayIdx>=1&&todayIdx<=4?'ENI':todayIdx>=5&&todayIdx<=9?'GL':'CEB';P.faceS=add('in-face',F,at(P.now));
-    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){Kiss.play(b.classList.contains('him')?'a':'b');buzz(true);pop(b,'hey');hearts(b)})});
+    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
     P.plane=add('in-plane','<img src="map/plane.webp" alt="">',at('DXB'));var i=P.plane.rot=P.plane.el.firstChild;i.style.cssText='width:'+(BOX[2]-BOX[0])+'px;left:'+(BOX[0]-MID[0])+'px;top:'+(BOX[1]-MID[1])+'px;transform-origin:'+(MID[0]-BOX[0])+'px '+(MID[1]-BOX[1])+'px';
 
     home();draw();

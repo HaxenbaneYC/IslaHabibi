@@ -393,3 +393,5 @@ body.onmap #v-map{animation:none}
 /* what is not shown cannot be tapped, and VoiceOver skips it */
 .hm-stop:not(.on) .hm-lv,.hm-group:not(.on) .hm-grp,.hm-face:not(.on) .in-pair{visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}.hm-face:not(.on) .in-head{pointer-events:none}
 .btn[hidden]{display:none}
+
+body.her #giftlink{display:none}      /* the present is for her: no button about it on her side */

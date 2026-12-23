@@ -1,11 +1,14 @@
 // ---------- sync: one data.json in the private GitHub repo, shared by both phones ----------
 var Sync = (function () {
   var CFG_KEY = KEY + '_sync';
-  var DEFAULT_REPO = 'HaxenbaneYC/isla-habibi-data';
+  var DEFAULT_REPO = 'HaxenbaneYC/Isla-habibi-data';
   var cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { cfg = {}; }
   if (typeof cfg.token !== 'string') cfg.token = '';
   if (typeof cfg.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) cfg.repo = DEFAULT_REPO;
+  // the gift link brings the token (&sync=…). Each link counts once, so an old Home Screen address never undoes a newer token or 'Forget token'
+  var link = (/[?&]sync=((?:github_pat_|ghp_)[A-Za-z0-9_]{20,})/.exec(location.search) || [])[1];
+  if (link && link !== cfg.link) { cfg.token = cfg.link = link; try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
   var state = { busy: false, dirty: false, last: Number(cfg.last) || 0, err: '' };
   var pushTimer = null;
 
@@ -104,7 +107,7 @@ var Sync = (function () {
   }
   function renderSettings() {
     var st = document.getElementById('syncstatus'); if (!st) return;
-    st.textContent = cfg.token ? label() : 'Not set up yet. Both phones paste the same token below, then ticks, names and added items stay in sync.';
+    st.textContent = cfg.token ? label() : 'Not set up yet. Paste the token once on this phone. The gift link then brings it to your partner’s phone.';
     document.getElementById('repoName').textContent = cfg.repo;
     document.getElementById('tok').placeholder = cfg.token ? 'Token saved ✓ (paste a new one to replace)' : 'Paste GitHub token (github_pat_…)';
     document.getElementById('tokforget').style.display = cfg.token ? '' : 'none';
@@ -132,6 +135,7 @@ var Sync = (function () {
   return {
     changed: function () { state.dirty = true; setSync(); schedule(2500); },
     label: label,
+    share: function () { return !cfg.token ? { why: 'save the token here' } : state.err ? { why: state.err } : !state.last ? { why: 'wait for the first sync' } : { token: cfg.token }; },
     start: function () { renderSettings(); setSync(); run(0); },
     _cfg: cfg
   };

@@ -209,6 +209,26 @@ def main():
         A.goto(base + '#info'); A.wait_for_timeout(200)
         print('two-phone sync ok · repo sha', REPO['sha'])
 
+        # 3a. the gift link: made on his phone only when sync works, and hers needs no pasting. A link counts once: an old address never undoes 'Forget token' or a newer token
+        G = '?gift=' + 'A' * 43; SENT = "navigator.share = d => { window.__sent = d.url; return Promise.resolve() }"; tok = "JSON.parse(localStorage.getItem('isla_v1_sync')).token"
+        c1 = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c1.add_init_script(SENT); c1.route('https://api.github.com/**', fake_github)
+        H = c1.new_page(); H.on('pageerror', lambda e: errors.append(str(e))); H.goto(base + G + '#info'); H.wait_for_timeout(300)
+        H.click('#giftlink'); assert not H.evaluate('window.__sent') and 'sync' in H.inner_text('#toast'), 'a gift link without sync went out'
+        H.fill('#tok', 'github_pat_' + 'y' * 40); H.click('#toksave'); H.wait_for_timeout(600); H.click('#giftlink'); assert not H.evaluate('window.__sent') and 'wrong or expired' in H.inner_text('#toast')
+        H.fill('#tok', TOKEN); H.click('#toksave'); H.wait_for_timeout(600); H.click('#giftlink'); link = H.evaluate('window.__sent')
+        assert link.endswith(G + '&me=b&sync=' + TOKEN), link
+        c2 = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c2.route('https://api.github.com/**', fake_github)
+        C = c2.new_page(); C.on('pageerror', lambda e: errors.append(str(e))); C.goto(link); C.wait_for_timeout(900)
+        assert C.locator('#in-gift').count() == 1, 'no present'
+        C.goto(link + '#check'); C.wait_for_timeout(900)
+        assert C.evaluate("document.body.classList.contains('her')") and '☁️' in C.inner_text('#sync') and C.locator(f'[data-chk="{ids[0]}"]').is_checked() and 'Partner B' in C.inner_text('#hi'), C.inner_text('#sync')
+        C.click('.tab[data-v=info]'); assert C.locator('#giftlink').is_hidden() and C.locator('#music').count() == 1
+        C.click('#tokforget'); C.reload(); C.wait_for_timeout(400); assert C.evaluate(tok) == '', 'the old address brought the token back'
+        C.fill('#tok', 'github_pat_' + 'z' * 40); C.click('#toksave'); C.reload(); C.wait_for_timeout(400); assert C.evaluate(tok)[-1] == 'z'
+        C.goto(link.replace(TOKEN, 'github_pat_' + 'w' * 40) + '#info'); C.wait_for_timeout(400); assert C.evaluate(tok)[-1] == 'w', 'a new link did not count'
+        c1.close(); c2.close()
+        print('gift link ok')
+
         # 3b. private words: save on A, undo works, sync to B (sample words only; the real ones never go in this repo)
         words = '''# tabs, in order: plan, food, do, checklist, info
 Plan

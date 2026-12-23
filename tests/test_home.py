@@ -199,16 +199,13 @@ def card(p):
     return pg
 
 
-def kisses(p):
-    """A kiss for every tap on a face, in this map and at the end of the opening: never the same one twice, also when tapped like mad."""
-    pg = home(p, 'day4'); log = lambda: pg.evaluate('__kiss()')
-    for i in range(24):
-        pg.evaluate(f"document.querySelector('.hm-face .{'him' if i % 2 else 'her'}').click()"); pg.wait_for_timeout(170)
-    k = log(); assert len(k) >= 20 and {x[1] for x in k} == {'peck', 'double', 'smooch', 'squeak', 'mwah'} and all(a[1] != b[1] for a, b in zip(k, k[1:])) and len({x[2] for x in k}) >= len(k) - 2 and {x[0] for x in k} == {'a', 'b'}, k
-    for day, isle in (('before', 'CEB'), ('day1', 'CEB'), ('day4', 'ENI'), ('day9', 'IAO')):          # the opening ends with them where the trip is today
+def hearts(p):
+    """Hearts for every tap on a face and no sound; the opening ends with them where the trip is today."""
+    pg = home(p, 'day4'); pg.evaluate("document.querySelector('.hm-face .her').click()"); assert pg.locator('.hm-face .her.hey').count() == 1 and pg.evaluate('typeof __kiss') == 'undefined'
+    for day, isle in (('before', 'CEB'), ('day1', 'CEB'), ('day4', 'ENI'), ('day9', 'IAO')):
         pg.context.browser.close(); pg, base = phone(p, motion='reduce'); pg.clock.set_fixed_time(datetime.datetime(*DAYS[day], 10)); pg.goto(base); stage(pg, 'land'); pg.evaluate("document.querySelector('#in-yes').click()"); stage(pg, 'done', 40000); pg.wait_for_timeout(500)
         r = pg.evaluate("[...document.querySelectorAll('#intro .in-pin')].map(e => e.getBoundingClientRect().x)"); f = pg.evaluate("document.querySelector('#intro .in-face.on').getBoundingClientRect().x"); near = min(range(4), key=lambda i: abs(r[i] - f)); assert ['DXB', 'CEB', 'ENI', 'IAO'][near] == isle and abs(r[near] - f) < 12, (day, isle, r, f)
-    pg.locator('#intro .in-head.her').click(); assert pg.evaluate('__kiss().length') == 1
+    pg.locator('#intro .in-head.her').click(); assert pg.locator('#intro .in-head.her.hey').count() == 1
     return pg
 
 
@@ -298,7 +295,7 @@ def reduced(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, kisses, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced)}
+SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, hearts, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced)}
 
 
 def run(name):

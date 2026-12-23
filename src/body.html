@@ -53,14 +53,14 @@
       <div class="addrow"><input id="tok" type="password" autocomplete="off" spellcheck="false" aria-label="GitHub token" placeholder="Paste GitHub token (github_pat_…)"><button id="toksave">Save</button></div>
       <div class="addrow" style="margin-top:8px"><button id="syncnow">🔄 Sync now</button><button id="tokforget">Forget token</button></div>
       <details class="how"><summary>How to get the token (one time)</summary><ol>
-        <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
-        <li>Name it <i>Isla Habibi</i>, expiry: after the trip (e.g. 30 Jun 2027).</li>
+        <li>Open GitHub’s token page. Name, expiry and permission are already filled in.<div class="btns"><a class="btn solid" href="https://github.com/settings/personal-access-tokens/new?name=Isla+Habibi&amp;description=Sync+for+our+trip&amp;expires_in=190&amp;contents=write" target="_blank" rel="noopener">🔑 Make the token</a></div></li>
+        <li>Check the expiry is <b>after the trip</b> (early July 2027).</li>
         <li><b>Repository access → Only select repositories →</b> <code id="repoName"></code>.</li>
-        <li><b>Permissions → Contents → Read and write</b>. Nothing else.</li>
-        <li>Generate, copy, paste it here. Send the same token to your partner privately and paste it on their phone too.</li>
-      </ol><div class="legend">The token stays on the phone. It can only touch the trip data repo.</div></details>
+        <li>Check <b>Permissions: Contents → Read and write</b>. Nothing else.</li>
+        <li>Generate, copy, paste it here. That’s all: the 🎁 gift link below carries it to your partner’s phone.</li>
+      </ol><div class="legend">It can only touch the trip data repo. Send the gift link only to your partner: it has the token inside.</div></details>
     </div>
-    <div class="card"><b>🎬 Our intro</b><div class="legend" style="margin:6px 0 10px">The film and the flight to the map.</div><div class="btns"><button class="btn solid" id="replayintro">▶ Play the intro</button><button class="btn" id="giftlink">🎁 Send the gift link</button></div><label class="chk"><input type="checkbox" id="music" checked><span>🎵 Music in the app</span></label>
+    <div class="card"><b>🎬 Our intro</b><div class="legend" style="margin:6px 0 10px">The film and the flight to the map.</div><div class="btns"><button class="btn solid" id="replayintro">▶ Play the intro</button><button class="btn" id="giftlink">🎁 Send Carla’s gift link</button></div><label class="chk"><input type="checkbox" id="music" checked><span>🎵 Music in the app</span></label>
       <div class="legend credits">Map credits. Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2024</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2024, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Terrain: data © OpenStreetMap contributors and others, rendering © EOX. Our maps are edited versions, for non-commercial use only, under the same CC BY-NC-SA 4.0 licence.</div></div>
     <details class="card" id="wordscard"><summary><b>✍️ Our words</b> <span class="legend">· private</span></summary>
       <div class="legend" style="margin:8px 0">Tab names, your header lines and the countdown. Saved only in your private synced data, never in the app's code. One line per entry; lines under a <code>#</code> heading belong to it.</div>

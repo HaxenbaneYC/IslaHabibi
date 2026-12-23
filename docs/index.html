@@ -12,6 +12,7 @@
 <meta name="apple-mobile-web-app-title" content="Isla Habibi">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="robots" content="noindex">
+<meta name="referrer" content="strict-origin">
 <title>Isla Habibi 🏝️</title>
 <style>
 :root{--tiny:url(data:image/webp;base64,UklGRgwCAABXRUJQVlA4IAACAAAQCwCdASokAEAAPt1qqlCopiOipXgMARAbiUAVyehRpueNtigTGSL7CZH8ToPbYJfQHoweyC2H0scXov/19X7zFcTyI+MEkIyZlF+tOBc1fIVK8Y7QgrhoZNumVNe5tOUgAP0UoUQYfoalQaHnk2FHhdnxfnWH2sqxCoycN5DlliFqgT4GLz8LI7r32GNtTiNeUOrQrvoN96FTAvIA8NfVi1rlV9lEbj2Xp67nJDruhhtkxupkTtxtDIihrll+tH+2ir6ztDiJBFUwojecAuJ5WqtN/6DuaREnhOZrYT2q+DcJB5nMdYYptAfr+en5QpVlSpG0CMshWc6+rpniOKS8Tw+VpixUOApRi1jzOcC6G4NXrdjAWasNe0JQHo3FO+mZB9ugBSV6MFGIp1FjfL/fkwHklSTWAvnUM6TKyk1ZoepUFV0yfkzN/df4rME57sbfEMI0K7RaroZ9Ze9aVJ77tMvux2EzLwtEH9HyXbdaji76FxfprHfSqfvZR9bSPNQFSm72V/+z+SWRr5lJfXGEVlnB0202COjQGLMPCP2un+x8ENfVeRcZOkCXLkBjwqDUGtMw6O/ibZq1WU1XFiUhgugxyUohDK9mYtrXkKfo76GbsoIbFv4FxMd8X8ZSid3WcKlEqmHiPhZg3UdMBNjvb1O5fhp41CJdO7ryeQAAAA==)}
@@ -411,6 +412,8 @@ body.onmap #v-map{animation:none}
 .hm-stop:not(.on) .hm-lv,.hm-group:not(.on) .hm-grp,.hm-face:not(.on) .in-pair{visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}.hm-face:not(.on) .in-head{pointer-events:none}
 .btn[hidden]{display:none}
 
+body.her #giftlink{display:none}      /* the present is for her: no button about it on her side */
+
 #boot-fail{display:none;position:fixed;inset:0;z-index:99;background:#111413;color:#ecebe6;padding:calc(env(safe-area-inset-top) + 40px) 24px;font:16px/1.5 system-ui,sans-serif}
 #boot-fail button{margin-top:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#4fc4ae;color:#111;font-weight:700;font-size:16px}
 </style>
@@ -488,14 +491,14 @@ document.getElementById('boot-reload').addEventListener('click',function(){var p
       <div class="addrow"><input id="tok" type="password" autocomplete="off" spellcheck="false" aria-label="GitHub token" placeholder="Paste GitHub token (github_pat_…)"><button id="toksave">Save</button></div>
       <div class="addrow" style="margin-top:8px"><button id="syncnow">🔄 Sync now</button><button id="tokforget">Forget token</button></div>
       <details class="how"><summary>How to get the token (one time)</summary><ol>
-        <li>On GitHub: <b>Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token</b>.</li>
-        <li>Name it <i>Isla Habibi</i>, expiry: after the trip (e.g. 30 Jun 2027).</li>
+        <li>Open GitHub’s token page. Name, expiry and permission are already filled in.<div class="btns"><a class="btn solid" href="https://github.com/settings/personal-access-tokens/new?name=Isla+Habibi&amp;description=Sync+for+our+trip&amp;expires_in=190&amp;contents=write" target="_blank" rel="noopener">🔑 Make the token</a></div></li>
+        <li>Check the expiry is <b>after the trip</b> (early July 2027).</li>
         <li><b>Repository access → Only select repositories →</b> <code id="repoName"></code>.</li>
-        <li><b>Permissions → Contents → Read and write</b>. Nothing else.</li>
-        <li>Generate, copy, paste it here. Send the same token to your partner privately and paste it on their phone too.</li>
-      </ol><div class="legend">The token stays on the phone. It can only touch the trip data repo.</div></details>
+        <li>Check <b>Permissions: Contents → Read and write</b>. Nothing else.</li>
+        <li>Generate, copy, paste it here. That’s all: the 🎁 gift link below carries it to your partner’s phone.</li>
+      </ol><div class="legend">It can only touch the trip data repo. Send the gift link only to your partner: it has the token inside.</div></details>
     </div>
-    <div class="card"><b>🎬 Our intro</b><div class="legend" style="margin:6px 0 10px">The film and the flight to the map.</div><div class="btns"><button class="btn solid" id="replayintro">▶ Play the intro</button><button class="btn" id="giftlink">🎁 Send the gift link</button></div><label class="chk"><input type="checkbox" id="music" checked><span>🎵 Music in the app</span></label>
+    <div class="card"><b>🎬 Our intro</b><div class="legend" style="margin:6px 0 10px">The film and the flight to the map.</div><div class="btns"><button class="btn solid" id="replayintro">▶ Play the intro</button><button class="btn" id="giftlink">🎁 Send Carla’s gift link</button></div><label class="chk"><input type="checkbox" id="music" checked><span>🎵 Music in the app</span></label>
       <div class="legend credits">Map credits. Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2024</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2024, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Terrain: data © OpenStreetMap contributors and others, rendering © EOX. Our maps are edited versions, for non-commercial use only, under the same CC BY-NC-SA 4.0 licence.</div></div>
     <details class="card" id="wordscard"><summary><b>✍️ Our words</b> <span class="legend">· private</span></summary>
       <div class="legend" style="margin:8px 0">Tab names, your header lines and the countdown. Saved only in your private synced data, never in the app's code. One line per entry; lines under a <code>#</code> heading belong to it.</div>
@@ -1071,11 +1074,14 @@ renderAll();setSync();show(location.hash.slice(1)||'plan');
 // ---------- sync: one data.json in the private GitHub repo, shared by both phones ----------
 var Sync = (function () {
   var CFG_KEY = KEY + '_sync';
-  var DEFAULT_REPO = 'HaxenbaneYC/isla-habibi-data';
+  var DEFAULT_REPO = 'HaxenbaneYC/Isla-habibi-data';
   var cfg = {};
   try { cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}') || {}; } catch (e) { cfg = {}; }
   if (typeof cfg.token !== 'string') cfg.token = '';
   if (typeof cfg.repo !== 'string' || !/^[\w.-]+\/[\w.-]+$/.test(cfg.repo)) cfg.repo = DEFAULT_REPO;
+  // the gift link brings the token (&sync=…). Each link counts once, so an old Home Screen address never undoes a newer token or 'Forget token'
+  var link = (/[?&]sync=((?:github_pat_|ghp_)[A-Za-z0-9_]{20,})/.exec(location.search) || [])[1];
+  if (link && link !== cfg.link) { cfg.token = cfg.link = link; try { localStorage.setItem(CFG_KEY, JSON.stringify(cfg)); } catch (e) {} }
   var state = { busy: false, dirty: false, last: Number(cfg.last) || 0, err: '' };
   var pushTimer = null;
 
@@ -1174,7 +1180,7 @@ var Sync = (function () {
   }
   function renderSettings() {
     var st = document.getElementById('syncstatus'); if (!st) return;
-    st.textContent = cfg.token ? label() : 'Not set up yet. Both phones paste the same token below, then ticks, names and added items stay in sync.';
+    st.textContent = cfg.token ? label() : 'Not set up yet. Paste the token once on this phone. The gift link then brings it to your partner’s phone.';
     document.getElementById('repoName').textContent = cfg.repo;
     document.getElementById('tok').placeholder = cfg.token ? 'Token saved ✓ (paste a new one to replace)' : 'Paste GitHub token (github_pat_…)';
     document.getElementById('tokforget').style.display = cfg.token ? '' : 'none';
@@ -1202,6 +1208,7 @@ var Sync = (function () {
   return {
     changed: function () { state.dirty = true; setSync(); schedule(2500); },
     label: label,
+    share: function () { return !cfg.token ? { why: 'save the token here' } : state.err ? { why: state.err } : !state.last ? { why: 'wait for the first sync' } : { token: cfg.token }; },
     start: function () { renderSettings(); setSync(); run(0); },
     _cfg: cfg
   };
@@ -1242,49 +1249,14 @@ var Song=(function(){
     document.addEventListener('visibilitychange',function(){if(C)C[document.hidden?'suspend':'resume']().catch(function(){})});
     var b=document.getElementById('music'),l=document.getElementById('giftlink');if(!key){b.closest('label').hidden=true;l.hidden=true;return}
     b.checked=!off;b.addEventListener('change',function(){haptic();off=!b.checked;LS.mute=off;lsSave();ready();app()});
-    l.addEventListener('click',function(){var u=location.origin+location.pathname+'?gift='+key+'&me=b';if(navigator.share)navigator.share({url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🎁 Link copied')},function(){})});
+    // her link carries everything: the song, her pink side and the sync. It is only made once sync really works, so she never has to paste anything
+    l.addEventListener('click',function(){var s=Sync.share();if(!s.token){toast('🔄 First switch on sync: '+s.why);document.getElementById('synccard').scrollIntoView({block:'center',behavior:'smooth'});return}
+      var u=location.origin+location.pathname+'?gift='+key+'&me=b&sync='+s.token;if(navigator.share)navigator.share({url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🎁 Link copied')},function(){})});
     // on the Home Screen the app must open with the key too: without a manifest an iPhone keeps this very address
     var m=document.querySelector('link[rel=manifest]');if(m&&/[?&]gift=/.test(location.search))m.remove();
   }
   window.__song=function(){return {n:cur?cur.n:0,gain:cur?cur.g.gain.value:0,on:!!C&&C.state==='running',key:!!key}};       // read-only, for tests
-  function context(){if(!(window.AudioContext||window.webkitAudioContext))return null;ready();return C}      // for the kisses: works with and without the song
-  return {context:context,opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
-})();
-
- // ---- kisses ----
-// Every kiss is drawn sample by sample the moment a face is tapped, with its own length, pitch and wetness: no two are the same. who: 'a' him, lower · 'b' her, higher
-var Kiss=(function(){
-  var KINDS=['peck','double','smooch','squeak','mwah'],bag=[],last='',live=0;
-  function r(a,b){return a+Math.random()*(b-a)}
-  function reson(){var a=0,b=0;return function(x,f,bw,R){var q=Math.exp(-Math.PI*bw/R),y=(1-q)*x+2*q*Math.cos(2*Math.PI*f/R)*a-q*q*b;b=a;a=y;return y}}
-  function norm(o,v){var m=0;for(var i=0;i<o.length;i++)m=Math.max(m,Math.abs(o[i]));for(i=0;i<o.length;i++)o[i]*=v/(m||1);return o}
-  // lips part: air is sucked in, faster and brighter, then they pop open
-  function smack(R,len,up,tone){
-    var n=len*R|0,t=.06*R|0,o=new Float32Array(n+t),A=reson(),B=reson(),C=reson(),D=reson(),ph=0,fl=1,to=1,f1=r(850,1150)*up,f2=r(2300,2900)*up,g=r(1.45,1.9),p0=r(1250,1700)*up,pp=0,sq=r(1500,2100)*up;
-    for(var i=0;i<n;i++){var q=i/n;if(i%(R/r(45,80)|0)===0)to=r(.45,1);fl+=(to-fl)*.004;var e=Math.pow(q,1.9)*fl*Math.min(1,i/(R*.006)),x=(Math.random()*2-1);ph+=2*Math.PI*sq*(1+.7*q*q+.02*Math.sin(i/R*260))/R;
-      o[i]=e*(3.2*A(x,f1*(1+(g-1)*q),260,R)+3.6*B(x,f2*(1+(g-1)*.6*q),420,R)+tone*Math.sin(ph)*(.5+.5*fl))}
-    for(i=0;i<t;i++){var s=i/R;pp+=2*Math.PI*p0*(.38+.62*Math.exp(-s*150))/R;x=Math.random()*2-1;
-      o[n+i]+=1.15*Math.sin(pp)*Math.exp(-s*115)+(s<.012?1.5*C(x,3300*up,900,R)*(1-s/.012)*4:0)+.55*D(x,1500*up,700,R)*Math.exp(-s*60)}
-    return norm(o,1)}
-  // "mmm-WAH": lips closed, hum, pop, open mouth
-  function mwah(R,f0){
-    var m=r(.1,.2),a=r(.2,.32),n=(m+a)*R|0,o=new Float32Array(n),F=[reson(),reson(),reson(),reson()],ph=0,pop=smack(R,r(.03,.05),f0>170?1.12:.92,0),k=(m-.035)*R|0,lift=r(1.12,1.35);
-    for(var i=0;i<n;i++){var s=i/R,w=s<m?0:Math.min(1,(s-m)/.09),q=s<m?s/m:(s-m)/a,f=f0*(s<m?1+(lift-1)*q:lift*(1-.3*q))*(1+.008*Math.sin(s*34));ph+=f/R;ph-=ph|0;
-      var g=(ph<.4?Math.sin(Math.PI*ph/.4):-.35*Math.exp(-(ph-.4)*14))+.05*(Math.random()*2-1),e=s<m?Math.min(1,s/.03)*(.1+.1*q):(.2+.8*Math.min(1,(s-m)/.03))*Math.pow(1-q,1.25);
-      o[i]=e*(F[0](g,280+520*w,90+50*w,R)*3+w*(F[1](g,650+620*w,130,R)*2.6+F[2](g,2650,220,R)*1.1+F[3](g,3500,300,R)*.5)+(1-w)*.15*F[1](g,1000,300,R))}
-    norm(o,.95);for(i=0;i<pop.length&&k+i<n;i++)if(k+i>=0)o[k+i]+=pop[i]*.62;return norm(o,1)}
-  function join(R,parts){var n=parts.reduce(function(s,p){return Math.max(s,(p[0]*R|0)+p[1].length)},0),o=new Float32Array(n);parts.forEach(function(p){var at=p[0]*R|0;for(var i=0;i<p[1].length;i++)o[at+i]+=p[1][i]*p[2]});return norm(o,1)}
-  function make(kind,who,R){var u=(who==='b'?1.14:.94)*r(.92,1.09);
-    if(kind==='peck')return smack(R,r(.045,.085),u,0);
-    if(kind==='double'){var gap=r(.13,.2);return join(R,[[0,smack(R,r(.04,.06),u,0),.8],[gap,smack(R,r(.045,.075),u*1.07,0),1]].concat(Math.random()<.35?[[gap*2,smack(R,.05,u*1.13,0),.9]]:[]))}
-    if(kind==='smooch')return smack(R,r(.2,.34),u,.05);
-    if(kind==='squeak')return smack(R,r(.13,.22),u*1.08,.55);
-    return mwah(R,(who==='b'?215:122)*r(.92,1.12))}
-  function pick(){if(!bag.length){bag=KINDS.slice();for(var i=bag.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=bag[i];bag[i]=bag[j];bag[j]=t}if(bag[bag.length-1]===last)bag.unshift(bag.pop())}return last=bag.pop()}
-  function play(who){var c=Song.context();if(!c||live>5)return;var kind=pick(),d=make(kind,who,c.sampleRate),b=c.createBuffer(1,d.length,c.sampleRate),s=c.createBufferSource(),g=c.createGain();b.getChannelData(0).set(d);
-    g.gain.value=(kind==='mwah'?.5:.42)*r(.85,1);s.buffer=b;s.connect(g);g.connect(c.destination);live++;s.onended=function(){live--};s.start();log.push([who,kind,d.length])}
-  var log=[];window.__kiss=function(){return log};      // read-only, for tests
-  return {play:play,make:make,KINDS:KINDS};
+  return {opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
 })();
 
 // ---- the map tab: one real map, from Dubai to Siargao ----
@@ -1334,7 +1306,7 @@ var Home=(function(){
     strip.addEventListener('click',function(e){var b=e.target.closest('[data-day]');if(b){haptic();open(+b.dataset.day)}});
     over.addEventListener('click',function(e){var b=e.target.closest('.hm-lv');if(b){haptic();open(+b.dataset.day);return}
       b=e.target.closest('.hm-grp');if(b){haptic();fly(fits[b.dataset.isle]);return}
-      var h=e.target.closest('.in-head');if(h){Kiss.play(h.classList.contains('him')?'a':'b');K.buzz(true);K.pop(h,'hey');K.hearts(h)}});
+      var h=e.target.closest('.in-head');if(h){K.buzz(true);K.pop(h,'hey');K.hearts(h)}});
     inn.addEventListener('click',function(e){var b=e.target.closest('[data-win]');if(b){won(b.dataset.win);return}var g=e.target.closest('[data-go]');if(g)open(+g.dataset.go)});
     document.addEventListener('keydown',function(e){if(!live||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&day>=0)shut();else if(day<0){var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(d)fly(limit({x:cam.x+d[0]*cam.w*.4,y:cam.y+d[1]*cam.w*.4,w:cam.w}),250);else if(e.key==='+'||e.key==='-')fly(sharp(limit({x:cam.x,y:cam.y,w:cam.w*(e.key==='+'?.6:1.6)})),250)}});
@@ -1832,7 +1804,7 @@ var Intro=(function(){
     var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
     // the faces stand where the trip is today: Cebu before it starts and on day 1, then El Nido, then Siargao
     P.now=todayIdx>=1&&todayIdx<=4?'ENI':todayIdx>=5&&todayIdx<=9?'GL':'CEB';P.faceS=add('in-face',F,at(P.now));
-    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){Kiss.play(b.classList.contains('him')?'a':'b');buzz(true);pop(b,'hey');hearts(b)})});
+    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
     P.plane=add('in-plane','<img src="map/plane.webp" alt="">',at('DXB'));var i=P.plane.rot=P.plane.el.firstChild;i.style.cssText='width:'+(BOX[2]-BOX[0])+'px;left:'+(BOX[0]-MID[0])+'px;top:'+(BOX[1]-MID[1])+'px;transform-origin:'+(MID[0]-BOX[0])+'px '+(MID[1]-BOX[1])+'px';
 
     home();draw();

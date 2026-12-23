@@ -70,7 +70,8 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - `localStorage['isla_v1_prefs']`: this phone only (`me` = 'a' him / 'b' her).
 - `localStorage['isla_v1_sync']`: token + repo. Token never goes in code, the repo or chat.
 - Sync: `data.json` in the **private** repo `HaxenbaneYC/isla-habibi-data` via the GitHub contents API.
-  Both phones paste the same fine-grained token (that repo only, Contents read/write). Pull on open,
+  One fine-grained token (that repo only, Contents read/write). He pastes it once; the gift link (`&sync=<token>`, made on his phone, only when sync works) carries it to hers.
+  Each link counts once (`cfg.link`), so an old Home Screen address never undoes a newer token. Pull on open,
   on return to foreground and every 45 s; push 2.5 s after a change; 409 â†’ re-pull, merge, retry.
 
 ## Rules
@@ -108,8 +109,11 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - Do not strip `?gift=` from the address: on the Home Screen an iPhone starts a fresh copy of the app from that address (the manifest is removed for it).
 - Loop: 160.92 s with overlapping ends, see `LOOP`. New song files must be locked with the same key (Youssef has it).
 
+- Tapping a face gives hearts and a buzz, no sound. Drawn kiss sounds were tried and he found them unrealistic; only real recordings would do.
+
 ## Next up
-This branch (`claude/days-first-real-map`) goes to `main` only after Youssef says yes. Test there on a real iPhone: song after the tap, Home Screen icon with song.
+**The clips stay out of the app** until he says the plan is final and "start working on it" (24 Dec 2026). Until then the plan is open and every button works; nothing hints at videos.
+Then: his final plan goes in, and the clips by day. Still to test on real iPhones: song after the tap, Home Screen icon with song and sync.
 Ideas not decided yet: secret missions, wheel, team goal (see the couples game he liked). Ask him first.
 
 ## After that: make it personal to the couple

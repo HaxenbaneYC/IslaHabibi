@@ -45,7 +45,7 @@ var Home=(function(){
     strip.addEventListener('click',function(e){var b=e.target.closest('[data-day]');if(b){haptic();open(+b.dataset.day)}});
     over.addEventListener('click',function(e){var b=e.target.closest('.hm-lv');if(b){haptic();open(+b.dataset.day);return}
       b=e.target.closest('.hm-grp');if(b){haptic();fly(fits[b.dataset.isle]);return}
-      var h=e.target.closest('.in-head');if(h){Kiss.play(h.classList.contains('him')?'a':'b');K.buzz(true);K.pop(h,'hey');K.hearts(h)}});
+      var h=e.target.closest('.in-head');if(h){K.buzz(true);K.pop(h,'hey');K.hearts(h)}});
     inn.addEventListener('click',function(e){var b=e.target.closest('[data-win]');if(b){won(b.dataset.win);return}var g=e.target.closest('[data-go]');if(g)open(+g.dataset.go)});
     document.addEventListener('keydown',function(e){if(!live||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&day>=0)shut();else if(day<0){var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(d)fly(limit({x:cam.x+d[0]*cam.w*.4,y:cam.y+d[1]*cam.w*.4,w:cam.w}),250);else if(e.key==='+'||e.key==='-')fly(sharp(limit({x:cam.x,y:cam.y,w:cam.w*(e.key==='+'?.6:1.6)})),250)}});

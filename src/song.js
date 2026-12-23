@@ -30,11 +30,12 @@ var Song=(function(){
     document.addEventListener('visibilitychange',function(){if(C)C[document.hidden?'suspend':'resume']().catch(function(){})});
     var b=document.getElementById('music'),l=document.getElementById('giftlink');if(!key){b.closest('label').hidden=true;l.hidden=true;return}
     b.checked=!off;b.addEventListener('change',function(){haptic();off=!b.checked;LS.mute=off;lsSave();ready();app()});
-    l.addEventListener('click',function(){var u=location.origin+location.pathname+'?gift='+key+'&me=b';if(navigator.share)navigator.share({url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🎁 Link copied')},function(){})});
+    // her link carries everything: the song, her pink side and the sync. It is only made once sync really works, so she never has to paste anything
+    l.addEventListener('click',function(){var s=Sync.share();if(!s.token){toast('🔄 First switch on sync: '+s.why);document.getElementById('synccard').scrollIntoView({block:'center',behavior:'smooth'});return}
+      var u=location.origin+location.pathname+'?gift='+key+'&me=b&sync='+s.token;if(navigator.share)navigator.share({url:u}).catch(function(){});else if(navigator.clipboard)navigator.clipboard.writeText(u).then(function(){toast('🎁 Link copied')},function(){})});
     // on the Home Screen the app must open with the key too: without a manifest an iPhone keeps this very address
     var m=document.querySelector('link[rel=manifest]');if(m&&/[?&]gift=/.test(location.search))m.remove();
   }
   window.__song=function(){return {n:cur?cur.n:0,gain:cur?cur.g.gain.value:0,on:!!C&&C.state==='running',key:!!key}};       // read-only, for tests
-  function context(){if(!(window.AudioContext||window.webkitAudioContext))return null;ready();return C}      // for the kisses: works with and without the song
-  return {context:context,opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
+  return {opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
 })();
