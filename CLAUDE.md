@@ -12,11 +12,16 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Icons: `art/icon-pixel.png` (112×112 pixel-art master, snapped from ChatGPT art) → `python3 make_icons.py`.
 
 ## Intro (src/intro.js, spec in art/map/LANDING.md, changed by Youssef on 23 Dec: see its top section)
-- Landing still + YES knob. The finger is the film's play head: dragging up scrubs the first `SCRUB` seconds, letting go early rewinds,
-  a full swipe lets it run on with sound. A tap alone only hops the knob. Then clouds → Dubai with the faces → plane to Cebu → El Nido →
-  Cebu → Siargao → "Let's go". About 11 s of map; a tap speeds it up; Skip always works.
-- New film: put the clip in `art/film/`, run `python3 tools/film.py art/film/<clip>.mp4`. It makes every scrubbed frame a keyframe
-  (needed for smooth seeking on iPhone) and writes both stills. Then check `object-position` of `.in-full`.
+- Opening screen + YES slider: swipe **right**, from anywhere on the picture. The finger is the film's play head: it scrubs the first `SCRUB`
+  seconds, letting go early rewinds, a full swipe (or a real flick past halfway) lets it run on with sound. A tap alone only hops the knob.
+  Then clouds → Dubai with the faces → plane to Cebu → El Nido → Cebu → Siargao → "Let's go". About 11 s of map; a tap speeds it up; Skip works.
+- The opening screen is alive while it waits: words land, picture breathes (`.in-scene`), clouds/birds/glints (`AIR`), knob tugs. `hold()` settles
+  the picture to exactly the film's size when a finger lands, so there is no jump.
+- Film = `docs/intro/dubai-flight.mp4`. **What is there now is a drawn stand-in until Youssef's own clip arrives.** For his clip run
+  `python3 tools/film.py <clip>` (also works on a clip he dropped straight into that path; the original is kept in `art/film/`). It makes every
+  scrubbed frame a keyframe (needed for smooth seeking on iPhone) and writes both stills; `film_file` in the tests checks it was done.
+  Then check `object-position` of `.in-full` and that title and slider don't cover the two of them.
+- `docs/intro/landing*` is the scooter film, unused until he decides whether it plays on arrival in Siargao.
 - `story(T)` is a pure function of the story time `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
   is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
 - Living map: `docs/map/life.json` holds the spots for waves, palms, dolphins, turtles and the friends (capybara, quokka), each checked

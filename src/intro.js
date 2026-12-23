@@ -1,10 +1,10 @@
 // ---- Landing → film → journey map (spec: art/map/LANDING.md) ----
 // Plays by itself once per phone; replay from Info. Every place and image box comes from docs/map/map.json.
 var Intro=(function(){
-  var FIRST='intro/landing-first.webp',LAST='intro/landing-last.webp',FILM='intro/landing.mp4';
+  var FIRST='intro/dubai-flight-first.webp',LAST='intro/dubai-flight-last.webp',FILM='intro/dubai-flight.mp4';
   var MAXIMG=3,FEATHER=.06,MAXH=.112;              // decoded images at once · faded edge · tallest view (merc)
   var FLYW=.05,TEND=11.4;                          // view width while following the plane · seconds of map story
-  var SCRUB=1.5;                                   // seconds of film under the finger (tools/film.py makes these frames instant)
+  var SCRUB=2;                                     // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
   var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[],life=[],friends=[],film='',filmURL='';
@@ -39,6 +39,11 @@ var Intro=(function(){
     ['uae','boat',.36,.36],['uae','cloud',.29,.13],['uae','cloud',.7,.872],
     ['flight','cloud',.213,.69],['flight','cloud',.45,.834],['flight','cloud',.62,.6]];
 
+  // the air over the opening picture: soft clouds and birds drift by, light glints
+  var AIR=[[2,130,-6,32],[59,190,-17,27],[66,150,-3,36]].map(function(c){return '<div class="in-puff" style="top:'+c[0]+'%;width:'+c[1]+'px;animation-duration:'+c[3]+'s;animation-delay:'+c[2]+'s">'+BANK+'</div>'}).join('')+
+    [[21,-3],[24,-3.500],[19,-4.200]].map(function(b,i){return '<div class="in-bird" style="top:'+b[0]+'%;animation-delay:'+b[1]+'s"><i style="animation-delay:-'+i*.23+'s"><svg viewBox="0 0 28 12"><path d="M2 3Q9 1 14 9Q19 1 26 3" fill="none" stroke="#3a2340" stroke-width="2.600" stroke-linecap="round"/></svg></i></div>'}).join('')+
+    [[14,30],[82,24],[90,46],[10,56],[70,66],[30,70],[52,27]].map(function(g,i){return '<b class="in-glint" style="left:'+g[0]+'%;top:'+g[1]+'%;animation-delay:-'+(i*.83).toFixed(2)+'s"></b>'}).join('');
+
   // ---- markup ----
   function build(){
     root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Intro');
@@ -46,10 +51,12 @@ var Intro=(function(){
     root.innerHTML=
       '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><div class="in-over"></div></div>'+
       '<div class="in-hold"><img class="in-full in-back" src="'+LAST+'" alt=""><img class="in-full in-front" src="'+LAST+'" alt=""></div>'+
-      '<video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video>'+
-      '<div class="in-land"><img class="in-full in-first" src="'+FIRST+'" alt=""><div class="in-shade"></div>'+
-        '<h2 class="in-title">Ready for the adventure?</h2>'+
-        '<div class="in-ctl"><div class="in-track"><span class="in-path" aria-hidden="true"></span><span class="in-goal" aria-hidden="true"></span><span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><button class="in-knob" id="in-yes" aria-label="YES, swipe up">YES</button></div>'+
+      '<div class="in-scene idle"><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""></div>'+
+      '<div class="in-land"><div class="in-shade"></div><div class="in-air" aria-hidden="true">'+AIR+'</div>'+
+        '<h2 class="in-title">'+'Ready for the adventure?'.split(' ').map(function(w,i){return '<span style="animation-delay:'+(.15+i*.11).toFixed(2)+'s">'+w+'</span>'}).join(' ')+'</h2>'+
+        '<div class="in-ctl"><div class="in-track"><span class="in-rail" aria-hidden="true"><i class="in-fill"></i><i class="in-shine"></i></span>'+
+          '<span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><span class="in-goal" aria-hidden="true"><i>'+ART.palm+'</i></span>'+
+          '<button class="in-knob" id="in-yes" aria-label="YES, swipe right"><span>YES</span></button></div>'+
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
       '<div class="in-wipe" aria-hidden="true"><div class="in-veil"></div></div>'+
       '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
@@ -77,25 +84,37 @@ var Intro=(function(){
     if(filmURL){use(filmURL);return}
     fetch(FILM).then(function(r){if(!r.ok)throw 0;return r.blob()}).then(function(b){filmURL=URL.createObjectURL(b);use(filmURL)}).catch(function(){if(root!==mine)return;film='no';if(stage==='film')toMap(false)});
   }
+  // Swipe right, from anywhere on the picture. The knob, the film and the drifting air all follow the finger.
   function knob(){
-    var k=$('#in-yes'),land=$('.in-land'),track=$('.in-track'),y0=null,moved=false,full=false,p=0,want=0,now=0,loop=0,v=$('.in-vid'),pulled=0;
-    function range(){return track.clientHeight-k.offsetHeight-10}
-    function put(q,spring){p=q;k.style.transition=spring?'transform .5s cubic-bezier(.3,1.5,.5,1)':'none';k.style.transform='translate3d(0,'+(-q*range()).toFixed(1)+'px,0)';
-      fade($('.in-title'),+(1-clamp(q*1.8,0,1)).toFixed(3));fade($('.in-hint'),+(1-clamp(q*2.5,0,1)).toFixed(3));fade($('.in-chev'),+(1-clamp(q*4,0,1)).toFixed(3))}
+    var k=$('#in-yes'),land=$('.in-land'),track=$('.in-track'),scene=$('.in-scene'),v=$('.in-vid'),x0=null,id=null,moved=false,full=false,p=0,pulled=0,loop=0,trail=[];
+    var fill=$('.in-fill'),goal=$('.in-goal'),air=$('.in-air'),title=$('.in-title');
+    function range(){return track.clientWidth-k.offsetWidth-10}
+    function put(q,spring){p=q;var t=spring?'transform .5s cubic-bezier(.3,1.4,.5,1)':'none',x=q*range();
+      [k,fill,goal,air,title].forEach(function(e){e.style.transition=spring?t+',opacity .3s':'none'});
+      k.style.transform='translate3d('+x.toFixed(1)+'px,0,0)';fill.style.transform='translate3d('+(x-range()).toFixed(1)+'px,0,0)';
+      goal.style.transform='scale('+(1+.22*seg(q,.45,1)).toFixed(3)+')';air.style.transform='translate3d('+(-q*VW*.8).toFixed(1)+'px,0,0)';title.style.transform='translate3d('+(-q*70).toFixed(1)+'px,0,0)';
+      fade(title,+(1-clamp(q*1.8,0,1)).toFixed(3));fade(air,+(1-seg(q,.3,.9)).toFixed(3));fade($('.in-hint'),+(1-clamp(q*2.5,0,1)).toFixed(3));fade($('.in-chev'),+(1-clamp(q*3,0,1)).toFixed(3))}
     // ease the play head after the finger, one seek at a time
-    function follow(){loop=0;if(!root||stage!=='land')return;want=p*SCRUB;pulled=mix(pulled,want,.35);if(Math.abs(pulled-want)<.004)pulled=want;
+    function follow(){loop=0;if(!root||stage!=='land')return;var want=p*SCRUB;pulled=mix(pulled,want,.35);if(Math.abs(pulled-want)<.004)pulled=want;
       if(film==='ok'&&!v.seeking&&Math.abs(v.currentTime-pulled)>.02){v.currentTime=pulled;if(!root.classList.contains('scrub'))v.addEventListener('seeked',function(){if(root)root.classList.add('scrub')},{once:true})}
-      if(y0!=null||pulled!==want||(film==='ok'&&Math.abs(v.currentTime-pulled)>.02))loop=requestAnimationFrame(follow)}
+      if(x0!=null||pulled!==want||(film==='ok'&&Math.abs(v.currentTime-pulled)>.02))loop=requestAnimationFrame(follow);else if(!p)rest()}
     function move(q,spring){put(q,spring);if(!loop&&!RM)loop=requestAnimationFrame(follow)}
+    // the picture breathes while it waits; under the finger it settles, without a jump, to exactly the size of the film
+    function hold(){track.classList.remove('hop');root.classList.add('held');if(!scene.classList.contains('idle'))return;
+      scene.style.transition='none';scene.style.transform=getComputedStyle(scene).transform;scene.classList.remove('idle');void scene.offsetWidth;scene.style.transition='transform .5s ease-out';scene.style.transform='none'}
+    function rest(){if(stage!=='land')return;root.classList.remove('held');scene.classList.add('idle')}
     function done(){full=true;put(1,true);buzz(true);if(RM)still();else{stage='film';root.classList.add('off');roll(false)}}
-    k.addEventListener('pointerdown',function(e){if(stage!=='land')return;y0=e.clientY;moved=full=false;try{k.setPointerCapture(e.pointerId)}catch(x){}});
-    k.addEventListener('pointermove',function(e){if(y0==null||full)return;if(Math.abs(e.clientY-y0)>6)moved=true;var q=clamp((y0-e.clientY)/range(),0,1);if(q>=.96)done();else move(q,false)});
+    land.addEventListener('pointerdown',function(e){if(stage!=='land'||x0!=null)return;x0=e.clientX;id=e.pointerId;moved=full=false;trail=[[e.timeStamp,x0]];try{land.setPointerCapture(id)}catch(x){}});
+    land.addEventListener('pointermove',function(e){if(x0==null||full||e.pointerId!==id)return;var d=e.clientX-x0;if(!moved){if(Math.abs(d)<6)return;moved=true;hold()}
+      trail.push([e.timeStamp,e.clientX]);while(trail.length>2&&e.timeStamp-trail[0][0]>90)trail.shift();
+      var q=clamp(d/range(),0,1);if(q>=.97)done();else move(q,false)});
     // iOS only allows sound from the lift of a finger, so that is where the film gets its voice
-    k.addEventListener('pointerup',function(){if(y0==null)return;y0=null;if(full){if(stage==='film')roll(true);return}
-      if(!moved){track.classList.remove('hop');void track.offsetWidth;track.classList.add('hop')}      // a tap only shows which way to swipe
-      move(0,true)});
-    k.addEventListener('pointercancel',function(){y0=null;if(!full)move(0,true)});
-    k.addEventListener('click',function(e){if(e.detail!==0||stage!=='land'||y0!=null)return;var a=null;      // keyboard and VoiceOver cannot swipe: do it for them
+    land.addEventListener('pointerup',function(e){if(x0==null||e.pointerId!==id)return;x0=null;if(full){if(stage==='film')roll(true);return}
+      if(!moved){pop(track,'hop');return}                                                              // a tap only shows which way to swipe
+      var a=trail[0],speed=e.timeStamp-a[0]>140?0:(e.clientX-a[1])/Math.max(16,e.timeStamp-a[0]);
+      if(p>=.85||(p>=.5&&speed>.5)){done();if(stage==='film')roll(true)}else move(0,true)});            // nearly there, or a real flick: let it go
+    land.addEventListener('pointercancel',function(e){if(e.pointerId!==id)return;x0=null;if(!full)move(0,true)});
+    k.addEventListener('click',function(e){if(e.detail!==0||stage!=='land'||x0!=null)return;var a=null;hold();      // keyboard and VoiceOver cannot swipe: do it for them
       requestAnimationFrame(function run(t){if(stage!=='land')return;if(a==null)a=t;var q=(t-a)/900;if(q>=1){done();if(stage==='film')roll(true)}else{move(q,false);requestAnimationFrame(run)}})});
   }
 

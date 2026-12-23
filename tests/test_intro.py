@@ -8,6 +8,8 @@ import functools
 import http.server
 import json
 import pathlib
+import re
+import subprocess
 import sys
 import threading
 import time
@@ -45,15 +47,17 @@ def stage(pg, name, timeout=30000):
 
 
 def swipe(pg, to=1.0, lift=True):
-    """Drag the YES knob up its track; 1.0 is the whole way."""
+    """Drag the YES knob to the right along its rail; 1.0 is the whole way."""
     k = pg.locator('#in-yes').bounding_box(); x, y = k['x'] + k['width'] / 2, k['y'] + k['height'] / 2
-    r = pg.evaluate("document.querySelector('.in-track').clientHeight - document.querySelector('.in-knob').offsetHeight - 10")
-    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y - r * to, steps=12)
+    r = pg.evaluate("document.querySelector('.in-track').clientWidth - document.querySelector('.in-knob').offsetWidth - 10")
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + r * to, y, steps=12)
     if lift:
         pg.mouse.up()
     return r
 
 
+MOVING = '[...new Set(document.getAnimations().flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k))))]'
+CHEAP = {'transform', 'opacity', 'offset', 'easing', 'composite', 'computedOffset'}            # nothing else may move
 FILM_AT = "document.querySelector('.in-vid').currentTime"
 
 
@@ -92,26 +96,29 @@ def story(p):
     before = pg.evaluate('localStorage.getItem("isla_v1")')
     assert pg.locator('#intro').count() == 0, 'a link to a tab must not open the landing'
     pg.goto('about:blank'); pg.goto(base); stage(pg, 'land')
-    assert pg.inner_text('.in-title') == 'Ready for the adventure?'
+    assert ' '.join(pg.inner_text('.in-title').split()) == 'Ready for the adventure?'; pg.wait_for_timeout(1700)
     assert pg.inner_text('.in-hint') == 'Swipe to travel to the islands!'
     assert pg.inner_text('#in-yes') == 'YES'
     box = pg.locator('#in-yes').bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
     # let go early: the knob follows, then springs back and nothing starts
-    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x, y - 30, steps=4)
-    assert abs(pg.locator('#in-yes').bounding_box()['y'] - (box['y'] - 30)) < 2, 'knob does not follow the finger'
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 30, y, steps=4)
+    assert abs(pg.locator('#in-yes').bounding_box()['x'] - (box['x'] + 30)) < 2, 'knob does not follow the finger'
     pg.mouse.up(); pg.wait_for_timeout(600)
-    assert abs(pg.locator('#in-yes').bounding_box()['y'] - box['y']) < 1 and pg.evaluate('__intro().stage') == 'land'
+    assert abs(pg.locator('#in-yes').bounding_box()['x'] - box['x']) < 1 and pg.evaluate('__intro().stage') == 'land'
     # a tap alone never starts it
     pg.mouse.click(x, y); pg.touchscreen.tap(x, y); pg.wait_for_timeout(900)
     assert pg.evaluate('__intro().stage') == 'land', 'a tap must not start the film'
     # the film moves with the finger, and rewinds when it lets go
     pg.wait_for_function("__intro().film === 'ok'")
-    swipe(pg, .3, lift=False); pg.wait_for_timeout(350); a = pg.evaluate(FILM_AT)
-    pg.mouse.move(x, y - .6 * pg.evaluate("document.querySelector('.in-track').clientHeight - 78"), steps=6); pg.wait_for_timeout(350); b = pg.evaluate(FILM_AT)
-    assert .35 < a < .55 and .8 < b < 1.0, ('film does not follow the finger', a, b)
+    r = swipe(pg, .3, lift=False); pg.wait_for_timeout(350); a = pg.evaluate(FILM_AT)
+    pg.mouse.move(x + .6 * r, y, steps=6); pg.wait_for_timeout(350); b = pg.evaluate(FILM_AT)
+    assert .5 < a < .7 and 1.1 < b < 1.3, ('film does not follow the finger', a, b)
     assert pg.evaluate("getComputedStyle(document.querySelector('.in-vid')).opacity === '1' && getComputedStyle(document.querySelector('.in-first')).opacity === '0' && document.querySelector('.in-vid').paused")
     pg.mouse.up(); pg.wait_for_timeout(800); assert pg.evaluate(FILM_AT) < .05 and pg.evaluate('__intro().stage') == 'land', 'should rewind'
-    swipe(pg)
+    pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x - 40, y - 200, steps=6); pg.mouse.up(); pg.wait_for_timeout(200)
+    assert pg.evaluate('__intro().stage') == 'land', 'only a swipe to the right counts'
+    # a quick flick that starts on the picture is enough; the film goes on from there
+    pg.mouse.move(70, 380); pg.mouse.down(); pg.mouse.move(70 + r * .7, 390, steps=5); pg.mouse.up()
     assert pg.evaluate('__intro().stage') == 'film'
     pg.wait_for_function("document.querySelector('.in-vid').currentTime > 2")
     assert not pg.evaluate("document.querySelector('.in-vid').muted"), 'the film should play with sound after the swipe'
@@ -157,7 +164,7 @@ def story(p):
 
 def skip_and_speed(p):
     pg, base = phone(p)
-    pg.goto(base); stage(pg, 'land')
+    pg.goto(base); stage(pg, 'land'); pg.wait_for_timeout(300); assert set(pg.evaluate(MOVING)) <= CHEAP, pg.evaluate(MOVING)
     b = pg.locator('#in-skip').bounding_box(); assert b['width'] >= 44 and b['height'] >= 44
     pg.click('#in-skip'); pg.wait_for_timeout(600); assert pg.locator('#intro').count() == 0 and seen(pg)
     pg.click('.tab[data-v=info]')
@@ -179,10 +186,10 @@ def skip_and_speed(p):
 
 def film_trouble(p):
     pg, base = phone(p)
-    pg.route('**/landing.mp4', lambda r: r.abort())
+    pg.route('**/dubai-flight.mp4', lambda r: r.abort())
     pg.goto(base); stage(pg, 'land'); swipe(pg); stage(pg, 'map', 6000)
-    assert 'landing-first' in pg.get_attribute('.in-front', 'src'), 'no film: keep the picture that was on screen'
-    pg.click('#in-skip'); pg.wait_for_timeout(500); pg.unroute('**/landing.mp4')
+    assert 'dubai-flight-first' in pg.get_attribute('.in-front', 'src'), 'no film: keep the picture that was on screen'
+    pg.click('#in-skip'); pg.wait_for_timeout(500); pg.unroute('**/dubai-flight.mp4')
     # the phone refuses sound: play it muted
     pg.evaluate('''() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () {
         return this.muted ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); } }''')
@@ -190,7 +197,7 @@ def film_trouble(p):
     pg.wait_for_function("__intro().stage === 'film' && document.querySelector('.in-vid').currentTime > 2"); assert pg.evaluate("document.querySelector('.in-vid').muted")
     pg.click('#in-skip'); pg.wait_for_timeout(500)
     # no map data at all: the app still opens
-    pg.route('**/map.json', lambda r: r.abort()); pg.route('**/landing.mp4', lambda r: r.abort())
+    pg.route('**/map.json', lambda r: r.abort()); pg.route('**/dubai-flight.mp4', lambda r: r.abort())
     pg.goto('about:blank'); pg.goto(base + '#info'); pg.click('#replayintro'); stage(pg, 'land'); swipe(pg); pg.wait_for_timeout(1200)
     assert pg.locator('#intro').count() == 0
     return pg
@@ -200,10 +207,8 @@ def reduced_and_sizes(p):
     for w, h in ((320, 568), (360, 740), (390, 844), (430, 932)):
         pg, base = phone(p, w, h, motion='reduce')
         pg.goto(base); stage(pg, 'land')
-        # both riders in frame: they span x 47-335, y 245-575 of the 512x768 still
-        scale = max(w / 512, h / 768); left = (w - 512 * scale) * .30; top = (h - 768 * scale) / 2
-        assert left + 47 * scale >= -1 and left + 335 * scale <= w, ('riders cut off', w, left)
-        t = pg.locator('.in-title').bounding_box(); assert t['y'] + t['height'] < top + 262 * scale, ('title over the riders', w)
+        t = pg.locator('.in-title').bounding_box(); assert t['y'] + t['height'] < h * .36, ('title over the picture', w)
+        k = pg.locator('.in-track').bounding_box(); assert k['y'] > h * .7 and k['x'] >= 16, ('slider over the picture', w, k)
         for sel in ('#in-yes', '#in-skip', '.in-hint'):
             b = pg.locator(sel).bounding_box(); assert b['x'] >= 0 and b['x'] + b['width'] <= w and b['y'] + b['height'] <= h, (sel, w)
         pg.screenshot(path=str(SHOTS / f'intro-landing-{w}.png'))
@@ -230,7 +235,7 @@ def offline(p):
     pg.evaluate('navigator.serviceWorker.ready.then(() => 1)')
     pg.wait_for_function('__intro().cam'); pg.click('#in-skip')
     keys = "caches.open('isla-art').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.slice(1)))"
-    want = {'map/map.json', 'map/life.json', 'map/him.webp', 'map/her.webp', 'map/him-blink.webp', 'map/her-blink.webp', 'intro/landing-first.webp', 'intro/landing-last.webp'} | {m['src'] for m in MAP['maps'].values()}
+    want = {'map/map.json', 'map/life.json', 'map/him.webp', 'map/her.webp', 'map/him-blink.webp', 'map/her-blink.webp', 'intro/dubai-flight-first.webp', 'intro/dubai-flight-last.webp'} | {m['src'] for m in MAP['maps'].values()}
     for _ in range(100):
         got = set(pg.evaluate(keys))
         if want <= got:
@@ -240,7 +245,7 @@ def offline(p):
     assert not any('mp4' in g for g in got), 'the film must not be cached'
     pg.context.set_offline(True); pg.reload(); pg.wait_for_function('window.__booted')
     pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land')
-    assert pg.evaluate("(async () => { const i = document.querySelector('.in-land img'); await i.decode(); return i.naturalWidth; })()") == 512
+    assert pg.evaluate("(async () => { const i = document.querySelector('.in-first'); await i.decode(); return i.naturalWidth; })()") > 0
     swipe(pg); stage(pg, 'map', 8000); pg.wait_for_function('__intro().t > 1.5')
     pg.wait_for_function("[...document.querySelectorAll('.in-imgs img[src]')].some(i => i.naturalWidth > 0 && i.style.opacity == 1)")
     pg.touchscreen.tap(195, 600); stage(pg, 'done'); assert len(pg.evaluate(STATE)['imgs']) >= 2
@@ -251,7 +256,7 @@ def living_map(p):
     """Friends pop out of the islands clear of the labels; a tap buzzes and throws hearts. The faces blink."""
     pg, base = phone(p)
     pg.add_init_script('window.buzzes = []; Object.defineProperty(navigator, "vibrate", {value: p => { buzzes.push(p); return true; }});')
-    pg.goto(base); stage(pg, 'land'); assert swipe(pg) <= 140, 'the swipe should be a short flick'
+    pg.goto(base); stage(pg, 'land'); assert swipe(pg) <= 290
     stage(pg, 'map'); on = "[...document.querySelectorAll('.in-pal')].flatMap((e, i) => e.classList.contains('on') ? [i] : [])"
     pg.wait_for_function('__intro().t >= 7.75', polling=20); first = pg.evaluate(on)
     assert len(first) >= 5, ('the friends must be there when the plane lands', first)
@@ -272,13 +277,27 @@ def living_map(p):
     assert pg.evaluate('buzzes.length') > n and pg.locator('.in-head.hey').count() == 1, 'tapping a face should answer'
     pg.wait_for_function("getComputedStyle(document.querySelectorAll('.in-face.on .her .shut')[1]).opacity === '1'", polling='raf')       # she blinks
     assert pg.evaluate("document.querySelectorAll('.in-wave.on').length") > 10
-    moving = pg.evaluate("[...new Set(document.getAnimations().flatMap(a => a.effect.getKeyframes().flatMap(k => Object.keys(k))))]")
-    assert set(moving) <= {'transform', 'opacity', 'translate', 'offset', 'easing', 'composite', 'computedOffset'}, ('only transform and opacity may move', moving)
+    assert set(pg.evaluate(MOVING)) <= CHEAP, pg.evaluate(MOVING)
     pg.screenshot(path=str(SHOTS / 'intro-living.png'))
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, skip_and_speed, living_map, offline, film_trouble, reduced_and_sizes)}
+def film_file(p):
+    """The clip was prepared with tools/film.py: every frame under the finger is a keyframe, and the still is frame 1."""
+    film = DOCS / 'intro' / 'dubai-flight.mp4'; scrub = float(re.search(r'var SCRUB=([\d.]+)', (ROOT / 'src' / 'intro.js').read_text())[1])
+    rows = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=key_frame,pts_time', '-of', 'csv=p=0', film], capture_output=True, text=True, check=True).stdout.split()
+    frames = [r.split(',')[:2] for r in rows]; slow = [t for k, t in frames if float(t) <= scrub and k != '1']
+    assert len(frames) > 60 and not slow, ('run tools/film.py on the clip: these frames are slow to jump to', slow[:5])
+    pg, base = phone(p); pg.goto(base + '#plan')
+    diff = pg.evaluate('''async () => { const v = document.createElement('video'); v.muted = true; v.src = 'intro/dubai-flight.mp4'; await new Promise(r => v.onloadeddata = r);
+      const i = new Image(); i.src = 'intro/dubai-flight-first.webp'; await i.decode();
+      const px = e => { const c = document.createElement('canvas'); c.width = 36; c.height = 64; const x = c.getContext('2d'); x.drawImage(e, 0, 0, 36, 64); return x.getImageData(0, 0, 36, 64).data; };
+      const a = px(v), b = px(i); return a.reduce((s, n, k) => s + Math.abs(n - b[k]), 0) / a.length; }''')
+    assert diff < 6, ('the still is not the first frame of the film', diff)
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (story, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):
