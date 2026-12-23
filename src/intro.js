@@ -1,11 +1,12 @@
 // ---- Landing → film → journey map (spec: art/map/LANDING.md) ----
 // Plays by itself once per phone; replay from Info. Every place and image box comes from docs/map/map.json.
 var Intro=(function(){
-  var FIRST='intro/dubai-flight-first.webp',FILM='intro/dubai-flight.mp4',ARRIVE='intro/landing.mp4',STILL='intro/landing-first.webp';      // the flight opens the app; the scooter film plays on arrival in Siargao
+  var FIRST='intro/dubai-flight-first.webp',FILM='intro/dubai-flight.mp4',ARRIVE='intro/landing.mp4',STILL='intro/landing-last.webp';      // the flight opens the app; the scooter film plays when they land in Cebu
+  var HILLS=[123.8468,10.3826];                     // the greenest patch of the Cebu picture (measured): the map rises from here when the film's camera has risen over the palms
   var ENDCAM=[55.3,25.205,1.1],FW=1080,FH=1920;     // what the last film frame shows: centre lon, lat, degrees across the frame (art/film/FILM.md)
   var BOX=[190,583,866,1415],MID=[530,960],TILT=2.7; // the plane in that frame: its crop (tools/map/plane.py), its middle, and how far its nose points down
   var MAXIMG=3,FEATHER=.06,MAXH=.112;              // decoded images at once · faded edge · tallest view (merc)
-  var FLYW=.05,TEND=10.2;                          // view width while following the plane · seconds of map story
+  var FLYW=.05,TEND=12.4;                          // view width while following the plane · seconds of map story
   var SCRUB=2;                                     // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
@@ -45,7 +46,7 @@ var Intro=(function(){
     if(RM)root.className='rm';
     root.innerHTML=
       '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><div class="in-over"></div></div>'+
-      '<div class="in-scene idle"><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""></div>'+
+      '<div class="in-scene idle"><img class="in-full in-rise" alt=""><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""></div>'+
       '<div class="in-land"><div class="in-shade"></div><div class="in-air" aria-hidden="true">'+AIR+'</div>'+
         '<h2 class="in-title" aria-label="Ready for the adventure?"><span class="in-words" aria-hidden="true">'+lively('Ready for the adventure?')+'</span></h2>'+
         '<div class="in-ctl"><div class="in-track"><span class="in-rail" aria-hidden="true"><i class="in-fill"></i><i class="in-shine"></i></span>'+
@@ -72,7 +73,7 @@ var Intro=(function(){
     var v=$('.in-vid'),mine=root;film='';
     function use(u){if(root!==mine)return;v.muted=true;v.src=u;v.load();
       v.addEventListener('loadeddata',function(){if(film||root!==mine)return;film='ok';if(stage==='film')roll(false)});
-      v.addEventListener('error',function(){if(root!==mine)return;if(stage==='arrival'){settle();return}if(stage==='map'){coming=false;return}film='no';if(stage==='film')toMap(false)});
+      v.addEventListener('error',function(){if(root!==mine)return;if(stage==='arrival'){rise();return}if(stage==='map'){coming=false;return}film='no';if(stage==='film')toMap(false)});
       // iOS paints no frame until a video has played once: start it silently behind the still and stop at once
       var p=v.play();if(p&&p.then)p.then(function(){if(stage==='land'){v.pause();v.currentTime=0}},function(){})}
     clip(FILM).then(use).catch(function(){if(root!==mine)return;film='no';if(stage==='film')toMap(false)});
@@ -117,7 +118,7 @@ var Intro=(function(){
     if(!v._on){v._on=1;var seen=false,lastT=-1,stuck=0;
       v.addEventListener('timeupdate',function(){if(!seen&&stage==='film'){seen=true;root.classList.add('film')}
         if(stage==='arrival'&&v.currentTime>0&&!root.classList.contains('arrive'))root.classList.add('arrive')});
-      v.addEventListener('ended',function(){if(stage==='film')toMap();else if(stage==='arrival')leave()});
+      v.addEventListener('ended',function(){if(stage==='film')toMap();else if(stage==='arrival')rise()});
       (function watch(){later(function(){if(stage!=='film')return;stuck=v.currentTime===lastT?stuck+1:0;lastT=v.currentTime;if(stuck>=(film?8:20))toMap();else watch()},500)})();
       clip(ARRIVE).catch(function(){})}
     if(!film)return;                                     // still loading: loadeddata calls back
@@ -136,25 +137,32 @@ var Intro=(function(){
       stage='map';speed=1;fired={};last=0;raf=requestAnimationFrame(tick);later(nextFilm,450)})()});
   }
 
-  // ---- screen 4: Siargao. The scooter film opens out of the pin, and folds back into it ----
+  // ---- on landing in Cebu: the scooter film opens out of the pin. Its camera rises over the palms, and the map takes that over ----
   // It plays in the same video element: iPhones let that one speak, because the swipe started it.
   var coming=false;
   function nextFilm(){if(!root||RM)return;var v=$('.in-vid'),mine=root;coming=false;
-    root.classList.remove('film','scrub');$('.in-scene').classList.add('second');$('.in-first').src=STILL;
+    root.classList.remove('film','scrub');$('.in-scene').classList.add('second');$('.in-first').hidden=true;$('.in-rise').src=STILL;
     clip(ARRIVE).then(function(u){if(root!==mine||stage!=='map')return;
       v.addEventListener('loadedmetadata',function(){if(root===mine)coming=true},{once:true});v.src=u;v.load()}).catch(function(){})}
   function arrival(){
-    var v=$('.in-vid'),s=$('.in-scene'),p=P.pin.IAO;stage='arrival';s.style.transform='';s.style.transformOrigin=p.sx.toFixed(1)+'px '+p.sy.toFixed(1)+'px';
-    if(!coming){                                         // no signal: the picture instead of the film
-      if(!$('.in-first').naturalWidth){settle();return}
-      root.classList.add('arrive','pic');later(leave,2600);return}
-    voice(v,!v.muted);later(function(){if(stage==='arrival'&&!root.classList.contains('arrive'))settle()},2500);
+    var v=$('.in-vid'),s=$('.in-scene'),r=$('.in-rise'),p=P.pin.CEB;P.met=1;T=S.land;P.low=copy(cam);
+    if(RM||!coming&&!r.naturalWidth)return;               // nothing to show: the map simply goes on
+    stage='arrival';s.style.transform='';s.style.transformOrigin=p.sx.toFixed(1)+'px '+p.sy.toFixed(1)+'px';
+    // the whole 2:3 frame, also the sides a tall phone cuts off: they come into view as the picture shrinks
+    var fw=Math.max(VW,VH*2/3),fh=fw*1.5,x=-(fw-VW)*.3,y=(VH-fh)/2;P.dot=[x+fw*.497,y+fh*.5];
+    [v,r].forEach(function(e){e.style.cssText='width:'+fw+'px;height:'+fh+'px;left:'+x+'px;top:'+y+'px'});
+    if(coming){voice(v,!v.muted);later(function(){if(stage==='arrival'&&!root.classList.contains('arrive'))rise()},2500)}
+    else{root.classList.add('arrive','pic');later(rise,2000)}
+    later(function(){if(stage!=='arrival'||!root.classList.contains('arrive'))return;    // behind the film, the map dives into the green hills
+      var m=merc(HILLS[0],HILLS[1]);P.low={cx:m[0],cy:m[1],w:Math.min(.00026,.00055*VW/VH)};story(T);draw()},1100);
   }
-  function leave(){if(stage!=='arrival'||root.classList.contains('leave'))return;root.classList.add('leave');later(settle,520)}
-  function settle(){if(stage!=='arrival')return;try{$('.in-vid').pause()}catch(e){}root.classList.remove('arrive','leave','pic');arrived()}
+  function rise(){
+    if(stage!=='arrival')return;var s=$('.in-scene');s.style.transformOrigin=P.dot[0].toFixed(1)+'px '+P.dot[1].toFixed(1)+'px';
+    root.classList.add('rise');stage='map';speed=1;later(function(){try{$('.in-vid').pause()}catch(e){}root.classList.remove('arrive','rise','pic')},1500);
+  }
   function ready(go){var mine=root;(loading||Promise.resolve(null)).then(function(j){if(root!==mine)return;if(!j){finish();return}if(!M){M=j;prepare()}go()})}
   function still(){                                      // Reduce Motion: fade to the finished map
-    stage='wait';ready(function(){stage='map';T=TEND;speed=1;story(T);last=0;root.classList.add('mapon');raf=requestAnimationFrame(tick)});
+    stage='wait';ready(function(){stage='map';T=TEND;speed=1;P.met=1;story(T);last=0;root.classList.add('mapon');raf=requestAnimationFrame(tick)});
   }
 
   // the camera of the last film frame, cropped by this screen the way object-fit:cover crops the film
@@ -182,10 +190,11 @@ var Intro=(function(){
     items=[];legs=[];decor=[];imgs={};life=[];friends=[];spots=[];faunaAt=0;round=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
     // the island view: El Nido to Siargao fills just over half the screen, so the labels fit beside them
     var span=at('IAO')[0]-at('ENI')[0];P.ph={cx:at('ENI')[0]+span*.48,cy:(at('ENI')[1]+at('IAO')[1])/2-span*.1,w:span/.6};
+    P.ceb={cx:at('CEB')[0],cy:at('CEB')[1],w:Math.min(.0042,.0062*VW/VH)};P.low=copy(P.ceb);P.met=0;
     Object.keys(M.maps).forEach(function(n){var e=document.createElement('img');e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;
       e.style.width=M.maps[n].w+'px';e.style.height=M.maps[n].h+'px';if(n==='flight')e.className='base';$('.in-imgs').appendChild(e);imgs[n]={el:e,state:0}});
     // fetch (not decode) what the story needs while they watch the film
-    ['uae','gulf','flight','philippines'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
+    ['uae','gulf','flight','philippines','cebu-wide','cebu'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
 
     DECOR.forEach(function(d,i){var b=M.maps[d[0]].merc,o=add('in-'+d[1],'<div class="in-drift" style="animation-delay:-'+i*1.7+'s">'+(d[1]==='boat'?BOAT:CLOUD)+'</div>',[mix(b[0],b[2],d[2]),mix(b[1],b[3],d[3])]);o.host=d[0];decor.push(o)});
     // living things: waves, palms, sea animals; 'land' and 'sea' are places where a friend may turn up
@@ -209,14 +218,15 @@ var Intro=(function(){
   }
 
   // ---- story: everything is a function of T, so a tap can simply run the clock faster ----
-  var S={fly:[.45,6.2],legs:[[6.6,7.4],[7.65,8.45],[8.7,9.5]]};
+  var S={fly:[.45,6.2],land:6.5,rise:[6.5,8.6],legs:[[8.8,9.6],[9.85,10.65],[10.9,11.7]]};
   var BIG=.15,SMALL=.105,TINY=.08;                 // the plane, in film-frame scale: over the sea · between the islands · afterwards
   function once(k,f){if(!fired[k]){fired[k]=1;f()}}
   function story(t){
     var pos,ahead,at,g=seg(t,S.fly[0],S.fly[1]),f=g*g*g*(g*(6*g-15)+10),here=along(legs[0].pts,f),fw=Math.min(FLYW,.97*MAXH*VW/VH);
     var up=soft(seg(t,S.fly[0]-.2,S.fly[0]+1.7)),on=soft(seg(t,S.fly[0],S.fly[0]+.7)),down=soft(seg(t,S.fly[1]-1.5,S.fly[1]+.15));
     var c={cx:mix(P.dxb.cx,here[0],on),cy:mix(P.dxb.cy,here[1],on),w:Math.exp(mix(Math.log(P.dxb.w),Math.log(fw),up))};
-    cam={cx:mix(c.cx,P.ph.cx,down),cy:mix(c.cy,P.ph.cy,down),w:Math.exp(mix(Math.log(c.w),Math.log(P.ph.w),down))};
+    if(t<S.land)cam={cx:mix(c.cx,P.ceb.cx,down),cy:mix(c.cy,P.ceb.cy,down),w:Math.exp(mix(Math.log(c.w),Math.log(P.ceb.w),down))};
+    else{var L0=P.low,r=soft(seg(t,S.rise[0],S.rise[1])),w=Math.exp(mix(Math.log(L0.w),Math.log(P.ph.w),r)),m=(w-L0.w)/(P.ph.w-L0.w);cam={cx:mix(L0.cx,P.ph.cx,m),cy:mix(L0.cy,P.ph.cy,m),w:w}}
     at=here;pos=along(legs[0].pts,Math.min(f,.99));ahead=along(legs[0].pts,Math.min(1,f+.01));legs[0].rev=f;
     S.legs.forEach(function(g,i){var q=soft(seg(t,g[0],g[1])),L=legs[i+1].pts;legs[i+1].rev=t>=g[0]?q:-1;if(t>=g[0]){at=along(L,q);pos=along(L,Math.min(q,.95));ahead=along(L,q+.05)}});
     limit(cam);
@@ -265,7 +275,7 @@ var Intro=(function(){
       g.p.s.last=round;o.el.style.setProperty('--d',i*.07+'s');o.el.firstChild.addEventListener('click',function(){caught(o)});place(o);void o.el.offsetWidth;return o});
   }
   function fauna(){
-    if(T<S.fly[1])return;
+    if(T<S.land)return;
     if(!round||(again&&clock>again)){again=0;gather()}
     var signs=[].map.call(root.querySelectorAll('.in-lab.on>span,.in-face.on .in-pair'),function(e){return e.getBoundingClientRect()});
     friends.forEach(function(o){if(o.gone)return;var x=(o.x-cam.cx)*VW/cam.w+VW/2,y=(o.y-cam.cy)*VW/cam.w+VH/2;
@@ -314,7 +324,8 @@ var Intro=(function(){
   function tick(now){
     if(!root)return;raf=requestAnimationFrame(tick);
     var dt=last?Math.min(.05,(now-last)/1000):0;last=now;clock+=dt;
-    if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=TEND){if(RM)arrived();else arrival()}}
+    if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=S.land&&!P.met)arrival();else if(T>=TEND)arrived()}
+    else if(stage==='arrival'){if(clock-seenAt>.2){seenAt=clock;draw()}}
     else if(stage==='done'){if(dirty||clock-seenAt>.3){dirty=false;seenAt=clock;draw()}if(!RM)patrol()}      // the regular redraw lets a waiting picture in, and puts it in place
     if((stage==='map'||stage==='done')&&clock-faunaAt>.1){faunaAt=clock;fauna()}
   }
@@ -332,7 +343,7 @@ var Intro=(function(){
         var d1=Math.hypot(a[0][0]-a[1][0],a[0][1]-a[1][1]),m1=[(a[0][0]+a[1][0])/2,(a[0][1]+a[1][1])/2];if(d0<1||d1<1)return;
         var gx=cam.cx+(m0[0]-VW/2)/k,gy=cam.cy+(m0[1]-VH/2)/k;cam.w*=d0/d1;limit(cam);sharp(cam);k=VW/cam.w;cam.cx=gx-(m1[0]-VW/2)/k;cam.cy=gy-(m1[1]-VH/2)/k}
       limit(cam);sharp(cam);dirty=true});
-    function up(e){var had=pts[e.pointerId];delete pts[e.pointerId];if(had&&e.type==='pointerup'&&!RM&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12){if(stage==='map')speed=3;else if(stage==='arrival')leave()}}
+    function up(e){var had=pts[e.pointerId];delete pts[e.pointerId];if(had&&e.type==='pointerup'&&!RM&&down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<12){if(stage==='map')speed=3;else if(stage==='arrival')rise()}}
     root.addEventListener('pointerup',up);root.addEventListener('pointercancel',up);
   }
 

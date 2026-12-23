@@ -22,7 +22,7 @@
    and there is no visible cut. Then fly Dubai → Cebu.
 5. The map plane is `plane-top.png` (1080×1920 canvas, nose pointing right, same size and place as in the last film frame).
    Use it instead of the old plane, shrinking as the camera pulls back.
-6. The scooter film `docs/intro/landing.mp4` ("Good morning, Philippines!") moves to the arrival in Siargao, after the last leg.
+6. (Changed by Youssef later the same day: it now plays on landing in Cebu, and its zoom-out runs on into the map.) The scooter film `docs/intro/landing.mp4` ("Good morning, Philippines!") moves to the arrival in Siargao, after the last leg.
    Work outfits in Dubai, island outfits after landing.
 7. Reduce Motion and offline: stills only, as now.
 

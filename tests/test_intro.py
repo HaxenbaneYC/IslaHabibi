@@ -106,6 +106,8 @@ def story(p):
     assert pg.get_attribute('.in-title', 'aria-label') == ' '.join(pg.inner_text('.in-title').split()) == 'Ready for the adventure?'; pg.wait_for_timeout(1700)
     assert pg.inner_text('.in-hint') == 'Swipe to travel to the islands!'
     assert pg.inner_text('#in-yes') == 'YES'
+    b = pg.locator('.in-track').bounding_box(); assert b['width'] == 346 and pg.evaluate("getComputedStyle(document.querySelector('.in-track')).opacity") == '1', ('the slider is not there', b)
+    names = re.findall(r'@keyframes (\w+)', (ROOT / 'src' / 'style.css').read_text()); assert len(names) == len(set(names)), 'two animations share a name'
     box = pg.locator('#in-yes').bounding_box(); x, y = box['x'] + box['width'] / 2, box['y'] + box['height'] / 2
     # let go early: the knob follows, then springs back and nothing starts
     pg.mouse.move(x, y); pg.mouse.down(); pg.mouse.move(x + 30, y, steps=4)
@@ -129,27 +131,32 @@ def story(p):
     assert pg.evaluate('__intro().stage') == 'film'
     pg.wait_for_function("document.querySelector('.in-vid').currentTime > 2")
     assert not pg.evaluate("document.querySelector('.in-vid').muted"), 'the film should play with sound after the swipe'
-    stage(pg, 'map'); t0 = time.time(); order = []; seen_maps = set()
+    stage(pg, 'map'); t0 = time.time(); order = []; seen_maps = set(); landed = False; widths = []
     while True:
         s = pg.evaluate(STATE)
-        if s['stage'] in ('arrival', 'done'):
+        if s['stage'] == 'done':
             break
         check_camera(s, 390, 844); check_pins(s, 390, 844); seen_maps |= set(s['imgs'])
         for l in s['labels']:
             if l not in order:
                 order.append(l)
-        assert time.time() - t0 < 30
+        if s['stage'] == 'arrival' and not landed:              # landed in Cebu: the scooter film, out of the pin, with sound
+            landed = True; assert order == ['Dubai', '1 Cebu'], order
+            pg.wait_for_function("document.querySelector('#intro.arrive') && document.querySelector('.in-vid').currentTime > 1", polling=30); v = pg.evaluate(SCENE)
+            assert v['opacity'] == '1' and abs(v['length'] - 7.5) < .3 and not v['muted'], ('the scooter film should play on landing', v)
+            pg.screenshot(path=str(SHOTS / 'intro-landed.png')); pg.wait_for_timeout(400)
+            s = pg.evaluate(STATE); assert s['cam']['w'] < .0003 and 'cebu' in s['imgs'], ('the map should wait close to the ground', s['cam'])
+            pg.evaluate("() => { window.flash = 0; (function f() { const r = document.getElementById('intro'); if (!r) return; if (!r.classList.contains('arrive')) flash = Math.max(flash, +getComputedStyle(document.querySelector('.in-scene')).opacity); requestAnimationFrame(f); })(); }")
+        elif landed and s['stage'] == 'map':
+            widths.append(s['cam']['w'])
+        assert time.time() - t0 < 40
         pg.wait_for_timeout(50)
     took = time.time() - t0
-    assert 9 <= took <= 14, ('map story should take about 10 s', took)
+    assert landed and widths == sorted(widths) and widths[0] < .003 and widths[-1] > .02, ('the camera should only rise after the film', widths[:5], widths[-1])
+    assert 17 <= took <= 26, ('map and scooter film should take about 20 s', took)
     assert order == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], order
-    assert {'philippines', 'uae', 'gulf', 'flight'} <= seen_maps, seen_maps
-    # Siargao: the scooter film, out of the pin, with sound; then the finished map
-    pg.wait_for_function("document.querySelector('#intro.arrive') && document.querySelector('.in-vid').currentTime > 1", polling=30); v = pg.evaluate(SCENE)
-    assert v['opacity'] == '1' and abs(v['length'] - 7.5) < .3 and not v['muted'], ('the scooter film should play in Siargao', v)
-    assert not pg.is_visible('#in-done'); pg.screenshot(path=str(SHOTS / 'intro-siargao.png'))
-    pg.evaluate("() => { window.flash = 0; (function f() { const r = document.getElementById('intro'); if (!r) return; if (!r.classList.contains('arrive')) flash = Math.max(flash, +getComputedStyle(document.querySelector('.in-scene')).opacity); requestAnimationFrame(f); })(); }")
-    stage(pg, 'done'); pg.wait_for_timeout(700); assert pg.evaluate('flash') < .01, 'the scooter film flashes when it closes'
+    assert {'philippines', 'uae', 'gulf', 'flight', 'cebu-wide', 'cebu'} <= seen_maps, seen_maps
+    pg.wait_for_timeout(700); assert pg.evaluate('flash') < .01, 'the scooter film flashes when it is gone'
     pg.screenshot(path=str(SHOTS / 'intro-final.png'))
     # fingers: drag far past the edge, zoom in and out; the limits hold
     for dx, dy in ((300, 700), (-300, -700), (-300, 0), (-300, 0)):
@@ -185,8 +192,9 @@ def skip_and_speed(p):
     pg.click('#in-skip'); pg.wait_for_timeout(600); assert pg.locator('#intro').count() == 0
     pg.click('#replayintro'); stage(pg, 'land'); pg.focus('#in-yes'); pg.keyboard.press('Enter'); stage(pg, 'film')
     stage(pg, 'map'); pg.wait_for_function('__intro().t > 1.5'); t0 = time.time(); pg.touchscreen.tap(195, 600); stage(pg, 'arrival')
-    pg.wait_for_selector('#intro.arrive'); pg.wait_for_timeout(300); pg.touchscreen.tap(195, 600); stage(pg, 'done')   # and a tap closes the scooter film
-    assert time.time() - t0 < 7, ('a tap should speed it up', time.time() - t0)
+    pg.wait_for_selector('#intro.arrive'); pg.wait_for_timeout(300); pg.touchscreen.tap(195, 600)   # a tap ends the scooter film too
+    stage(pg, 'map'); pg.touchscreen.tap(195, 600); stage(pg, 'done')
+    assert time.time() - t0 < 8, ('a tap should speed it up', time.time() - t0)
     assert pg.evaluate(STATE)['labels'] == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao']
     pg.click('#in-done'); pg.wait_for_timeout(600)
     pg.click('#replayintro'); stage(pg, 'land'); swipe(pg); stage(pg, 'map'); pg.click('#in-skip'); pg.wait_for_timeout(600)
@@ -204,8 +212,8 @@ def film_trouble(p):
     pg.goto(base); stage(pg, 'land'); swipe(pg); stage(pg, 'map', 6000)
     # the scooter film does not come either: its picture instead, then the finished map
     pg.route('**/landing.mp4', lambda r: r.abort()); pg.touchscreen.tap(195, 600); stage(pg, 'arrival'); pg.wait_for_timeout(900)
-    assert pg.evaluate("getComputedStyle(document.querySelector('.in-first')).opacity === '1' && document.querySelector('.in-first').src.includes('landing-first')")
-    stage(pg, 'done', 5000); pg.click('#in-done'); pg.wait_for_timeout(500); pg.unroute('**/dubai-flight.mp4'); pg.unroute('**/landing.mp4')
+    assert pg.evaluate("(() => { const v = document.querySelector('.in-vid'), r = document.querySelector('.in-rise'); return getComputedStyle(r).opacity === '1' && getComputedStyle(v).opacity === '0' && r.src.includes('landing-last') && r.naturalWidth > 0; })()")
+    stage(pg, 'done', 12000); pg.click('#in-done'); pg.wait_for_timeout(500); pg.unroute('**/dubai-flight.mp4'); pg.unroute('**/landing.mp4')
     # the phone refuses sound: play it muted
     pg.evaluate('''() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () {
         return this.muted ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); } }''')
@@ -251,7 +259,7 @@ def offline(p):
     pg.evaluate('navigator.serviceWorker.ready.then(() => 1)')
     pg.wait_for_function('__intro().cam'); pg.click('#in-skip')
     keys = "caches.open('isla-art').then(c => c.keys()).then(k => k.map(r => new URL(r.url).pathname.slice(1)))"
-    want = {'map/map.json', 'map/life.json', 'map/him.webp', 'map/her.webp', 'map/him-blink.webp', 'map/her-blink.webp', 'map/plane.webp', 'intro/dubai-flight-first.webp', 'intro/landing-first.webp'} | {m['src'] for m in MAP['maps'].values()}
+    want = {'map/map.json', 'map/life.json', 'map/him.webp', 'map/her.webp', 'map/him-blink.webp', 'map/her-blink.webp', 'map/plane.webp', 'intro/dubai-flight-first.webp', 'intro/landing-last.webp'} | {m['src'] for m in MAP['maps'].values()}
     for _ in range(100):
         got = set(pg.evaluate(keys))
         if want <= got:
@@ -265,7 +273,7 @@ def offline(p):
     swipe(pg); stage(pg, 'map', 8000); pg.wait_for_function('__intro().t > 1.5')
     pg.wait_for_function("[...document.querySelectorAll('.in-imgs img[src]')].some(i => i.naturalWidth > 0 && i.style.opacity == 1)")
     assert pg.evaluate('__intro().film') == 'no'
-    pg.touchscreen.tap(195, 600); stage(pg, 'arrival'); assert 'landing-first' in pg.evaluate("document.querySelector('.in-first').src")
+    pg.touchscreen.tap(195, 600); stage(pg, 'arrival'); assert pg.evaluate("document.querySelector('.in-rise').naturalWidth") > 0, 'no picture for the landing'
     stage(pg, 'done'); assert len(pg.evaluate(STATE)['imgs']) >= 2
     return pg
 
@@ -277,7 +285,7 @@ def living_map(p):
     pg.goto(base); stage(pg, 'land'); assert swipe(pg) <= 290
     pals = """() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
         return [[...document.querySelectorAll('.in-pal.on .in-peek:not(.bye)')].map(e => [e.getAttribute('aria-label'), ...R(e)]), [...document.querySelectorAll('.in-lab.on > span, .in-face.on .in-pair, #in-done')].map(R)]; }"""
-    stage(pg, 'map'); pg.wait_for_function('__intro().t >= 6.5', polling=20); first = pg.evaluate(pals)[0]
+    stage(pg, 'map'); pg.wait_for_function('__intro().t >= 8.7', polling=20, timeout=30000); first = pg.evaluate(pals)[0]
     stage(pg, 'done'); groups = []
     for _ in range(3):
         pg.wait_for_timeout(700); assert pg.evaluate(pals)[0] == first, 'the friends must stay put until tapped'

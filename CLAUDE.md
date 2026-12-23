@@ -14,7 +14,8 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 ## Intro (src/intro.js, spec in art/map/LANDING.md, changed by Youssef on 23 Dec: see its top section)
 - Opening screen + YES slider: swipe **right**, from anywhere on the picture. The finger is the film's play head: it scrubs the first `SCRUB`
   seconds, letting go early rewinds, a full swipe (or a real flick past halfway) lets it run on with sound. A tap alone only hops the knob.
-  The film ends on the map; then Dubai → Cebu → El Nido → Cebu → Siargao (about 10 s), the scooter film in Siargao, "Let's go". A tap speeds the map up and closes the scooter film; Skip works.
+  The film ends on the map; the plane flies Dubai → Cebu and lands; the scooter film; its rising camera carries on into the map; then El Nido → Cebu → Siargao, "Let's go"
+  (map about 12 s + film 7.5 s). A tap speeds the map up or ends the scooter film; Skip works.
 - The opening screen is alive while it waits: words land and ripple letter by letter (`lively()`), picture breathes (`.in-scene`), sun glints, knob tugs.
   Youssef wants the motion in the text and controls, not cartoons drawn over the film. `hold()` settles
   the picture to exactly the film's size when a finger lands, so there is no jump.
@@ -23,8 +24,9 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - **No cut from film to map**: the film's last frame is the map at `ENDCAM`, and `home()` crops it the way `object-fit:cover` does, so `.in-full` must stay `object-position:50% 50%`.
   The map lies ready underneath and the film fades off it. The plane (`docs/map/plane.webp`, from `tools/map/plane.py`, `BOX` equal in both files) starts exactly on the one in the film,
   then shrinks. `hand_over` in the tests compares the two frames at three phone sizes. A new film needs a new ENDCAM/BOX/MID/TILT.
-- Arrival in Siargao = the scooter film, `docs/intro/landing.mp4` (`arrival()`): it grows out of the pin and folds back in. It plays in the same `<video>`, because iPhones
-  only allow sound in an element a touch has started. Offline its first frame (`landing-first.webp`) shows for a moment instead. Reduce Motion: neither.
+- Landing in Cebu = the scooter film, `docs/intro/landing.mp4` (`arrival()`; Youssef moved it here from Siargao): it grows out of the pin while the map behind it dives into `HILLS`,
+  the greenest patch of the Cebu picture. `rise()`: the film's last frame (`landing-last.webp`, soft edges) shrinks and melts while the map zooms out from there (`S.rise`), one upward move.
+  It plays in the same `<video>`, because iPhones only allow sound in an element a touch has started. Offline only that last frame shows, then the same rise. Reduce Motion: neither.
 - `story(T)` is a pure function of the story time `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
   is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
 - Living map: `docs/map/life.json` holds the spots for waves and palms, plus many `land` / `sea` places where a friend may turn up, each checked
@@ -37,7 +39,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
   `LS.introSeen` marks it seen. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
 - Pictures live in the `isla-art` cache, kept across versions, so it works offline. `.mp4` is never cached.
-- `docs/intro/swing.webp`, `map.webp` and `landing-last.webp` are from older openings and no longer used.
+- `docs/intro/swing.webp`, `map.webp` and `landing-first.webp` are from older openings and no longer used.
 
 ## Data
 - `localStorage['isla_v1']`: shared trip data `{v, ticks, check, custom, names:{a,b,t}, del:{'col/id':time}}`.
