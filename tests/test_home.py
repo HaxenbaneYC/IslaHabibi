@@ -285,7 +285,20 @@ def reduced(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced)}
+def tick(p):
+    """iPhone vibration: the finger's own tap flips the switch over an animal, once; code or a drag never does. Whether it is felt only a real iPhone can tell."""
+    pg = home(p, 'day4'); pg.wait_for_selector('.in-pal.on .tick')
+    pg.evaluate("() => { window.flips = []; window.taps = 0; document.addEventListener('change', e => { if (e.target.closest('.tick')) flips.push(e.isTrusted) }, true); document.querySelectorAll('.in-pal .in-peek').forEach(b => b.addEventListener('click', () => taps++)) }")
+    pg.wait_for_timeout(900); box = pg.locator('.in-pal.on .in-peek').first.bounding_box(); x, y = box['x'] + 29, box['y'] + 30
+    assert pg.evaluate("p => !!document.elementFromPoint(p[0], p[1]).closest('.tick')", [x, y]), 'the finger does not land on the switch label'
+    pg.touchscreen.tap(x, y); pg.wait_for_timeout(200); assert pg.evaluate('[flips, taps]') == [[True], 1], pg.evaluate('[flips, taps]')
+    assert pg.locator('.in-peek.bye').count() == 1
+    box = pg.locator('.in-pal.on .in-peek:not(.bye)').first.bounding_box(); x, y = box['x'] + 29, box['y'] + 30; assert pg.evaluate("p => !!document.elementFromPoint(p[0], p[1]).closest('.tick')", [x, y])
+    touch(pg, [(x + (12 if x < 195 else -12) * n, y) for n in range(6)]); pg.wait_for_timeout(500); assert pg.evaluate('[flips.length, taps]') == [1, 1], 'a drag must not tick'
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced, tick)}
 
 
 def run(name):

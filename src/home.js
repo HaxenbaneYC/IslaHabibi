@@ -148,7 +148,7 @@ var Home=(function(){
         for(var i=0;i<open.length;i++){var s=open[i];if((s[1]==='sea')!==sea)continue;var x=sx([s[2],s[3]]),y=sy([s[2],s[3]]);if(got.every(function(g){return Math.hypot(sx(g.p)-x,sy(g.p)-y)>gap})){got.push({k:q,p:[s[2],s[3]]});break}}})}
     pals[k]=got;function put(o){o.extra=1;o.zone=k;return o}
     got.forEach(function(g,i){var o=put(add('in-pal'+(g.k==='dolphin'||g.k==='turtle'?' sea '+g.k:''),K.pal(g.k,i),g.p));o.el.style.setProperty('--d',i*.07+'s');
-      o.el.firstChild.addEventListener('click',function(){if(o.gone)return;o.gone=true;K.buzz(true);o.el.firstChild.classList.add('bye');K.hearts(o.el.firstChild);pals[k]=pals[k].filter(function(q){return q!==g});
+      o.el.firstChild.addEventListener('click',function(){if(o.gone)return;o.gone=true;K.buzz(true,true);o.el.firstChild.classList.add('bye');K.hearts(o.el.firstChild);pals[k]=pals[k].filter(function(q){return q!==g});
         setTimeout(function(){vis(o,false);o.off=1},950);if(!pals[k].length)setTimeout(function(){if(!live)return;items=items.filter(function(q){if(q.zone===k)q.el.remove();return q.zone!==k});folks[k]=0;folk(k);draw()},3000)})});
     // slow life around them: waves, a boat, two clouds in free corners
     var n=0;mine.forEach(function(s){if(s[1]!=='wave'||n>=12)return;var p=[s[2],s[3]],x=sx(p),y=sy(p);if(x<0||x>W||y<top||y>H-70)return;n++;put(add('in-wave','<div class="in-waver" style="animation-delay:-'+(n*1.37%4.6).toFixed(2)+'s">'+K.ART.wave+'</div>',p))});

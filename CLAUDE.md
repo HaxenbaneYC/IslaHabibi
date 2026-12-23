@@ -44,7 +44,9 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   clear of the signs. All there the moment the plane lands, and they stay until tapped: buzz, hearts, gone. When the last one is found a new
   group turns up elsewhere. Youssef does not want them popping in and out by themselves.
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
-- Vibration: iPhones only give a web app the light system tick (iOS 18+), and only from a touch. Android really vibrates.
+- Vibration: Android really vibrates. iPhones only give a light system tick. Since iOS 26.5 a switch flipped by code (`haptic()`) no longer ticks; only a finger on a switch does.
+  So the animals carry `TICK` (intro.js): a clear label over the button that hands the finger's own tap to a hidden switch. `tick` in tests/test_home.py. Not yet felt on Youssef's iPhone;
+  if it works there, the other buttons can get it too (ask first).
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
   `LS.introSeen` = the number of the opening a phone has seen (`SEEN` in intro.js, same number in build.py): raise it for a new opening, or phones that saw the last one never see it. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
 - First open (about 15 MB with everything, film ready after ~6 s on 9 Mbps): the first picture is in the page itself, tiny and blurred (`--tiny`, `html.opening`), then sharp; the film downloads

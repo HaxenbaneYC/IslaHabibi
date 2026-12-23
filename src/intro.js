@@ -16,7 +16,9 @@ var Intro=(function(){
   var woke=false,purr=null;             // the phone allows sound · the propeller's sound
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
-  function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
+  function buzz(strong,real){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45])||real)return;haptic()}catch(e){}}   // Android: a real buzz; iPhone up to iOS 26.4: the system tick; real: TICK does the iPhone's part
+  // iOS 26.5 and newer only tick when a finger itself flips a switch, no longer when code does. So a clear label lies over the button and hands the finger's own tap to a hidden switch
+  var TICK='<label class="tick" aria-hidden="true"><input type="checkbox" switch tabindex="-1" onclick="event.stopPropagation()"></label>';
   function clamp(x,a,b){return x<a?a:x>b?b:x}
   function mix(a,b,t){return a+(b-a)*t}
   function seg(t,a,b){return clamp((t-a)/(b-a),0,1)}
@@ -300,7 +302,7 @@ var Intro=(function(){
   // They are there the moment the plane lands, at random places far from each other, and stay until tapped: a buzz, hearts, gone.
   // When the last one is found, a new group turns up somewhere else.
   var faunaAt=0,round=0,again=0,NAMES={capy:'Capybara',quok:'Quokka',dolphin:'Dolphin',turtle:'Turtle'};
-  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+'</button>'}
+  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+TICK+'</button>'}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   function gather(){
     var c=stage==='map'?P.ph:cam,k=VW/c.w,sc=function(p){return [(p.x-c.cx)*k+VW/2,(p.y-c.cy)*k+VH/2]},busy=[[VW-96,0,VW,70],[VW/2-105,VH-130,VW/2+105,VH]];
@@ -328,7 +330,7 @@ var Intro=(function(){
     friends.forEach(function(o){if(o.gone)return;var x=(o.x-cam.cx)*VW/cam.w+VW/2,y=(o.y-cam.cy)*VW/cam.w+VH/2;
       show(o,x>-30&&x<VW+30&&y>-10&&y<VH+60&&!signs.some(function(s){return x+29>s.left&&x-29<s.right&&y+6>s.top&&y-52<s.bottom}));if(o.on)place(o)});
   }
-  function caught(o){if(!o.on||o.gone)return;o.gone=true;buzz(true);o.el.firstChild.classList.add('bye');hearts(o.el.firstChild);
+  function caught(o){if(!o.on||o.gone)return;o.gone=true;buzz(true,true);o.el.firstChild.classList.add('bye');hearts(o.el.firstChild);
     later(function(){if(root)show(o,false)},950);if(friends.every(function(f){return f.gone}))again=clock+2.2}
   function pop(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c)}
   function hearts(e){for(var i=0;i<5;i++){var h=document.createElement('span');h.className='in-heart';h.innerHTML=HEART;h.style.setProperty('--x',(i-2)*17+(Math.random()*8-4)+'px');h.style.setProperty('--y',-46-Math.random()*26+'px');h.style.animationDelay=i*.04+'s';e.appendChild(h);setTimeout(function(x){x.remove()},1000,h)}}
