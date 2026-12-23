@@ -34,7 +34,7 @@ var Home=(function(){
     K=Intro.kit;
     root.innerHTML='<div class="hm-imgs" aria-hidden="true"></div><div class="hm-shade" aria-hidden="true"></div><canvas class="hm-path" aria-hidden="true"></canvas><div class="hm-over"></div>'+
       '<div class="hm-bar"><button class="hm-rd" id="hm-me"></button><div class="hm-ttl" id="hm-ttl"></div><button class="hm-rd" id="hm-list" aria-label="Open the day plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>'+
-      '<div class="hm-dock"><button class="hm-all" id="hm-all" aria-label="See the whole trip"><span aria-hidden="true">🌏</span></button><div class="hm-days" id="hm-days" role="group" aria-label="Days"></div></div>'+
+      '<div class="hm-dock"><button class="hm-all" id="hm-all" aria-label="See the whole trip"><span aria-hidden="true">🌏</span>'+TICK+'</button><div class="hm-days" id="hm-days" role="group" aria-label="Days"></div></div>'+
       '<div class="hm-card" id="hm-card" role="dialog" aria-hidden="true" aria-labelledby="hm-name"><div class="hm-grip"><s aria-hidden="true"></s><b class="hm-no" id="hm-no"></b><div><h2 id="hm-name"></h2><div class="legend" id="hm-date"></div></div><button class="hm-x" id="hm-x" aria-label="Back to the map">✕</button></div><div class="hm-in" id="hm-in"></div></div>';
     art=$('.hm-imgs');over=$('.hm-over');ink=$('.hm-path');card=$('.hm-card');inn=$('.hm-in');strip=$('.hm-days');card.inert=true;
     Object.keys(MAPS).forEach(function(n){var e=document.createElement('img'),m=MAPS[n];e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;e.style.width=m.w+'px';e.style.height=m.h+'px';art.appendChild(e);imgs[n]={el:e,b:m.merc,w:m.w,state:0}});
@@ -46,7 +46,7 @@ var Home=(function(){
     over.addEventListener('click',function(e){var b=e.target.closest('.hm-lv');if(b){haptic();open(+b.dataset.day);return}
       b=e.target.closest('.hm-grp');if(b){haptic();fly(fits[b.dataset.isle]);return}
       var h=e.target.closest('.in-head');if(h){K.buzz(true);K.pop(h,'hey');K.hearts(h)}});
-    inn.addEventListener('click',function(e){var b=e.target.closest('[data-win]');if(b){won(b.dataset.win);return}var g=e.target.closest('[data-go]');if(g)open(+g.dataset.go)});
+    inn.addEventListener('click',function(e){var b=e.target.closest('[data-win]');if(b){var k=b.dataset.win;setTimeout(function(){if(day>=0)won(k)},0);return}var g=e.target.closest('[data-go]');if(g)open(+g.dataset.go)});
     document.addEventListener('keydown',function(e){if(!live||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&day>=0)shut();else if(day<0){var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(d)fly(limit({x:cam.x+d[0]*cam.w*.4,y:cam.y+d[1]*cam.w*.4,w:cam.w}),250);else if(e.key==='+'||e.key==='-')fly(sharp(limit({x:cam.x,y:cam.y,w:cam.w*(e.key==='+'?.6:1.6)})),250)}});
     window.addEventListener('resize',function(){if(live)layout(true)});
@@ -57,7 +57,7 @@ var Home=(function(){
     var n=now(),b=$('#hm-me'),t=$('#hm-ttl'),own=line(me);b.innerHTML=PET[me];b.setAttribute('aria-label','You are '+nm(me)+'. Switch to '+nm(me==='a'?'b':'a'));
     t.innerHTML=n<0?'<b'+(own?' class="own"':'')+'>'+esc(own||'Hey '+nm(me))+'</b><span>12–22 May 2027</span>':n>10?'<b>Trip done 🤙</b><span>Salamat!</span>':'<b>Day '+(n+1)+' of 11</b><span>'+date(n)+' · '+ISL[LV[n][1]].n+'</span>';
     var at=strip.scrollLeft;strip.innerHTML=['cebu','elnido','siargao','dubai'].map(function(k){return '<div class="hm-g" data-isle="'+k+'"><small aria-hidden="true">'+(k==='dubai'?'Home':ISL[k].n)+'</small><div>'+days(k).map(function(i){var s=state(i);
-      return '<button data-day="'+i+'" class="'+s+'" aria-label="Day '+(i+1)+', '+LV[i][0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><i>'+(i===10?'🏠':i+1)+'</i></button>'}).join('')+'</div></div>'}).join('');strip.scrollLeft=at;mine(true);
+      return '<button data-day="'+i+'" class="'+s+'" aria-label="Day '+(i+1)+', '+LV[i][0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><i>'+(i===10?'🏠':i+1)+'</i>'+TICK+'</button>'}).join('')+'</div></div>'}).join('');strip.scrollLeft=at;mine(true);
   }
   function mine(quiet){                                  // the bar follows the map: the island in view lights up and rolls into sight
     [].forEach.call(strip.children,function(e){var v=e.dataset.isle===isle;if(v&&(!e.classList.contains('on')||quiet)){var x=now()<0&&isle==='dubai'?0:e.offsetLeft+e.offsetWidth/2-strip.clientWidth/2;if(strip.scrollTo&&!quiet&&!RM)strip.scrollTo({left:x,behavior:'smooth'});else strip.scrollLeft=x}e.classList.toggle('on',v)})}
@@ -68,10 +68,10 @@ var Home=(function(){
   function stars(k){var n=now();return days(k).map(function(i){return i<n?'★':'☆'}).join('')}
   function populate(){
     over.innerHTML='';items=[];lev={};grp={};folks={};face=null;var n=now();
-    LV.forEach(function(l,i){var s=state(i),o=lev[i]=add('hm-stop '+s,'<button class="hm-lv" data-day="'+i+'" aria-label="Day '+(i+1)+', '+l[0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><span class="hm-ball">'+(i===10?'🏠':i+1)+(s==='past'?STAR:'')+'</span><span class="hm-nm">'+l[0]+'</span></button>',mc([l[2],l[3]]));o.isle=l[1];o.lv=i});
+    LV.forEach(function(l,i){var s=state(i),o=lev[i]=add('hm-stop '+s,'<button class="hm-lv" data-day="'+i+'" aria-label="Day '+(i+1)+', '+l[0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><span class="hm-ball">'+(i===10?'🏠':i+1)+(s==='past'?STAR:'')+'</span><span class="hm-nm">'+l[0]+'</span>'+TICK+'</button>',mc([l[2],l[3]]));o.isle=l[1];o.lv=i});
     if(n<0){var pin=add('in-pin','<b></b>',mc(WAIT));pin.isle='dubai';lev.wait=add('hm-stop','<span class="hm-sign">'+esc(headline())+'</span>',mc(WAIT));lev.wait.isle='dubai'}
-    Object.keys(ISL).forEach(function(k){var d=days(k),p=[0,1].map(function(m){return d.reduce(function(s,i){return s+lev[i].p[m]},0)/d.length}),g=ISL[k],o=grp[k]=add('hm-group '+g.tag,'<button class="hm-grp" data-isle="'+k+'" aria-label="Zoom in on '+g.n+'"><b></b><span>'+g.n+'<small aria-hidden="true">'+(k==='dubai'?'':stars(k))+'</small></span></button>',p);o.group=k});
-    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'};
+    Object.keys(ISL).forEach(function(k){var d=days(k),p=[0,1].map(function(m){return d.reduce(function(s,i){return s+lev[i].p[m]},0)/d.length}),g=ISL[k],o=grp[k]=add('hm-group '+g.tag,'<button class="hm-grp" data-isle="'+k+'" aria-label="Zoom in on '+g.n+'"><b></b><span>'+g.n+'<small aria-hidden="true">'+(k==='dubai'?'':stars(k))+'</small></span>'+TICK+'</button>',p);o.group=k});
+    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span>'+TICK+'</button>'};
     face=add('in-face hm-face','<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>',[0,0]);face.at=n<0?'wait':Math.min(n,10);face.isle=here();
     plane=add('in-plane hm-plane','<img src="map/plane.webp" alt="">',[0,0]);road();
   }
@@ -221,7 +221,7 @@ var Home=(function(){
     var b=lev[i]&&lev[i].el.querySelector('button');if(b&&(back||document.activeElement===document.body))b.focus({preventScroll:true});back=null;
   }
   function duel(i){var w=S.ticks['d-'+(i+1)],s={a:0,b:0};LV.forEach(function(l,j){var t=S.ticks['d-'+(j+1)];if(t&&s[t.win]!=null)s[t.win]++});w=w&&w.win||'';
-    return '<h3>⚔️ The duel</h3><div class="card hm-duel"><p>'+DUEL[i]+'</p><div class="hm-win" role="group" aria-label="Who won?">'+['a','b'].map(function(k){return '<button data-win="'+k+'" aria-pressed="'+(w===k)+'"'+(w===k?' class="on"':'')+'>'+PET[k]+'<span>'+esc(nm(k))+'</span>'+(w===k?'<em>👑</em>':'')+'</button>'}).join('')+'</div>'+
+    return '<h3>⚔️ The duel</h3><div class="card hm-duel"><p>'+DUEL[i]+'</p><div class="hm-win" role="group" aria-label="Who won?">'+['a','b'].map(function(k){return '<button data-win="'+k+'" aria-pressed="'+(w===k)+'"'+(w===k?' class="on"':'')+'>'+PET[k]+'<span>'+esc(nm(k))+'</span>'+(w===k?'<em>👑</em>':'')+TICK+'</button>'}).join('')+'</div>'+
       '<div class="legend">'+(w?'Tap again to undo.':'Tap who won.')+' Score: '+esc(nm('a'))+' '+s.a+' · '+esc(nm('b'))+' '+s.b+'</div></div>'}
   function fill(){
     var x=DAYS[day],at=inn.scrollTop,food=FOOD.filter(function(f){return f.day===day+1});$('#hm-no').className='hm-no '+state(day);$('#hm-no').textContent=day===10?'🏠':day+1;$('#hm-name').textContent=LV[day][0];$('#hm-date').textContent=x.d;

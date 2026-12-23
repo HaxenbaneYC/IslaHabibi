@@ -44,7 +44,10 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   clear of the signs. All there the moment the plane lands, and they stay until tapped: buzz, hearts, gone. When the last one is found a new
   group turns up elsewhere. Youssef does not want them popping in and out by themselves.
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
-- Vibration: iPhones only give a web app the light system tick (iOS 18+), and only from a touch. Android really vibrates.
+- Vibration: Android really vibrates. An iPhone gives a web app only its one light system tick, one per tap: no strength, no double tick (checked Dec 2026).
+  Since iOS 26.5 a switch flipped by code no longer ticks; only a finger on a switch does. So every button and row that should be felt carries `TICK` (app.js): a clear label over it
+  that hands the finger's own tap to a hidden switch. Youssef feels it on his iPhone (24 Dec 2026). A handler that redraws its own button must wait a moment (`setTimeout 0`),
+  or the switch is gone before it ticks. Tests: `tick` and `ticks` in tests/test_home.py.
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.
   `LS.introSeen` = the number of the opening a phone has seen (`SEEN` in intro.js, same number in build.py): raise it for a new opening, or phones that saw the last one never see it. Tests that need the app itself open `#tab` URLs. Reduce Motion: no film, straight to the finished map.
 - First open (about 15 MB with everything, film ready after ~6 s on 9 Mbps): the first picture is in the page itself, tiny and blurred (`--tiny`, `html.opening`), then sharp; the film downloads
@@ -69,7 +72,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   Loaded through `clean()` which drops anything malformed.
 - `localStorage['isla_v1_prefs']`: this phone only (`me` = 'a' him / 'b' her).
 - `localStorage['isla_v1_sync']`: token + repo. Token never goes in code, the repo or chat.
-- Sync: `data.json` in the **private** repo `HaxenbaneYC/isla-habibi-data` via the GitHub contents API.
+- Sync: `data.json` in the **private** repo `HaxenbaneYC/Isla-habibi-data` via the GitHub contents API.
   One fine-grained token (that repo only, Contents read/write). He pastes it once; the gift link (`&sync=<token>`, made on his phone, only when sync works) carries it to hers.
   Each link counts once (`cfg.link`), so an old Home Screen address never undoes a newer token. Pull on open,
   on return to foreground and every 45 s; push 2.5 s after a change; 409 â†’ re-pull, merge, retry.

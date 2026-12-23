@@ -16,7 +16,7 @@ var Intro=(function(){
   var woke=false,purr=null;             // the phone allows sound · the propeller's sound
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
-  function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
+  function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([30,30,60]))return;haptic()}catch(e){}}   // Android: a real buzz; iPhone: the system tick
   function clamp(x,a,b){return x<a?a:x>b?b:x}
   function mix(a,b,t){return a+(b-a)*t}
   function seg(t,a,b){return clamp((t-a)/(b-a),0,1)}
@@ -46,7 +46,7 @@ var Intro=(function(){
 
   // ---- the present: her first tap opens it, and that tap is also what lets an iPhone play the song ----
   var gift=false;
-  function GIFT(){return '<button class="in-gift" id="in-gift" aria-label="A present for '+esc(nm('b'))+'. Tap to open"><span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
+  function GIFT(){return '<button class="in-gift" id="in-gift" aria-label="A present for '+esc(nm('b'))+'. Tap to open">'+TICK+'<span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
     '<svg viewBox="0 0 200 200"><g class="box"><path fill="#ff4f8b" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M28 88H172V178Q172 188 162 188H38Q28 188 28 178z"/><path fill="#ffd45e" d="M86 88H114V186H86z"/><path fill="#d93a76" opacity=".45" d="M31 88H169V102H31z"/></g>'+
     '<g class="lid"><path fill="#ff6da0" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M20 60H180Q184 60 184 64V88Q184 92 180 92H20Q16 92 16 88V64Q16 60 20 60z"/><path fill="#ffd45e" d="M84 62H116V90H84z"/><path fill="#ffd45e" stroke="#b86a00" stroke-width="5" stroke-linejoin="round" d="M100 58Q58 60 52 38Q50 14 74 18Q96 24 100 58zM100 58Q142 60 148 38Q150 14 126 18Q104 24 100 58z"/><circle cx="100" cy="56" r="10" fill="#ffe680" stroke="#b86a00" stroke-width="5"/></g></svg></span><span class="in-gh">Tap to open</span></button>'}
   function unwrap(){var g=$('#in-gift');if(!g||g.classList.contains('open'))return;Song.opening();buzz(true);g.classList.add('open');hearts(g.querySelector('.in-gb'));
@@ -65,7 +65,7 @@ var Intro=(function(){
           '<span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><span class="in-goal" aria-hidden="true"><i>'+ART.palm+'</i></span>'+
           '<button class="in-knob" id="in-yes" aria-label="YES, swipe right"><span>YES</span></button></div>'+
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
-      '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
+      '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️'+TICK+'</button>'+
       '<button class="in-skip" id="in-skip">Skip</button>'+(gift?GIFT():'');
     document.body.appendChild(root);behind(true);(gift?$('#in-gift'):$('#in-yes')).focus({preventScroll:true});if(gift)$('#in-gift').addEventListener('click',unwrap);Song.load(1);
     $('#in-skip').addEventListener('click',finish);
@@ -255,7 +255,7 @@ var Intro=(function(){
     P.pin={};['DXB','CEB','ENI','IAO'].forEach(function(k){P.pin[k]=add('in-pin','<b></b>',at(k))});
     P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
       IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO'))};
-    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
+    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span>'+TICK+'</button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
     // the faces stand where the trip is today: Cebu before it starts and on day 1, then El Nido, then Siargao
     P.now=todayIdx>=1&&todayIdx<=4?'ENI':todayIdx>=5&&todayIdx<=9?'GL':'CEB';P.faceS=add('in-face',F,at(P.now));
     P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
@@ -301,7 +301,7 @@ var Intro=(function(){
   // They are there the moment the plane lands, at random places far from each other, and stay until tapped: a buzz, hearts, gone.
   // When the last one is found, a new group turns up somewhere else.
   var faunaAt=0,round=0,again=0,NAMES={capy:'Capybara',quok:'Quokka',dolphin:'Dolphin',turtle:'Turtle'};
-  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+'</button>'}
+  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+TICK+'</button>'}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   function gather(){
     var c=stage==='map'?P.ph:cam,k=VW/c.w,sc=function(p){return [(p.x-c.cx)*k+VW/2,(p.y-c.cy)*k+VH/2]},busy=[[VW-96,0,VW,70],[VW/2-105,VH-130,VW/2+105,VH]];

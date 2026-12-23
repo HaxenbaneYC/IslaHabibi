@@ -228,7 +228,7 @@ def duel(p):
     pg.click('[data-go="4"]'); pg.wait_for_function('__home().day === 4'); pg.click('[data-win=b]'); assert 'Youssef 1 · Carla 1' in pg.inner_text('.hm-duel')
     pg.click('[data-win=b]'); assert 'Carla 0' in pg.inner_text('.hm-duel'), 'tapping the winner again takes it back'
     # food ticked on the card is ticked on the Food tab, and the count of activities does not see the duels
-    f = pg.locator('.hm-card [data-tick]').first; k = f.get_attribute('data-tick'); f.check(); assert pg.locator(f'#foodlist [data-tick="{k}"]').is_checked() and pg.locator(f'.hm-card [data-tick="{k}"]').is_checked()
+    f = pg.locator('.hm-card [data-tick]').first; k = f.get_attribute('data-tick'); pg.locator('.hm-card label.done').first.click(); pg.wait_for_timeout(60); assert pg.locator(f'#foodlist [data-tick="{k}"]').is_checked() and pg.locator(f'.hm-card [data-tick="{k}"]').is_checked()
     assert '✅ 0 of' in pg.evaluate("document.querySelector('#actcount').textContent")
     # a name with symbols in it stays text, and the other profile sees the same score
     pg.evaluate("() => { const d = JSON.parse(localStorage.isla_v1); d.names = {a: '<b>A</b>', b: 'B&B', t: 9e12}; localStorage.isla_v1 = JSON.stringify(d) }"); pg.reload(); rest(pg)
@@ -295,7 +295,39 @@ def reduced(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, hearts, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced)}
+def tick(p):
+    """iPhone vibration: the finger's own tap flips the switch over an animal, once; code or a drag never does. Whether it is felt only a real iPhone can tell."""
+    pg = home(p, 'day4'); pg.wait_for_selector('.in-pal.on .tick')
+    pg.evaluate("() => { window.flips = []; window.taps = 0; document.addEventListener('change', e => { if (e.target.closest('.tick')) flips.push(e.isTrusted) }, true); document.querySelectorAll('.in-pal .in-peek').forEach(b => b.addEventListener('click', () => taps++)) }")
+    pg.wait_for_timeout(900); box = pg.locator('.in-pal.on .in-peek').first.bounding_box(); x, y = box['x'] + 29, box['y'] + 30
+    assert pg.evaluate("p => !!document.elementFromPoint(p[0], p[1]).closest('.tick')", [x, y]), 'the finger does not land on the switch label'
+    pg.touchscreen.tap(x, y); pg.wait_for_timeout(200); assert pg.evaluate('[flips, taps]') == [[True], 1], pg.evaluate('[flips, taps]')
+    assert pg.locator('.in-peek.bye').count() == 1
+    box = pg.locator('.in-pal.on .in-peek:not(.bye)').first.bounding_box(); x, y = box['x'] + 29, box['y'] + 30; assert pg.evaluate("p => !!document.elementFromPoint(p[0], p[1]).closest('.tick')", [x, y])
+    touch(pg, [(x + (12 if x < 195 else -12) * n, y) for n in range(6)]); pg.wait_for_timeout(500); assert pg.evaluate('[flips.length, taps]') == [1, 1], 'a drag must not tick'
+    return pg
+
+
+def ticks(p):
+    """The same tick everywhere it belongs: present, faces, islands, days, duel, checklist, food and activities. Each tap flips one switch and does its job once."""
+    ARM = "() => { window.flips = []; document.addEventListener('change', e => { if (e.target.closest('.tick')) flips.push(e.isTrusted) }, true) }"
+    def tap(sel, n=0):
+        e = pg.locator(sel).nth(n); e.scroll_into_view_if_needed(); b = e.bounding_box(); x, y = b['x'] + b['width'] / 2, b['y'] + b['height'] / 2
+        assert pg.evaluate("p => { const t = document.elementFromPoint(p[0], p[1]).closest('.tick'); return !!t && t.parentNode.matches(p[2]) }", [x, y, sel.split(' ')[-1]]), sel
+        pg.evaluate('flips.length = 0'); pg.touchscreen.tap(x, y); pg.wait_for_timeout(120); assert pg.evaluate('flips') == [True], (sel, pg.evaluate('flips'))
+    pg = home(p, 'day4'); pg.evaluate(ARM); tap('#home .in-head.her'); assert pg.locator('.in-head.her.hey').count() == 1
+    tap('.hm-days [data-day="3"]'); pg.wait_for_function('__home().day === 3'); rest(pg)
+    tap('.hm-duel [data-win="b"]'); assert pg.locator('[data-win=b][aria-pressed=true]').count() == 1
+    tap('.hm-card label.done'); assert pg.locator('.hm-card label.done input[data-tick]').first.is_checked(); tap('.hm-card label.done'); assert not pg.locator('.hm-card label.done input[data-tick]').first.is_checked()
+    pg.click('#hm-x'); rest(pg); tap('#hm-all'); rest(pg); tap('.hm-group.on .hm-grp'); rest(pg); tap('.hm-stop.on .hm-lv'); pg.wait_for_function('__home().day >= 0'); pg.click('#hm-x'); rest(pg)
+    pg.click('.tab[data-v=check]'); tap('label.ci', 1); assert pg.locator('[data-chk]').nth(1).is_checked(); tap('label.ci', 1); assert not pg.locator('[data-chk]').nth(1).is_checked()
+    pg.fill('#addtext', 'Sunscreen'); pg.click('#addbtn'); pg.click('.del'); assert pg.locator('.del').count() == 0, 'the remove button sits under the tick'
+    pg.click('.tab[data-v=acts]'); tap('#actlist label.done'); assert pg.locator('#actlist [data-tick]').first.is_checked()
+    pg.context.browser.close(); pg, base = phone(p); pg.goto(base); stage(pg, 'land', unwrap=False); pg.evaluate(ARM); tap('.in-gift'); assert pg.locator('.in-gift.open').count() == 1
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, hearts, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced, tick, ticks)}
 
 
 def run(name):

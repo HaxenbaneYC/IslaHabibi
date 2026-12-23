@@ -146,13 +146,13 @@ def main():
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(base + '#check'); pg.wait_for_timeout(200)
-        first = pg.locator('[data-chk]').first; cid = first.get_attribute('data-chk'); first.check()
+        first = pg.locator('[data-chk]').first; cid = first.get_attribute('data-chk'); pg.locator('label.ci').first.click(); pg.wait_for_timeout(50)       # the box follows the finger's tick a moment later
         pg.reload(); pg.wait_for_timeout(200)
         assert pg.locator(f'[data-chk="{cid}"]').is_checked(), 'tick lost after reload'
         assert 'Only on this phone' in pg.inner_text('#sync')
         # tapping the row text (not the box) toggles it, and there's no Who button
         row = pg.locator('label.ci').nth(2); rid = row.locator('[data-chk]').get_attribute('data-chk')
-        row.locator('.tx').click(); pg.wait_for_timeout(100)
+        row.click(position={'x': 200, 'y': 20}); pg.wait_for_timeout(100)
         assert pg.locator(f'[data-chk="{rid}"]').is_checked(), 'row tap did not tick'
         assert pg.locator('.own').count() == 0, 'Who button still there'
         assert pg.inner_text('.tab[data-v=acts] .e') == '🏄'
@@ -174,9 +174,9 @@ def main():
         # A ticks item 1 and adds a custom item; B ticks item 2 (both before syncing)
         A.goto(base + '#check'); B.goto(base + '#check'); A.wait_for_timeout(200)
         ids = A.eval_on_selector_all('[data-chk]', 'els=>els.map(e=>e.dataset.chk)')
-        A.locator(f'[data-chk="{ids[0]}"]').check()
+        A.locator(f'label.ci:has([data-chk="{ids[0]}"])').click()
         A.fill('#addtext', 'Buy GoPro <b>x</b>'); A.click('#addbtn')
-        B.locator(f'[data-chk="{ids[1]}"]').check()
+        B.locator(f'label.ci:has([data-chk="{ids[1]}"])').click()
         A.wait_for_timeout(3500); B.wait_for_timeout(3500)
         A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)
         B.evaluate('document.getElementById("syncnow").click()'); B.wait_for_timeout(800)
@@ -220,12 +220,12 @@ def main():
         c2 = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block'); c2.route('https://api.github.com/**', fake_github)
         C = c2.new_page(); C.on('pageerror', lambda e: errors.append(str(e))); C.goto(link); C.wait_for_timeout(900)
         assert C.locator('#in-gift').count() == 1, 'no present'
-        C.goto(link + '#check'); C.wait_for_timeout(900)
+        C.goto(link + '#check'); C.reload(); C.wait_for_timeout(900)
         assert C.evaluate("document.body.classList.contains('her')") and '☁️' in C.inner_text('#sync') and C.locator(f'[data-chk="{ids[0]}"]').is_checked() and 'Partner B' in C.inner_text('#hi'), C.inner_text('#sync')
         C.click('.tab[data-v=info]'); assert C.locator('#giftlink').is_hidden() and C.locator('#music').count() == 1
         C.click('#tokforget'); C.reload(); C.wait_for_timeout(400); assert C.evaluate(tok) == '', 'the old address brought the token back'
         C.fill('#tok', 'github_pat_' + 'z' * 40); C.click('#toksave'); C.reload(); C.wait_for_timeout(400); assert C.evaluate(tok)[-1] == 'z'
-        C.goto(link.replace(TOKEN, 'github_pat_' + 'w' * 40) + '#info'); C.wait_for_timeout(400); assert C.evaluate(tok)[-1] == 'w', 'a new link did not count'
+        C.goto(link.replace(TOKEN, 'github_pat_' + 'w' * 40) + '#info'); C.wait_for_timeout(700); assert C.evaluate(tok)[-1] == 'w', 'a new link did not count'
         c1.close(); c2.close()
         print('gift link ok')
 

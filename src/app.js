@@ -126,6 +126,7 @@ var ACTS=[
 // ---------- local prefs (this phone only) ----------
 // ---------- this phone's prefs ----------
 var KEY='isla_v1';
+var TICK='<label class="tick" aria-hidden="true"><input type="checkbox" switch tabindex="-1" onclick="event.stopPropagation()"></label>';      // see haptic()
 var LS={};try{LS=JSON.parse(localStorage.getItem(KEY+'_prefs')||'{}')||{}}catch(e){LS={}}
 function lsSave(){try{localStorage.setItem(KEY+'_prefs',JSON.stringify(LS))}catch(e){}}
 var me=LS.me==='b'||(!LS.me&&/[?&]me=b\b/.test(location.search))?'b':'a';      // her gift link opens as her
@@ -224,14 +225,14 @@ function renderFood(){var areas=['All','Cebu','El Nido','Siargao'];
  var list=FOOD.filter(function(f){return fFilter==='All'||f.a===fFilter});
  document.getElementById('foodlist').innerHTML=list.map(foodCard).join('')}
 function foodCard(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
-  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate</label></div>'+
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate'+TICK+'</label></div>'+
   '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips([FOODGO[f.n],'💰 '+f.p])+btns(f)+'</div>'}
 document.getElementById('foodfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fFilter=b.dataset.a;renderFood()});
 function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];return t&&t.done}).length;
  document.getElementById('actcount').textContent='✅ '+done+' of '+ACTS.length+' done together';document.getElementById('actbar').style.width=(done/ACTS.length*100)+'%';
  var groups=[['Cebu','🛬'],['El Nido','🏖️'],['Siargao','🏄']];
  document.getElementById('actlist').innerHTML=groups.map(function(g){return '<h3>'+g[1]+' '+g[0]+'</h3>'+ACTS.filter(function(a){return a.a===g[0]}).map(function(a){var k='a-'+a.id,t=S.ticks[k],on=!!(t&&t.done);
-  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips((ACTGO[a.id]||[]).concat(a.c||[]))+btns(a)+'</div>'}).join('')}).join('')}
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done'+TICK+'</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips((ACTGO[a.id]||[]).concat(a.c||[]))+btns(a)+'</div>'}).join('')}).join('')}
 
 // ---------- checklist (shared) ----------
 var CHK=[
@@ -280,7 +281,7 @@ function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{day:'nu
 function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
  return '<label class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
   (due?'<div class="due">⏰ '+esc(due)+'</div>':'')+(on?'<div class="meta">✓ '+esc(nm(st.by))+(st.at?' · '+fmtDate(st.at):'')+'</div>':'')+'</div>'+
-  (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+'</label>'}
+  (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+TICK+'</label>'}
 function renderChecklist(){
  var all=[];CHK.forEach(function(g){g.items.forEach(function(it){all.push(it[0])})});Object.keys(S.custom).forEach(function(k){all.push(k)});
  var done=all.filter(function(k){return S.check[k]&&S.check[k].done});
@@ -303,14 +304,18 @@ document.getElementById('addbtn').addEventListener('click',function(){var i=docu
  var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
 document.getElementById('addtext').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('addbtn').click()});
 
-// haptic tap: Android uses vibrate; iPhone (iOS 18+) gets the system tick from toggling a hidden switch
-var hapEl=null;
-function haptic(){try{if(navigator.vibrate&&navigator.vibrate(12))return;
+// haptic tap. Android really vibrates. An iPhone only gives its one light system tick (a web app cannot make it stronger), and since iOS 26.5
+// only when a finger itself flips a switch, no longer when code does. So TICK, a clear label, lies over a button or a row and hands the finger's own tap to a hidden switch.
+var hapEl=null,ticked=0;
+document.addEventListener('click',function(e){if(e.isTrusted&&e.target.closest('.tick'))ticked=Date.now()},true);
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate(18))return;
+ if(Date.now()-ticked<400)return;                    // the finger did it already: never two
  if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
   var i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;hapEl.appendChild(i);document.body.appendChild(hapEl)}
  hapEl.click()}catch(e){}}
-// shared change handler for all tick boxes
-document.addEventListener('change',function(e){var i=e.target;if(i.dataset.tick||i.dataset.chk)haptic();
+// shared change handler for all tick boxes. A tap on a row lands on TICK: its real box follows a moment later, because the list is drawn anew and an iPhone needs the switch to stay until it has ticked
+document.addEventListener('change',function(e){var i=e.target,w=i.closest('.tick');if(w){var x=w.parentNode.querySelector('[data-chk],[data-tick]');if(x)setTimeout(function(){x.click()},0);return}
+ if(i.dataset.tick||i.dataset.chk)haptic();
  if(i.dataset.tick){var k=i.dataset.tick;writeDoc('ticks',k,i.checked?{done:true,by:me,at:Date.now()}:{done:false,by:me,at:Date.now()});if(i.checked)toast(me==='b'?'🐬 Yay!':'🤙 Nice');}
  else if(i.dataset.chk){var id=i.dataset.chk,st=Object.assign({},S.check[id]||{});st.done=i.checked;st.by=me;st.at=Date.now();writeDoc('check',id,st);if(i.checked)toast(me==='b'?'🌸 Sorted!':'✅ Sorted')}});
 

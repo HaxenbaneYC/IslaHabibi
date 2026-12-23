@@ -311,6 +311,7 @@ html.opening body::before{content:'';position:fixed;inset:0;z-index:40;backgroun
 .in-body .eye{transform-origin:50% 29px;animation:inlids 3.1s infinite}@keyframes inlids{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
 .in-bush{position:absolute;left:-1px;right:-1px;bottom:-1px;height:60px;transform-origin:50% 100%;transform:scaleY(.2);transition:transform .3s}.in-pal.on .in-bush{transform:none}
 /* tapped: a jump for joy, then gone */
+.tick{position:absolute;inset:0;z-index:5;cursor:pointer;-webkit-tap-highlight-color:transparent}.ci,.done,.hm-all,.hm-days [data-day]{position:relative}.del{position:relative;z-index:6}.tick input{position:absolute;left:0;top:0;width:1px;height:1px;margin:0;visibility:hidden}.in-pal.dolphin .tick{top:-18px}
 .in-peek.bye{pointer-events:none!important}
 .in-pal.on .in-peek.bye .in-body{animation:inbye .75s ease-in both;overflow:visible;clip-path:none}
 .in-peek.bye .in-bush,.in-peek.bye .in-foam{animation:inbush .35s .3s ease-in both}
@@ -840,6 +841,7 @@ var ACTS=[
 // ---------- local prefs (this phone only) ----------
 // ---------- this phone's prefs ----------
 var KEY='isla_v1';
+var TICK='<label class="tick" aria-hidden="true"><input type="checkbox" switch tabindex="-1" onclick="event.stopPropagation()"></label>';      // see haptic()
 var LS={};try{LS=JSON.parse(localStorage.getItem(KEY+'_prefs')||'{}')||{}}catch(e){LS={}}
 function lsSave(){try{localStorage.setItem(KEY+'_prefs',JSON.stringify(LS))}catch(e){}}
 var me=LS.me==='b'||(!LS.me&&/[?&]me=b\b/.test(location.search))?'b':'a';      // her gift link opens as her
@@ -938,14 +940,14 @@ function renderFood(){var areas=['All','Cebu','El Nido','Siargao'];
  var list=FOOD.filter(function(f){return fFilter==='All'||f.a===fFilter});
  document.getElementById('foodlist').innerHTML=list.map(foodCard).join('')}
 function foodCard(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
-  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate</label></div>'+
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate'+TICK+'</label></div>'+
   '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips([FOODGO[f.n],'💰 '+f.p])+btns(f)+'</div>'}
 document.getElementById('foodfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fFilter=b.dataset.a;renderFood()});
 function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];return t&&t.done}).length;
  document.getElementById('actcount').textContent='✅ '+done+' of '+ACTS.length+' done together';document.getElementById('actbar').style.width=(done/ACTS.length*100)+'%';
  var groups=[['Cebu','🛬'],['El Nido','🏖️'],['Siargao','🏄']];
  document.getElementById('actlist').innerHTML=groups.map(function(g){return '<h3>'+g[1]+' '+g[0]+'</h3>'+ACTS.filter(function(a){return a.a===g[0]}).map(function(a){var k='a-'+a.id,t=S.ticks[k],on=!!(t&&t.done);
-  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips((ACTGO[a.id]||[]).concat(a.c||[]))+btns(a)+'</div>'}).join('')}).join('')}
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done'+TICK+'</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips((ACTGO[a.id]||[]).concat(a.c||[]))+btns(a)+'</div>'}).join('')}).join('')}
 
 // ---------- checklist (shared) ----------
 var CHK=[
@@ -994,7 +996,7 @@ function fmtDate(t){try{return new Date(t).toLocaleDateString(undefined,{day:'nu
 function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
  return '<label class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
   (due?'<div class="due">⏰ '+esc(due)+'</div>':'')+(on?'<div class="meta">✓ '+esc(nm(st.by))+(st.at?' · '+fmtDate(st.at):'')+'</div>':'')+'</div>'+
-  (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+'</label>'}
+  (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+TICK+'</label>'}
 function renderChecklist(){
  var all=[];CHK.forEach(function(g){g.items.forEach(function(it){all.push(it[0])})});Object.keys(S.custom).forEach(function(k){all.push(k)});
  var done=all.filter(function(k){return S.check[k]&&S.check[k].done});
@@ -1017,14 +1019,18 @@ document.getElementById('addbtn').addEventListener('click',function(){var i=docu
  var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
 document.getElementById('addtext').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('addbtn').click()});
 
-// haptic tap: Android uses vibrate; iPhone (iOS 18+) gets the system tick from toggling a hidden switch
-var hapEl=null;
-function haptic(){try{if(navigator.vibrate&&navigator.vibrate(12))return;
+// haptic tap. Android really vibrates. An iPhone only gives its one light system tick (a web app cannot make it stronger), and since iOS 26.5
+// only when a finger itself flips a switch, no longer when code does. So TICK, a clear label, lies over a button or a row and hands the finger's own tap to a hidden switch.
+var hapEl=null,ticked=0;
+document.addEventListener('click',function(e){if(e.isTrusted&&e.target.closest('.tick'))ticked=Date.now()},true);
+function haptic(){try{if(navigator.vibrate&&navigator.vibrate(18))return;
+ if(Date.now()-ticked<400)return;                    // the finger did it already: never two
  if(!hapEl){hapEl=document.createElement('label');hapEl.setAttribute('aria-hidden','true');hapEl.style.cssText='position:fixed;left:-9999px;top:0;width:1px;height:1px;overflow:hidden';
   var i=document.createElement('input');i.type='checkbox';i.setAttribute('switch','');i.tabIndex=-1;hapEl.appendChild(i);document.body.appendChild(hapEl)}
  hapEl.click()}catch(e){}}
-// shared change handler for all tick boxes
-document.addEventListener('change',function(e){var i=e.target;if(i.dataset.tick||i.dataset.chk)haptic();
+// shared change handler for all tick boxes. A tap on a row lands on TICK: its real box follows a moment later, because the list is drawn anew and an iPhone needs the switch to stay until it has ticked
+document.addEventListener('change',function(e){var i=e.target,w=i.closest('.tick');if(w){var x=w.parentNode.querySelector('[data-chk],[data-tick]');if(x)setTimeout(function(){x.click()},0);return}
+ if(i.dataset.tick||i.dataset.chk)haptic();
  if(i.dataset.tick){var k=i.dataset.tick;writeDoc('ticks',k,i.checked?{done:true,by:me,at:Date.now()}:{done:false,by:me,at:Date.now()});if(i.checked)toast(me==='b'?'🐬 Yay!':'🤙 Nice');}
  else if(i.dataset.chk){var id=i.dataset.chk,st=Object.assign({},S.check[id]||{});st.done=i.checked;st.by=me;st.at=Date.now();writeDoc('check',id,st);if(i.checked)toast(me==='b'?'🌸 Sorted!':'✅ Sorted')}});
 
@@ -1295,7 +1301,7 @@ var Home=(function(){
     K=Intro.kit;
     root.innerHTML='<div class="hm-imgs" aria-hidden="true"></div><div class="hm-shade" aria-hidden="true"></div><canvas class="hm-path" aria-hidden="true"></canvas><div class="hm-over"></div>'+
       '<div class="hm-bar"><button class="hm-rd" id="hm-me"></button><div class="hm-ttl" id="hm-ttl"></div><button class="hm-rd" id="hm-list" aria-label="Open the day plan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg></button></div>'+
-      '<div class="hm-dock"><button class="hm-all" id="hm-all" aria-label="See the whole trip"><span aria-hidden="true">🌏</span></button><div class="hm-days" id="hm-days" role="group" aria-label="Days"></div></div>'+
+      '<div class="hm-dock"><button class="hm-all" id="hm-all" aria-label="See the whole trip"><span aria-hidden="true">🌏</span>'+TICK+'</button><div class="hm-days" id="hm-days" role="group" aria-label="Days"></div></div>'+
       '<div class="hm-card" id="hm-card" role="dialog" aria-hidden="true" aria-labelledby="hm-name"><div class="hm-grip"><s aria-hidden="true"></s><b class="hm-no" id="hm-no"></b><div><h2 id="hm-name"></h2><div class="legend" id="hm-date"></div></div><button class="hm-x" id="hm-x" aria-label="Back to the map">✕</button></div><div class="hm-in" id="hm-in"></div></div>';
     art=$('.hm-imgs');over=$('.hm-over');ink=$('.hm-path');card=$('.hm-card');inn=$('.hm-in');strip=$('.hm-days');card.inert=true;
     Object.keys(MAPS).forEach(function(n){var e=document.createElement('img'),m=MAPS[n];e.alt='';e.decoding='async';e.draggable=false;e.dataset.map=n;e.style.width=m.w+'px';e.style.height=m.h+'px';art.appendChild(e);imgs[n]={el:e,b:m.merc,w:m.w,state:0}});
@@ -1307,7 +1313,7 @@ var Home=(function(){
     over.addEventListener('click',function(e){var b=e.target.closest('.hm-lv');if(b){haptic();open(+b.dataset.day);return}
       b=e.target.closest('.hm-grp');if(b){haptic();fly(fits[b.dataset.isle]);return}
       var h=e.target.closest('.in-head');if(h){K.buzz(true);K.pop(h,'hey');K.hearts(h)}});
-    inn.addEventListener('click',function(e){var b=e.target.closest('[data-win]');if(b){won(b.dataset.win);return}var g=e.target.closest('[data-go]');if(g)open(+g.dataset.go)});
+    inn.addEventListener('click',function(e){var b=e.target.closest('[data-win]');if(b){var k=b.dataset.win;setTimeout(function(){if(day>=0)won(k)},0);return}var g=e.target.closest('[data-go]');if(g)open(+g.dataset.go)});
     document.addEventListener('keydown',function(e){if(!live||/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='Escape'&&day>=0)shut();else if(day<0){var d={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
       if(d)fly(limit({x:cam.x+d[0]*cam.w*.4,y:cam.y+d[1]*cam.w*.4,w:cam.w}),250);else if(e.key==='+'||e.key==='-')fly(sharp(limit({x:cam.x,y:cam.y,w:cam.w*(e.key==='+'?.6:1.6)})),250)}});
     window.addEventListener('resize',function(){if(live)layout(true)});
@@ -1318,7 +1324,7 @@ var Home=(function(){
     var n=now(),b=$('#hm-me'),t=$('#hm-ttl'),own=line(me);b.innerHTML=PET[me];b.setAttribute('aria-label','You are '+nm(me)+'. Switch to '+nm(me==='a'?'b':'a'));
     t.innerHTML=n<0?'<b'+(own?' class="own"':'')+'>'+esc(own||'Hey '+nm(me))+'</b><span>12–22 May 2027</span>':n>10?'<b>Trip done 🤙</b><span>Salamat!</span>':'<b>Day '+(n+1)+' of 11</b><span>'+date(n)+' · '+ISL[LV[n][1]].n+'</span>';
     var at=strip.scrollLeft;strip.innerHTML=['cebu','elnido','siargao','dubai'].map(function(k){return '<div class="hm-g" data-isle="'+k+'"><small aria-hidden="true">'+(k==='dubai'?'Home':ISL[k].n)+'</small><div>'+days(k).map(function(i){var s=state(i);
-      return '<button data-day="'+i+'" class="'+s+'" aria-label="Day '+(i+1)+', '+LV[i][0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><i>'+(i===10?'🏠':i+1)+'</i></button>'}).join('')+'</div></div>'}).join('');strip.scrollLeft=at;mine(true);
+      return '<button data-day="'+i+'" class="'+s+'" aria-label="Day '+(i+1)+', '+LV[i][0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><i>'+(i===10?'🏠':i+1)+'</i>'+TICK+'</button>'}).join('')+'</div></div>'}).join('');strip.scrollLeft=at;mine(true);
   }
   function mine(quiet){                                  // the bar follows the map: the island in view lights up and rolls into sight
     [].forEach.call(strip.children,function(e){var v=e.dataset.isle===isle;if(v&&(!e.classList.contains('on')||quiet)){var x=now()<0&&isle==='dubai'?0:e.offsetLeft+e.offsetWidth/2-strip.clientWidth/2;if(strip.scrollTo&&!quiet&&!RM)strip.scrollTo({left:x,behavior:'smooth'});else strip.scrollLeft=x}e.classList.toggle('on',v)})}
@@ -1329,10 +1335,10 @@ var Home=(function(){
   function stars(k){var n=now();return days(k).map(function(i){return i<n?'★':'☆'}).join('')}
   function populate(){
     over.innerHTML='';items=[];lev={};grp={};folks={};face=null;var n=now();
-    LV.forEach(function(l,i){var s=state(i),o=lev[i]=add('hm-stop '+s,'<button class="hm-lv" data-day="'+i+'" aria-label="Day '+(i+1)+', '+l[0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><span class="hm-ball">'+(i===10?'🏠':i+1)+(s==='past'?STAR:'')+'</span><span class="hm-nm">'+l[0]+'</span></button>',mc([l[2],l[3]]));o.isle=l[1];o.lv=i});
+    LV.forEach(function(l,i){var s=state(i),o=lev[i]=add('hm-stop '+s,'<button class="hm-lv" data-day="'+i+'" aria-label="Day '+(i+1)+', '+l[0]+', '+date(i)+(s==='past'?', done':s==='now'?', today':'')+'"><span class="hm-ball">'+(i===10?'🏠':i+1)+(s==='past'?STAR:'')+'</span><span class="hm-nm">'+l[0]+'</span>'+TICK+'</button>',mc([l[2],l[3]]));o.isle=l[1];o.lv=i});
     if(n<0){var pin=add('in-pin','<b></b>',mc(WAIT));pin.isle='dubai';lev.wait=add('hm-stop','<span class="hm-sign">'+esc(headline())+'</span>',mc(WAIT));lev.wait.isle='dubai'}
-    Object.keys(ISL).forEach(function(k){var d=days(k),p=[0,1].map(function(m){return d.reduce(function(s,i){return s+lev[i].p[m]},0)/d.length}),g=ISL[k],o=grp[k]=add('hm-group '+g.tag,'<button class="hm-grp" data-isle="'+k+'" aria-label="Zoom in on '+g.n+'"><b></b><span>'+g.n+'<small aria-hidden="true">'+(k==='dubai'?'':stars(k))+'</small></span></button>',p);o.group=k});
-    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'};
+    Object.keys(ISL).forEach(function(k){var d=days(k),p=[0,1].map(function(m){return d.reduce(function(s,i){return s+lev[i].p[m]},0)/d.length}),g=ISL[k],o=grp[k]=add('hm-group '+g.tag,'<button class="hm-grp" data-isle="'+k+'" aria-label="Zoom in on '+g.n+'"><b></b><span>'+g.n+'<small aria-hidden="true">'+(k==='dubai'?'':stars(k))+'</small></span>'+TICK+'</button>',p);o.group=k});
+    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span>'+TICK+'</button>'};
     face=add('in-face hm-face','<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>',[0,0]);face.at=n<0?'wait':Math.min(n,10);face.isle=here();
     plane=add('in-plane hm-plane','<img src="map/plane.webp" alt="">',[0,0]);road();
   }
@@ -1482,7 +1488,7 @@ var Home=(function(){
     var b=lev[i]&&lev[i].el.querySelector('button');if(b&&(back||document.activeElement===document.body))b.focus({preventScroll:true});back=null;
   }
   function duel(i){var w=S.ticks['d-'+(i+1)],s={a:0,b:0};LV.forEach(function(l,j){var t=S.ticks['d-'+(j+1)];if(t&&s[t.win]!=null)s[t.win]++});w=w&&w.win||'';
-    return '<h3>⚔️ The duel</h3><div class="card hm-duel"><p>'+DUEL[i]+'</p><div class="hm-win" role="group" aria-label="Who won?">'+['a','b'].map(function(k){return '<button data-win="'+k+'" aria-pressed="'+(w===k)+'"'+(w===k?' class="on"':'')+'>'+PET[k]+'<span>'+esc(nm(k))+'</span>'+(w===k?'<em>👑</em>':'')+'</button>'}).join('')+'</div>'+
+    return '<h3>⚔️ The duel</h3><div class="card hm-duel"><p>'+DUEL[i]+'</p><div class="hm-win" role="group" aria-label="Who won?">'+['a','b'].map(function(k){return '<button data-win="'+k+'" aria-pressed="'+(w===k)+'"'+(w===k?' class="on"':'')+'>'+PET[k]+'<span>'+esc(nm(k))+'</span>'+(w===k?'<em>👑</em>':'')+TICK+'</button>'}).join('')+'</div>'+
       '<div class="legend">'+(w?'Tap again to undo.':'Tap who won.')+' Score: '+esc(nm('a'))+' '+s.a+' · '+esc(nm('b'))+' '+s.b+'</div></div>'}
   function fill(){
     var x=DAYS[day],at=inn.scrollTop,food=FOOD.filter(function(f){return f.day===day+1});$('#hm-no').className='hm-no '+state(day);$('#hm-no').textContent=day===10?'🏠':day+1;$('#hm-name').textContent=LV[day][0];$('#hm-date').textContent=x.d;
@@ -1562,7 +1568,7 @@ var Intro=(function(){
   var woke=false,purr=null;             // the phone allows sound · the propeller's sound
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
-  function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
+  function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([30,30,60]))return;haptic()}catch(e){}}   // Android: a real buzz; iPhone: the system tick
   function clamp(x,a,b){return x<a?a:x>b?b:x}
   function mix(a,b,t){return a+(b-a)*t}
   function seg(t,a,b){return clamp((t-a)/(b-a),0,1)}
@@ -1592,7 +1598,7 @@ var Intro=(function(){
 
   // ---- the present: her first tap opens it, and that tap is also what lets an iPhone play the song ----
   var gift=false;
-  function GIFT(){return '<button class="in-gift" id="in-gift" aria-label="A present for '+esc(nm('b'))+'. Tap to open"><span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
+  function GIFT(){return '<button class="in-gift" id="in-gift" aria-label="A present for '+esc(nm('b'))+'. Tap to open">'+TICK+'<span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
     '<svg viewBox="0 0 200 200"><g class="box"><path fill="#ff4f8b" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M28 88H172V178Q172 188 162 188H38Q28 188 28 178z"/><path fill="#ffd45e" d="M86 88H114V186H86z"/><path fill="#d93a76" opacity=".45" d="M31 88H169V102H31z"/></g>'+
     '<g class="lid"><path fill="#ff6da0" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M20 60H180Q184 60 184 64V88Q184 92 180 92H20Q16 92 16 88V64Q16 60 20 60z"/><path fill="#ffd45e" d="M84 62H116V90H84z"/><path fill="#ffd45e" stroke="#b86a00" stroke-width="5" stroke-linejoin="round" d="M100 58Q58 60 52 38Q50 14 74 18Q96 24 100 58zM100 58Q142 60 148 38Q150 14 126 18Q104 24 100 58z"/><circle cx="100" cy="56" r="10" fill="#ffe680" stroke="#b86a00" stroke-width="5"/></g></svg></span><span class="in-gh">Tap to open</span></button>'}
   function unwrap(){var g=$('#in-gift');if(!g||g.classList.contains('open'))return;Song.opening();buzz(true);g.classList.add('open');hearts(g.querySelector('.in-gb'));
@@ -1611,7 +1617,7 @@ var Intro=(function(){
           '<span class="in-chev" aria-hidden="true"><i></i><i></i><i></i></span><span class="in-goal" aria-hidden="true"><i>'+ART.palm+'</i></span>'+
           '<button class="in-knob" id="in-yes" aria-label="YES, swipe right"><span>YES</span></button></div>'+
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
-      '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
+      '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️'+TICK+'</button>'+
       '<button class="in-skip" id="in-skip">Skip</button>'+(gift?GIFT():'');
     document.body.appendChild(root);behind(true);(gift?$('#in-gift'):$('#in-yes')).focus({preventScroll:true});if(gift)$('#in-gift').addEventListener('click',unwrap);Song.load(1);
     $('#in-skip').addEventListener('click',finish);
@@ -1801,7 +1807,7 @@ var Intro=(function(){
     P.pin={};['DXB','CEB','ENI','IAO'].forEach(function(k){P.pin[k]=add('in-pin','<b></b>',at(k))});
     P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
       IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO'))};
-    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
+    var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span>'+TICK+'</button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
     // the faces stand where the trip is today: Cebu before it starts and on day 1, then El Nido, then Siargao
     P.now=todayIdx>=1&&todayIdx<=4?'ENI':todayIdx>=5&&todayIdx<=9?'GL':'CEB';P.faceS=add('in-face',F,at(P.now));
     P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
@@ -1847,7 +1853,7 @@ var Intro=(function(){
   // They are there the moment the plane lands, at random places far from each other, and stay until tapped: a buzz, hearts, gone.
   // When the last one is found, a new group turns up somewhere else.
   var faunaAt=0,round=0,again=0,NAMES={capy:'Capybara',quok:'Quokka',dolphin:'Dolphin',turtle:'Turtle'};
-  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+'</button>'}
+  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+TICK+'</button>'}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   function gather(){
     var c=stage==='map'?P.ph:cam,k=VW/c.w,sc=function(p){return [(p.x-c.cx)*k+VW/2,(p.y-c.cy)*k+VH/2]},busy=[[VW-96,0,VW,70],[VW/2-105,VH-130,VW/2+105,VH]];
