@@ -139,7 +139,7 @@ self.addEventListener("fetch", e => {{
 
 def main():
     ih = icon_hash()
-    css, body, app, sync, intro = read('style.css'), read('body.html'), read('app.js'), read('sync.js'), read('intro.js')
+    css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js')
     body = body.replace('__LOGO__', logo_uri())
     page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css) + body + TAIL.format(app=app, sync=sync, intro=intro)
     (DOCS / 'index.html').write_text(page, encoding='utf-8')

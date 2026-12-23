@@ -63,8 +63,10 @@ h3{font-size:16px;margin:16px 2px 6px}
 .stop .tm{font-size:12px;font-weight:800;color:var(--acc);text-transform:uppercase;letter-spacing:.04em}
 .stop .n{font-weight:700;font-size:16px}
 .stop .d{font-size:14.5px}
+.hopline{font-size:12.5px;color:var(--mute);padding:0 12px;margin:10px 0 -2px;white-space:nowrap}   /* travel time between two stops */
 .chips{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:12.5px;padding:3px 9px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+[data-fly] .chip{white-space:nowrap}
 .btns{margin-top:8px;display:flex;flex-wrap:wrap;gap:10px 6px}
 .btn{font-size:13px;font-weight:650;text-decoration:none;color:var(--acc);border:1.5px solid var(--acc);border-radius:10px;padding:6px 10px;background:transparent;display:inline-flex;align-items:center;min-height:34px;position:relative}
 .btn::after{content:"";position:absolute;inset:-5px -2px}
@@ -413,6 +415,7 @@ document.getElementById('boot-reload').addEventListener('click',function(){var p
       <div class="hotel"><div class="tier">⭐ OPTION 1 · EASIEST</div></div>
       <div class="n"><b>Emirates direct Dubai ⇄ Cebu</b></div>
       <div class="d">🕒 Leave ~03:00 → land Cebu ~16:00<br>🔙 Back ~17:30 → Dubai ~01:15</div>
+      <div data-fly="ek"></div>
       <div class="chips"><span class="chip">💰 ~AED 3,000–4,000 return pp</span><span class="chip">✅ 2 fewer flights</span></div>
       <div class="btns"><a class="btn solid" href="https://www.emirates.com">🔗 Emirates</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20DXB%20to%20CEB%20on%202027-05-12%20returning%202027-05-22">🔎 Google Flights</a></div>
     </div>
@@ -420,6 +423,7 @@ document.getElementById('boot-reload').addEventListener('click',function(){var p
       <div class="hotel"><div class="tier">💸 OPTION 2 · CHEAPER</div></div>
       <div class="n"><b>Cebu Pacific direct Dubai ⇄ Manila, then Manila ⇄ Cebu</b></div>
       <div class="d">🗓️ Flies Tue/Thu/Sat/Sun, which fits ✅: out <b>Tue 11 night</b> (lands Manila Wed 12 midday), back <b>Sat 22</b>.<br>⚠️ 3 flights on the last day (Siargao → Cebu → Manila → Dubai). Book everything on one ticket.</div>
+      <div data-fly="cebpac"></div>
       <div class="chips"><span class="chip">💰 ~AED 2,300–2,800 pp incl. Manila–Cebu</span><span class="chip">💡 saves ~AED 1,000</span></div>
       <div class="btns"><a class="btn solid" href="https://www.cebupacificair.com">🔗 Cebu Pacific</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20DXB%20to%20MNL%20on%202027-05-11%20returning%202027-05-22">🔎 Google Flights</a></div>
     </div>
@@ -427,9 +431,9 @@ document.getElementById('boot-reload').addEventListener('click',function(){var p
   <div class="card">
     <b>🇵🇭 Inside the Philippines</b>
     <table>
-      <tr><td>🗓️ Thu 13</td><td>🛫 Cebu → El Nido (~1h45) · <b>afternoon flight</b>, after shooting</td><td class="r">~AED 300–880</td></tr>
-      <tr><td>🗓️ Mon 17</td><td>🛫 El Nido → Cebu → Siargao</td><td class="r">~AED 430–1,190</td></tr>
-      <tr><td>🗓️ Sat 22</td><td>🛫 Siargao → Cebu (earliest flight)</td><td class="r">~AED 130–310</td></tr>
+      <tr><td>🗓️ Thu 13</td><td>🛫 Cebu → El Nido · <b>afternoon flight</b>, after shooting<div data-fly="thu"></div></td><td class="r">~AED 300–880</td></tr>
+      <tr><td>🗓️ Mon 17</td><td>🛫 El Nido → Cebu → Siargao<div data-fly="mon"></div></td><td class="r">~AED 430–1,190</td></tr>
+      <tr><td>🗓️ Sat 22</td><td>🛫 Siargao → Cebu (earliest flight)<div data-fly="sat"></div></td><td class="r">~AED 130–310</td></tr>
     </table>
     <div class="legend">🧳 Small propeller planes have tight bag limits, so add checked bags when you book.</div>
     <div class="btns"><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20CEB%20to%20ENI%20on%202027-05-13">🔎 Cebu → El Nido</a><a class="btn" href="https://www.google.com/travel/flights?q=Flights%20from%20CEB%20to%20IAO%20on%202027-05-17">🔎 Cebu → Siargao</a></div>
@@ -514,6 +518,102 @@ document.getElementById('boot-reload').addEventListener('click',function(){var p
 
 <script>
 (function(){
+// ---------- travel times ----------
+// The three places every time starts from. When a hotel is booked, change the name here,
+// then check the minutes in the block with the same key (cebu / elnido / siargao) below: they belong to that spot.
+var BASE={
+ cebu:'Mactan beach',        // hotel not booked yet
+ elnido:'Laya',              // Laya El Nido, Corong Corong
+ siargao:'General Luna'      // town centre; hotel not booked yet
+};
+// Every number was looked up in Dec 2026: published times first; "map" = road distance on OpenStreetMap x 1.4, because
+// that is how much longer the published times on these islands are. Rounded to 5 min. No reliable time = left out (NOTIME).
+function go(i,m,b){return i+' ~'+m+' min from '+BASE[b]}
+
+// chips on the food cards, from the base of that area
+var FOODGO={
+ "Rico's Lechon (Mactan Promenade)":go('🚗','15–20','cebu'),  // map, 7–10 km
+ 'Kusina ni Maya':go('🛺','15','elnido'),                     // next to the airport; map, 8 km
+ 'Trattoria Altrove':go('🛺','10','elnido'),                  // Corong Corong to town: published 5–15
+ 'Happiness Beach Bar':go('🛺','10','elnido'),
+ 'Big Bad Thai':go('🛺','10','elnido'),
+ 'Bella Vita':go('🚶','10–15','elnido'),                      // map, on foot
+ 'Republica Sunset Bar':go('🚶','5–10','elnido'),             // map, on foot
+ 'Kermit':go('🛵','5','siargao'),
+ 'Shaka':go('🛵','10','siargao'),
+ "Miguel's Taqueria":go('🛵','5','siargao'),
+ 'La Carinderia':go('🛵','5','siargao'),
+ 'Bravo':go('🛵','5','siargao'),
+ 'CEV (Ceviche & Kinilaw)':go('🛵','10','siargao'),
+ 'Harana':go('🛵','10','siargao'),
+ 'Warung':go('🛵','5','siargao'),
+ 'NĀGA':go('🛵','5','siargao'),
+ 'Halika':go('🚶','5','siargao')
+};
+// chips on the activity cards (by id); boat tours and the falls have two parts
+var ACTGO={
+ tourA:['🚐 ~5 min '+BASE.elnido+' → boat','🚤 ~20–30 min to first stop'],
+ tourC:['🚐 ~5 min '+BASE.elnido+' → boat','🚤 ~45 min to first stop'],
+ zip:[go('🛺','5–10','elnido')],
+ atv:['🛵 ~25–30 min '+BASE.elnido+' → falls'],
+ falls:[go('🛵','25–30','elnido'),'🥾 ~30–45 min jungle walk each way'],
+ nacpan:[go('🛵','50','elnido')],
+ cloud9:[go('🛵','10','siargao')],
+ surf1:[go('🛵','10','siargao')],
+ coco:[go('🛵','25','siargao')],
+ swing:[go('🛵','25','siargao')],
+ hop:['⚓ Boat leaves from '+BASE.siargao,'🚤 ~10–15 min to Guyam'],
+ sugba:['🚐 ~45–60 min '+BASE.siargao+' → boat','🚤 ~20–30 min to the lagoon'],
+ pools:[go('🛵','45–60','siargao')],
+ surf2:[go('🛵','10','siargao')],
+ massage:['📍 In '+BASE.siargao]
+};
+// chips on the hotel cards, from the nearest airport
+var AIR=' from the airport';
+var HOTELGO={
+ 'Costabella Tropical Beach Hotel':'🚗 ~20–30 min'+AIR,
+ 'Be Resorts Mactan':'🚗 ~15–20 min'+AIR,
+ 'Mövenpick Hotel Mactan Island':'🚗 ~15–20 min'+AIR,
+ 'Shangri-La Mactan':'🚗 ~15–20 min'+AIR,
+ 'Plantation Bay Resort':'🚗 ~20–30 min'+AIR,
+ 'Crimson Resort & Spa Mactan':'🚗 ~15–20 min'+AIR,
+ 'Laya El Nido':'🛺 ~15–20 min'+AIR,
+ 'Corong Beach Resort':'🛺 ~20 min'+AIR,
+ 'Last Frontier Beach Resort':'🛺 ~15–20 min'+AIR,
+ 'Buko Beach Resort':'🛺 ~20 min'+AIR,
+ 'Frangipani El Nido':'🛺 ~20 min'+AIR,
+ 'Mua Tala Hotel':'🛺 ~20–25 min'+AIR,
+ 'ANGKLA Beach Club (Nacpan)':'🚐 ~30–45 min'+AIR,
+ 'Lagen Island · Cauayan · Pangulasian':'🚤 ~50 min to Lagen'+AIR,
+ 'Siesta Siargao':'🚐 ~45 min'+AIR,
+ 'The Ohm Siargao Resort':'🚐 ~45 min'+AIR,
+ 'Araw Boutique':'🚐 ~40 min'+AIR,
+ 'Kalinaw Resort (near Cloud 9)':'🚐 ~45 min'+AIR
+};
+// the small line above each stop of a day, in the order of DAYS in app.js ('' = no reliable time)
+var DAYGO=[
+ ['✈️ ~8 h 45 from Dubai','🚗 ~15–20 min from your Mactan hotel'],
+ ['📍 Starts at your Mactan hotel','','✈️ ~1 h 45 flight','🛺 ~15–20 min from El Nido airport',go('🛺','15','elnido')],
+ ['📍 Starts at '+BASE.elnido,'🚐 ~5 min to boat · 🚤 ~20–30 min to first stop',go('🛺','10','elnido')],
+ ['🚐 ~5 min to boat · 🚤 ~45 min to first stop','🛺 ~10 min from Corong Corong beach','🛺 ~15 min from Las Cabanas'],
+ ['📍 Starts at '+BASE.elnido,'🛵 ~25–30 min · 🥾 ~30–45 min walk each way','🛵 ~25–30 min from the falls car park','🛵 ~30–35 min from Bucana','🛵 ~50 min from Nacpan'],
+ ['🛺 ~15–20 min to airport · ✈️ ~1 h 45 + ~1 h','🚐 ~45–60 min to '+BASE.siargao+' · 🛺 ~10 min','🛺 ~10 min from Cloud 9'],
+ [go('🛵','10','siargao'),'🚶 ~5 min from Cloud 9',go('🛵','25','siargao'),'🛵 ~5 min from the viewpoint','🛵 ~25 min from Maasin River'],
+ ['⚓ From '+BASE.siargao+' · 🚤 ~10–15 min to Guyam',go('🛵','5','siargao')],
+ ['🚐 ~45–60 min to boat · 🚤 ~20–30 min','🚤 ~20–30 min back · 🚐 ~45 min','🚐 ~45–60 min from the rock pools'],
+ [go('🛵','10','siargao'),'📍 In '+BASE.siargao,go('🛵','10','siargao')],
+ ['🚐 ~45–60 min to airport · ✈️ ~1 h','🚶 ~10–15 min T1 → T2 · ✈️ ~12 h, stops in Clark']
+];
+// flight times (time in the air and on the ground in between, not clock times: Dubai is 4 hours behind)
+var FLYGO={
+ ek:['✈️ Out ~8 h 45 nonstop','✈️ Back ~12 h, stops in Clark'],
+ cebpac:['✈️ Dubai → Manila ~9–9.5 h','✈️ Manila → Dubai ~9–10 h','✈️ Manila ⇄ Cebu ~1 h 35 each way'],
+ thu:['✈️ ~1 h 45'],mon:['✈️ ~1 h 45','✈️ ~1 h'],sat:['✈️ ~1 h']
+};
+// looked for, but no reliable time found: the tests allow only these to have none
+var NOTIME={acts:['gun'],stops:['Outdoor live-fire range by the beach']};
+function leg(t){return t?'<div class="hopline">'+t+'</div>':''}
+
 var Q=function(s){return encodeURIComponent(s)};
 var MAP=function(q){return 'https://www.google.com/maps/search/?api=1&query='+Q(q)};
 var PH=function(q){return 'https://www.google.com/search?tbm=isch&q='+Q(q)};
@@ -555,7 +655,7 @@ var DAYS=[
  {d:'Thu 13 May',t:'Outdoor shooting 🔫 ➜ fly to El Nido 🏖️',tag:'🔫 adrenaline start',s:'🚐 ➜ 🔫 ➜ 🛫 ➜ 🏖️ ➜ 🌅',stops:[
   {i:'🚐',t:'~09:30',n:'Range pickup at your Mactan hotel',d:'Pickup time is confirmed after booking. Check out first and bring your bags; ask the operator to hold them or drop you at the airport after.',c:['🪪 bring passports']},
   {i:'🔫',t:'10:00–11:30',n:'Outdoor live-fire range by the beach',d:'An instructor briefs you, then 30 handgun rounds. Go for the machine gun and shotgun add-ons. Ear and eye protection provided.',c:['💰 ~US$66 base','➕ machine gun +₱1,000','➕ shotgun +₱2,000','⏱ ~30 min shooting'],v:'Cebu outdoor shooting range live fire',link:['Book (Waug)','https://www.waug.com/en/activities/123189']},
-  {i:'🛫',t:'Afternoon',n:'Cebu → El Nido',d:'Book the afternoon flight so the range fits in the morning. ~1h45 on a small propeller plane. Laya is ~10 min from the airport.',c:['🛺 ~₱300']},
+  {i:'🛫',t:'Afternoon',n:'Cebu → El Nido',d:'Book the afternoon flight so the range fits in the morning. ~1h45 on a small propeller plane.',c:['🛺 ~₱300']},
   {i:'🏖️',t:'~17:00',n:'Check in at Laya El Nido',d:'Beachfront, pool, beach bar. Ask the front desk to book your island tours now. Sunset drink at the beach bar.',q:'Laya El Nido Corong Corong'},
   {i:'🍛',t:'Dinner',n:'Kusina ni Maya',d:'Proper Filipino food: sisig, crispy pata, halo-halo for dessert.',c:['💰 ~₱500 pp'],q:'Kusina ni Maya El Nido'}]},
  {d:'Fri 14 May',t:'Tour A: the famous lagoons 🛶',tag:'✅ weekday, before the Eid crowds',s:'🚐 ➜ 🚤 ➜ 🛶 ➜ 🐠 ➜ 🍕',stops:[
@@ -600,7 +700,7 @@ var DAYS=[
 
 var FOOD=[
  {e:'🐷',n:"Rico's Lechon (Mactan Promenade)",a:'Cebu',day:1,vibe:'The famous Cebu roast pig, on the airport road in Mactan. The originator of spicy lechon.',order:['Spicy lechon (the signature), and a plate of regular to compare','Lechon sisig, splashed with their spicy vinegar','Rice + a cold drink'],p:'~₱495 per 250g lechon',q:"Rico's Lechon Mactan Promenade"},
- {e:'🍛',n:'Kusina ni Maya',a:'El Nido',day:2,vibe:'Filipino home cooking in town. Good first proper Filipino dinner.',order:['Sisig (sizzling chopped pork)','Adobo with garlic rice','Halo-halo for dessert'],p:'~₱500 pp',q:'Kusina ni Maya El Nido'},
+ {e:'🍛',n:'Kusina ni Maya',a:'El Nido',day:2,vibe:'Filipino home cooking, out by the airport. Good first proper Filipino dinner.',order:['Sisig (sizzling chopped pork)','Adobo with garlic rice','Halo-halo for dessert'],p:'~₱500 pp',q:'Kusina ni Maya El Nido'},
  {e:'🍕',n:'Trattoria Altrove',a:'El Nido',day:3,vibe:'Upstairs brick-oven pizzeria on Calle Hama, often called the best pizza in El Nido. Expect a queue.',order:['Pancetta con Tartufo pizza','Any seafood pasta (imported pasta, made to order)'],p:'Pizza ~₱650',q:'Trattoria Altrove El Nido'},
  {e:'🥙',n:'Happiness Beach Bar',a:'El Nido',day:4,vibe:'Israeli-Mediterranean on the beach, with swings at the bar.',order:['Mezze plate with hummus + falafel','Chicken schnitzel (~₱400)','Kahlua banana shake'],p:'~₱400–600 pp',q:'Happiness Beach Bar El Nido'},
  {e:'🍝',n:'Bella Vita',a:'El Nido',day:5,vibe:'Italian right on Corong Corong beach, walking distance from Laya. Easy dinner after the ATV day.',order:['Wood-fired pizza or fresh pasta','Sunset cocktail'],p:'~₱600 pp',q:'Bella Vita El Nido Corong Corong'},
@@ -721,7 +821,7 @@ var cur=(todayIdx>=0&&todayIdx<DAYS.length)?todayIdx:0;
 function renderChips(){document.getElementById('daychips').innerHTML=DAYS.map(function(x,i){return '<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+(i===todayIdx?'<span class="today">TODAY</span>':'')+'Day '+(i+1)+' · '+x.d.split(' ').slice(0,2).join(' ')+'</button>'}).join('')}
 function renderDay(){var x=DAYS[cur];
  document.getElementById('dayview').innerHTML='<div class="dayhead"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="num">Day '+(cur+1)+'</span><span class="date">'+x.d+'</span></div><div class="t">'+x.t+'</div><div class="strip" aria-hidden="true">'+x.s+'</div>'+(x.tag?'<span class="tag">'+x.tag+'</span>':'')+'</div>'+
- x.stops.map(function(s){return '<div class="stop"><div class="ic" aria-hidden="true">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('');
+ x.stops.map(function(s,i){return leg(DAYGO[cur][i])+'<div class="stop"><div class="ic" aria-hidden="true">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('');
  renderChips();var b=document.querySelector('#daychips button.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
 document.getElementById('daychips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;renderDay();window.scrollTo(0,0)});
 document.getElementById('prevday').addEventListener('click',function(){if(cur>0){cur--;renderDay();window.scrollTo(0,0)}});
@@ -736,13 +836,13 @@ function renderFood(){var areas=['All','Cebu','El Nido','Siargao'];
  var list=FOOD.filter(function(f){return fFilter==='All'||f.a===fFilter});
  document.getElementById('foodlist').innerHTML=list.map(function(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
   return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate</label></div>'+
-  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips(['💰 '+f.p])+btns(f)+'</div>'}).join('')}
+  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips([FOODGO[f.n],'💰 '+f.p])+btns(f)+'</div>'}).join('')}
 document.getElementById('foodfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fFilter=b.dataset.a;renderFood()});
 function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];return t&&t.done}).length;
  document.getElementById('actcount').textContent='✅ '+done+' of '+ACTS.length+' done together';document.getElementById('actbar').style.width=(done/ACTS.length*100)+'%';
  var groups=[['Cebu','🛬'],['El Nido','🏖️'],['Siargao','🏄']];
  document.getElementById('actlist').innerHTML=groups.map(function(g){return '<h3>'+g[1]+' '+g[0]+'</h3>'+ACTS.filter(function(a){return a.a===g[0]}).map(function(a){var k='a-'+a.id,t=S.ticks[k],on=!!(t&&t.done);
-  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips(a.c)+btns(a)+'</div>'}).join('')}).join('')}
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips((ACTGO[a.id]||[]).concat(a.c||[]))+btns(a)+'</div>'}).join('')}).join('')}
 
 // ---------- checklist (shared) ----------
 var CHK=[
@@ -833,7 +933,9 @@ function renderPrep(){document.getElementById('prepfilter').innerHTML=PREP.map(f
 document.getElementById('prepfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pFilter=b.dataset.p;renderPrep()});
 document.getElementById('hotels').innerHTML=HOTELS.map(function(a){
  return '<div class="card"><b>'+a.area+'</b><div class="legend">'+a.note+'</div></div><div class="grid2">'+a.list.map(function(h){
-  return '<div class="card hotel'+(h.pick?' pick':'')+'"><div class="tier">'+h.tier+'</div><div class="n">'+h.n+'</div><div class="legend">'+h.p+'</div>'+btns({q:h.q,link:['Booking.com',BK(h.bk)]})+'</div>'}).join('')+'</div>'}).join('');
+  return '<div class="card hotel'+(h.pick?' pick':'')+'"><div class="tier">'+h.tier+'</div><div class="n">'+h.n+'</div><div class="legend">'+h.p+'</div>'+chips([HOTELGO[h.n]])+btns({q:h.q,link:['Booking.com',BK(h.bk)]})+'</div>'}).join('')+'</div>'}).join('');
+
+document.querySelectorAll('[data-fly]').forEach(function(e){e.innerHTML=chips(FLYGO[e.dataset.fly])});
 
 // ---------- tabs + hash ----------
 var VIEWS=['plan','food','acts','check','info'];

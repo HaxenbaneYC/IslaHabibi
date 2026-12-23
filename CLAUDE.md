@@ -7,7 +7,10 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - One self-contained page. **Edit `src/`, never `docs/index.html`.** `python3 build.py` writes `docs/`
   (index.html, sw.js with a fresh version stamp, manifest, `?v=` icon hash).
 - `src/style.css`, `src/body.html` (markup), `src/app.js` (trip data: DAYS, FOOD, ACTS, CHK, HOTELS + UI),
-  `src/sync.js` (GitHub sync). Build wraps app.js + sync.js in one IIFE.
+  `src/sync.js` (GitHub sync), `src/travel.js` (travel times). Build wraps travel.js + app.js + sync.js + intro.js in one IIFE.
+- Travel times: `BASE` at the top of `src/travel.js` holds the three starting points; a new hotel = change the name there and re-check the minutes
+  of that block. Always "~", rounded to 5 min, looked up (sources in `art/TRAVEL.md`), never guessed; no reliable time = left out and listed in `NOTIME`.
+  `DAYGO` follows the order of `DAYS`: adding or moving a stop means adding or moving its line. Tests check every card has one.
 - Hosted on GitHub Pages: `main` / `docs` → https://haxenbaneyc.github.io/IslaHabibi/ (path is case-sensitive).
 - Icons: `art/icon-pixel.png` (112×112 pixel-art master, snapped from ChatGPT art) → `python3 make_icons.py`.
 

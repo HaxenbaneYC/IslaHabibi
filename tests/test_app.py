@@ -9,6 +9,7 @@ import base64
 import datetime
 import json
 import pathlib
+import re
 import threading
 import http.server
 import functools
@@ -69,6 +70,51 @@ def main():
                 if w == 390: pg.screenshot(path=str(SHOTS / f'{tab}-{w}.png'))
             ctx.close()
         print('layout ok at 320/360/390/430')
+
+        # 1a. travel times: on every stop, food card, activity, hotel and flight (or on the short list of places without a reliable time),
+        #     always with "~", rounded to 5 minutes, and on one line at 320 px in both themes, light and dark
+        LINES = '''() => [...document.querySelectorAll('.hopline,.chip')].filter(e => e.getBoundingClientRect().width).filter(e => {
+          const r = document.createRange(); r.selectNodeContents(e); const b = r.getBoundingClientRect(), one = parseFloat(getComputedStyle(e).fontSize) * 2;
+          return /~|📍|⚓/.test(e.textContent) && /✈️|🚗|🛺|🛵|🚐|🚤|🥾|🚶|📍|⚓/.test(e.textContent) && !/₱|AED|\\$/.test(e.textContent) && (b.height > one || b.right > innerWidth - 8) }).map(e => e.textContent)'''
+        src = (ROOT / 'src' / 'travel.js').read_text(encoding='utf-8')
+        no_acts = json.loads(re.search(r"NOTIME=\{acts:(\[.*?\])", src).group(1).replace("'", '"'))
+        no_stops = json.loads(re.search(r"NOTIME=.*stops:(\[.*?\])", src).group(1).replace("'", '"'))
+        GO = r'(~\d|📍 (In|Starts at) |⚓ )'
+        for scheme in ('light', 'dark'):
+            for who in ('a', 'b'):
+                ctx = b.new_context(viewport={'width': 320, 'height': 700}, color_scheme=scheme, service_workers='block')
+                pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
+                pg.goto(base + '#plan'); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))"); pg.reload()
+                said = []
+                for day in range(11):
+                    pg.click(f'#daychips button[data-i="{day}"]')
+                    stops = pg.evaluate('''[...document.querySelectorAll('#dayview .stop')].map(s => [s.querySelector('.n').textContent, s.previousElementSibling.matches('.hopline') ? s.previousElementSibling.textContent : ''])''')
+                    for name, t in stops:
+                        assert (name in no_stops) if not t else re.search(GO, t), f'day {day + 1}, {name}: {t!r}'
+                    said += [t for _, t in stops]
+                    assert pg.evaluate("getComputedStyle(document.querySelector('.hopline')).borderTopWidth") == '0px', 'the travel line looks like a card'
+                    assert not pg.evaluate(LINES), (scheme, who, day + 1, pg.evaluate(LINES))
+                for tab, card in (('food', '.fc'), ('acts', '.fc'), ('info', '.hotel')):
+                    pg.goto(base + '#' + tab); pg.wait_for_timeout(100)
+                    if tab == 'info':
+                        assert pg.locator('#prep-flights [data-fly] .chip').count() == 9, 'flight times missing'
+                        said += pg.locator('#prep-flights [data-fly] .chip').all_text_contents()
+                        assert not pg.evaluate(LINES), (scheme, who, 'flights', pg.evaluate(LINES))
+                        cut = pg.evaluate('''[...document.querySelectorAll('#prep-flights .card')].flatMap(c => [...c.querySelectorAll('td,.chip')].filter(e => e.getBoundingClientRect().right > c.getBoundingClientRect().right - 6).map(e => e.textContent))''')
+                        assert not cut, f'cut off in Flights ({scheme}/{who}): {cut}'
+                        pg.click('#prepfilter button[data-p=stay]')
+                    cards = pg.evaluate('''c => [...document.querySelectorAll(c)].filter(e => e.getBoundingClientRect().width).map(e => [e.querySelector('.n').textContent, [...e.querySelectorAll('.chip')].map(x => x.textContent)])''', card)
+                    assert len(cards) == {'food': 17, 'acts': 16, 'info': 18}[tab], (tab, len(cards))
+                    for name, cs in cards:
+                        go = [c for c in cs if re.search(GO, c) and re.match('[✈🚗🛺🛵🚐🚤🚶📍⚓]', c) and '₱' not in c and '$' not in c]
+                        assert go or (tab == 'acts' and name == 'Outdoor shooting range' and no_acts == ['gun']), f'{tab}: {name} has no travel time ({cs})'
+                        said += go
+                    assert not pg.evaluate(LINES), (scheme, who, tab, pg.evaluate(LINES))
+                for t in said:
+                    assert not re.search(r'(?<![~–\d])\d+(–\d+)? min', t), f'missing ~ in {t}'
+                    assert all(int(n) % 5 == 0 for m in re.findall(r'([\d–]+) min', t) for n in m.split('–')), f'not rounded to 5: {t}'
+                ctx.close()
+        print('travel times ok')
 
         # 1b. every tap target is at least 44x44 (counting an invisible ::after hit area), both profiles
         SMALL = '''() => [...document.querySelectorAll('a,button,select,input:not([type=checkbox]),summary,label.done,label.ci')].filter(e => {

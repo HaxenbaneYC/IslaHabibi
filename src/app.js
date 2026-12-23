@@ -39,7 +39,7 @@ var DAYS=[
  {d:'Thu 13 May',t:'Outdoor shooting 🔫 ➜ fly to El Nido 🏖️',tag:'🔫 adrenaline start',s:'🚐 ➜ 🔫 ➜ 🛫 ➜ 🏖️ ➜ 🌅',stops:[
   {i:'🚐',t:'~09:30',n:'Range pickup at your Mactan hotel',d:'Pickup time is confirmed after booking. Check out first and bring your bags; ask the operator to hold them or drop you at the airport after.',c:['🪪 bring passports']},
   {i:'🔫',t:'10:00–11:30',n:'Outdoor live-fire range by the beach',d:'An instructor briefs you, then 30 handgun rounds. Go for the machine gun and shotgun add-ons. Ear and eye protection provided.',c:['💰 ~US$66 base','➕ machine gun +₱1,000','➕ shotgun +₱2,000','⏱ ~30 min shooting'],v:'Cebu outdoor shooting range live fire',link:['Book (Waug)','https://www.waug.com/en/activities/123189']},
-  {i:'🛫',t:'Afternoon',n:'Cebu → El Nido',d:'Book the afternoon flight so the range fits in the morning. ~1h45 on a small propeller plane. Laya is ~10 min from the airport.',c:['🛺 ~₱300']},
+  {i:'🛫',t:'Afternoon',n:'Cebu → El Nido',d:'Book the afternoon flight so the range fits in the morning. ~1h45 on a small propeller plane.',c:['🛺 ~₱300']},
   {i:'🏖️',t:'~17:00',n:'Check in at Laya El Nido',d:'Beachfront, pool, beach bar. Ask the front desk to book your island tours now. Sunset drink at the beach bar.',q:'Laya El Nido Corong Corong'},
   {i:'🍛',t:'Dinner',n:'Kusina ni Maya',d:'Proper Filipino food: sisig, crispy pata, halo-halo for dessert.',c:['💰 ~₱500 pp'],q:'Kusina ni Maya El Nido'}]},
  {d:'Fri 14 May',t:'Tour A: the famous lagoons 🛶',tag:'✅ weekday, before the Eid crowds',s:'🚐 ➜ 🚤 ➜ 🛶 ➜ 🐠 ➜ 🍕',stops:[
@@ -84,7 +84,7 @@ var DAYS=[
 
 var FOOD=[
  {e:'🐷',n:"Rico's Lechon (Mactan Promenade)",a:'Cebu',day:1,vibe:'The famous Cebu roast pig, on the airport road in Mactan. The originator of spicy lechon.',order:['Spicy lechon (the signature), and a plate of regular to compare','Lechon sisig, splashed with their spicy vinegar','Rice + a cold drink'],p:'~₱495 per 250g lechon',q:"Rico's Lechon Mactan Promenade"},
- {e:'🍛',n:'Kusina ni Maya',a:'El Nido',day:2,vibe:'Filipino home cooking in town. Good first proper Filipino dinner.',order:['Sisig (sizzling chopped pork)','Adobo with garlic rice','Halo-halo for dessert'],p:'~₱500 pp',q:'Kusina ni Maya El Nido'},
+ {e:'🍛',n:'Kusina ni Maya',a:'El Nido',day:2,vibe:'Filipino home cooking, out by the airport. Good first proper Filipino dinner.',order:['Sisig (sizzling chopped pork)','Adobo with garlic rice','Halo-halo for dessert'],p:'~₱500 pp',q:'Kusina ni Maya El Nido'},
  {e:'🍕',n:'Trattoria Altrove',a:'El Nido',day:3,vibe:'Upstairs brick-oven pizzeria on Calle Hama, often called the best pizza in El Nido. Expect a queue.',order:['Pancetta con Tartufo pizza','Any seafood pasta (imported pasta, made to order)'],p:'Pizza ~₱650',q:'Trattoria Altrove El Nido'},
  {e:'🥙',n:'Happiness Beach Bar',a:'El Nido',day:4,vibe:'Israeli-Mediterranean on the beach, with swings at the bar.',order:['Mezze plate with hummus + falafel','Chicken schnitzel (~₱400)','Kahlua banana shake'],p:'~₱400–600 pp',q:'Happiness Beach Bar El Nido'},
  {e:'🍝',n:'Bella Vita',a:'El Nido',day:5,vibe:'Italian right on Corong Corong beach, walking distance from Laya. Easy dinner after the ATV day.',order:['Wood-fired pizza or fresh pasta','Sunset cocktail'],p:'~₱600 pp',q:'Bella Vita El Nido Corong Corong'},
@@ -205,7 +205,7 @@ var cur=(todayIdx>=0&&todayIdx<DAYS.length)?todayIdx:0;
 function renderChips(){document.getElementById('daychips').innerHTML=DAYS.map(function(x,i){return '<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+(i===todayIdx?'<span class="today">TODAY</span>':'')+'Day '+(i+1)+' · '+x.d.split(' ').slice(0,2).join(' ')+'</button>'}).join('')}
 function renderDay(){var x=DAYS[cur];
  document.getElementById('dayview').innerHTML='<div class="dayhead"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="num">Day '+(cur+1)+'</span><span class="date">'+x.d+'</span></div><div class="t">'+x.t+'</div><div class="strip" aria-hidden="true">'+x.s+'</div>'+(x.tag?'<span class="tag">'+x.tag+'</span>':'')+'</div>'+
- x.stops.map(function(s){return '<div class="stop"><div class="ic" aria-hidden="true">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('');
+ x.stops.map(function(s,i){return leg(DAYGO[cur][i])+'<div class="stop"><div class="ic" aria-hidden="true">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('');
  renderChips();var b=document.querySelector('#daychips button.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
 document.getElementById('daychips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;renderDay();window.scrollTo(0,0)});
 document.getElementById('prevday').addEventListener('click',function(){if(cur>0){cur--;renderDay();window.scrollTo(0,0)}});
@@ -220,13 +220,13 @@ function renderFood(){var areas=['All','Cebu','El Nido','Siargao'];
  var list=FOOD.filter(function(f){return fFilter==='All'||f.a===fFilter});
  document.getElementById('foodlist').innerHTML=list.map(function(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
   return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate</label></div>'+
-  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips(['💰 '+f.p])+btns(f)+'</div>'}).join('')}
+  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips([FOODGO[f.n],'💰 '+f.p])+btns(f)+'</div>'}).join('')}
 document.getElementById('foodfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fFilter=b.dataset.a;renderFood()});
 function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];return t&&t.done}).length;
  document.getElementById('actcount').textContent='✅ '+done+' of '+ACTS.length+' done together';document.getElementById('actbar').style.width=(done/ACTS.length*100)+'%';
  var groups=[['Cebu','🛬'],['El Nido','🏖️'],['Siargao','🏄']];
  document.getElementById('actlist').innerHTML=groups.map(function(g){return '<h3>'+g[1]+' '+g[0]+'</h3>'+ACTS.filter(function(a){return a.a===g[0]}).map(function(a){var k='a-'+a.id,t=S.ticks[k],on=!!(t&&t.done);
-  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips(a.c)+btns(a)+'</div>'}).join('')}).join('')}
+  return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+a.e+'</div><div style="flex:1"><div class="n">'+a.n+'</div><div class="sub">'+dayLabel(a.day)+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Done</label></div><div class="d" style="margin-top:6px;font-size:14.5px">'+a.d+'</div>'+chips((ACTGO[a.id]||[]).concat(a.c||[]))+btns(a)+'</div>'}).join('')}).join('')}
 
 // ---------- checklist (shared) ----------
 var CHK=[
@@ -317,7 +317,9 @@ function renderPrep(){document.getElementById('prepfilter').innerHTML=PREP.map(f
 document.getElementById('prepfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;pFilter=b.dataset.p;renderPrep()});
 document.getElementById('hotels').innerHTML=HOTELS.map(function(a){
  return '<div class="card"><b>'+a.area+'</b><div class="legend">'+a.note+'</div></div><div class="grid2">'+a.list.map(function(h){
-  return '<div class="card hotel'+(h.pick?' pick':'')+'"><div class="tier">'+h.tier+'</div><div class="n">'+h.n+'</div><div class="legend">'+h.p+'</div>'+btns({q:h.q,link:['Booking.com',BK(h.bk)]})+'</div>'}).join('')+'</div>'}).join('');
+  return '<div class="card hotel'+(h.pick?' pick':'')+'"><div class="tier">'+h.tier+'</div><div class="n">'+h.n+'</div><div class="legend">'+h.p+'</div>'+chips([HOTELGO[h.n]])+btns({q:h.q,link:['Booking.com',BK(h.bk)]})+'</div>'}).join('')+'</div>'}).join('');
+
+document.querySelectorAll('[data-fly]').forEach(function(e){e.innerHTML=chips(FLYGO[e.dataset.fly])});
 
 // ---------- tabs + hash ----------
 var VIEWS=['plan','food','acts','check','info'];
