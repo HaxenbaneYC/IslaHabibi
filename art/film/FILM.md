@@ -12,7 +12,7 @@
 | 9.8–12.4 | The cloud opens on the UAE map; the plane turns east |
 
 ## Wiring it in
-1. `python3 tools/film.py art/film/dubai-flight-v3.mp4` (tested: works, 13.9 MB at crf 20; use about crf 25 to make it lighter).
+1. Now `python3 tools/fan.py`: it keeps the propeller turning from frame 1, then runs film.py. (Was: `python3 tools/film.py art/film/dubai-flight-v3.mp4`, tested: works, 13.9 MB at crf 20; use about crf 25 to make it lighter).
 2. `SCRUB=2` already fits: the finger opens the gate, starts the propeller and unfolds the wings; the full swipe is the launch.
    A tap alone must not play it.
 3. `object-position` of `.in-full` was set for the scooter clip. This film is 9:16 with both faces near the middle: start from 50% 50%

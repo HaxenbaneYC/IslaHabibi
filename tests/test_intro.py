@@ -217,7 +217,7 @@ def film_trouble(p):
     # the phone refuses sound: play it muted
     pg.evaluate('''() => { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () {
         return this.muted ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); } }''')
-    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); swipe(pg)
+    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); finger(pg)
     pg.wait_for_function("__intro().stage === 'film' && document.querySelector('.in-vid').currentTime > 2"); assert pg.evaluate("document.querySelector('.in-vid').muted")
     pg.click('#in-skip'); pg.wait_for_timeout(500)
     # no map data at all: the app still opens
@@ -319,11 +319,11 @@ def living_map(p):
 
 
 def film_file(p):
-    """The clip was prepared with tools/film.py: every frame under the finger is a keyframe, and the still is frame 1."""
+    """The clip was prepared with tools/fan.py: every frame under the finger is a keyframe, and the still is frame 1."""
     film = DOCS / 'intro' / 'dubai-flight.mp4'; scrub = float(re.search(r'var SCRUB=([\d.]+)', (ROOT / 'src' / 'intro.js').read_text())[1])
     rows = subprocess.run(['ffprobe', '-v', 'error', '-select_streams', 'v', '-show_entries', 'frame=key_frame,pts_time', '-of', 'csv=p=0', film], capture_output=True, text=True, check=True).stdout.split()
     frames = [r.split(',')[:2] for r in rows]; slow = [t for k, t in frames if float(t) <= scrub and k != '1']
-    assert len(frames) > 60 and not slow, ('run tools/film.py on the clip: these frames are slow to jump to', slow[:5])
+    assert len(frames) > 60 and not slow, ('run tools/fan.py on the clip: these frames are slow to jump to', slow[:5])
     pg, base = phone(p); pg.goto(base + '#plan')
     diff = pg.evaluate('''async () => { const v = document.createElement('video'); v.muted = true; v.src = 'intro/dubai-flight.mp4'; await new Promise(r => v.onloadeddata = r);
       const i = new Image(); i.src = 'intro/dubai-flight-first.webp'; await i.decode();
@@ -351,7 +351,82 @@ def hand_over(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
+# An iPhone: a video may only speak once a real tap has started it. A swipe is no tap, and unmuting without one stops the film.
+IPHONE = '''(() => { let tap = false; const ok = new WeakSet(), M = HTMLMediaElement.prototype, play = M.play, d = Object.getOwnPropertyDescriptor(M, 'muted');
+  window.stops = 0; window.addEventListener('click', () => { tap = true; setTimeout(() => tap = false); }, true);
+  Object.defineProperty(Navigator.prototype, 'userActivation', {get: () => ({isActive: tap})});
+  M.play = function () { if (tap) ok.add(this); return this.muted || ok.has(this) ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
+  Object.defineProperty(M, 'muted', {get() { return d.get.call(this); }, set(v) { if (tap) ok.add(this); d.set.call(this, v); if (!v && !this.paused && !ok.has(this)) { stops++; this.pause(); } }}); })()'''
+SPEAKS = "(() => { const v = document.querySelector('.in-vid'); return !v.muted && !v.paused && v.currentTime > .2; })()"
+FAN = "(() => { const f = document.querySelector('.in-fan'), m = new DOMMatrix(getComputedStyle(f).transform); return getComputedStyle(f).display === 'none' ? null : Math.round(Math.atan2(m.b, m.a) * 57.3); })()"
+
+
+def finger(pg, to=1.0, lift=True):
+    """The same swipe with a real finger, which unlike the mouse leaves no click behind."""
+    k = pg.locator('#in-yes').bounding_box(); x, y = k['x'] + k['width'] / 2, k['y'] + k['height'] / 2; c = pg.context.new_cdp_session(pg)
+    r = pg.evaluate("document.querySelector('.in-track').clientWidth - document.querySelector('.in-knob').offsetWidth - 10")
+    send = lambda t, *at: c.send('Input.dispatchTouchEvent', {'type': t, 'touchPoints': [{'x': a, 'y': y} for a in at]})
+    send('touchStart', x)
+    for i in range(1, 13):
+        send('touchMove', x + r * to * i / 12); pg.wait_for_timeout(16)
+    if lift:
+        send('touchEnd')
+    return lambda: send('touchEnd')
+
+
+def fan(p):
+    """The propeller turns on the nose while the opening waits, and makes way for the film."""
+    for w, h in ((320, 568), (390, 844), (430, 932)):
+        pg, base = phone(p, w, h); pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'"); turns = []
+        for _ in range(6):
+            turns.append(pg.evaluate(FAN)); pg.wait_for_timeout(70)
+        assert None not in turns and len(set(turns)) >= 5, ('the propeller stands still', turns)
+        k = max(w / 1080, h / 1920); x, y = pg.evaluate("(() => { const f = document.querySelector('.in-fan'); return [f.offsetLeft + f.offsetWidth / 2, f.offsetTop + f.offsetHeight / 2]; })()")
+        assert abs(x - (w / 2 + (290 - 540) * k)) < 2 and abs(y - (h / 2 + (1297 - 960) * k)) < 2, ('the propeller is not on the nose', x, y)
+        up = finger(pg, .4, lift=False); pg.wait_for_timeout(400); assert pg.evaluate(FAN) is None, 'two propellers at once'
+        up(); pg.wait_for_timeout(1100); assert pg.evaluate(FAN) is not None and pg.evaluate("document.querySelector('.in-first').checkVisibility({opacityProperty: true})"), 'the propeller did not come back'
+    return pg
+
+
+def sound(p):
+    pg, base = phone(p); pg.add_init_script(IPHONE)
+    pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'")
+    # swiped straight away: the film never stops, and asks for a tap; that tap gives it its voice, and the scooter film too
+    b = pg.locator('#in-snd'); assert b.inner_text() == 'Tap for sound' and b.bounding_box()['height'] >= 44
+    finger(pg); stage(pg, 'film'); pg.wait_for_timeout(700); assert not pg.evaluate(SPEAKS) and pg.evaluate('stops') == 0 and pg.evaluate("!document.querySelector('.in-vid').paused")
+    assert b.is_visible() and b.inner_text() == 'Tap for sound'
+    k = b.bounding_box(); pg.touchscreen.tap(k['x'] + 30, k['y'] + 22); pg.wait_for_timeout(200); assert pg.evaluate(SPEAKS) and pg.evaluate('__intro().stage') == 'film', 'no sound after the tap'
+    assert b.get_attribute('aria-label') == 'Turn sound off' and b.inner_text() == ''
+    stage(pg, 'arrival'); pg.wait_for_function(SPEAKS, timeout=3000); assert pg.evaluate('stops') == 0
+    pg.touchscreen.tap(k['x'] + 22, k['y'] + 22); pg.wait_for_timeout(150); assert not pg.evaluate(SPEAKS) and pg.evaluate('__intro().stage') == 'arrival', 'the button should turn it off again'
+    return pg
+
+
+def sound_after_tap(p):
+    pg, base = phone(p); pg.add_init_script(IPHONE)
+    # tapped first: the propeller purrs at once, louder under the finger, and both films speak by themselves
+    pg.goto(base + '#info'); pg.evaluate("localStorage.removeItem('isla_v1_prefs')"); pg.goto('about:blank'); pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'")
+    assert pg.evaluate('__intro().purr') == 0; pg.touchscreen.tap(195, 420); pg.wait_for_function('__intro().purr > .4', timeout=4000); assert pg.evaluate('__intro().stage') == 'land'
+    up = finger(pg, .6, lift=False); pg.wait_for_function('__intro().purr > .7', timeout=3000); up(); pg.wait_for_function('__intro().purr < .5', timeout=3000)
+    finger(pg); stage(pg, 'film'); pg.wait_for_function(SPEAKS, timeout=2000); pg.wait_for_timeout(300); assert pg.evaluate('__intro().purr') == 0 and pg.evaluate('stops') == 0
+    stage(pg, 'arrival'); pg.wait_for_function(SPEAKS, timeout=3000)
+    pg.touchscreen.tap(195, 420); stage(pg, 'map', 3000); assert not pg.locator('#in-snd').is_visible()
+    pg.click('#in-skip'); pg.wait_for_timeout(500)
+    # replay from Info is a tap already
+    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); pg.wait_for_function('__intro().purr > .4', timeout=4000)
+    return pg
+
+
+def sound_late(p):
+    pg, base = phone(p); pg.add_init_script(IPHONE)
+    # a first tap while the scooter film runs in silence wakes it instead of ending it
+    pg.goto('about:blank'); pg.goto(base + '#info'); pg.evaluate("localStorage.removeItem('isla_v1_prefs')"); pg.goto('about:blank'); pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'")
+    finger(pg); stage(pg, 'arrival'); pg.wait_for_function("document.querySelector('.in-vid').currentTime > .3", timeout=3000); pg.touchscreen.tap(195, 420); pg.wait_for_timeout(300)
+    assert pg.evaluate(SPEAKS) and pg.evaluate('__intro().stage') == 'arrival'
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (story, fan, sound, sound_after_tap, sound_late, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

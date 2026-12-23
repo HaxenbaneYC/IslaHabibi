@@ -160,6 +160,9 @@ html.in-open{overflow:hidden}
 .in-shade{position:absolute;inset:0;background:linear-gradient(rgba(38,20,52,.42),rgba(38,20,52,0) 30%,rgba(20,14,30,0) 66%,rgba(20,14,30,.62))}
 .in-scene{position:absolute;inset:0;pointer-events:none}.in-scene.idle{animation:inbreathe 9s ease-in-out infinite alternate}
 @keyframes inbreathe{from{transform:none}to{transform:scale(1.045) translate3d(-.6%,-1%,0)}}
+.in-fan{position:absolute;max-width:none;pointer-events:none;animation:infan .47s linear infinite}
+@keyframes infan{to{transform:rotate(-360deg)}}
+#intro.scrub .in-fan,#intro.film .in-fan,#intro.rm.mapon .in-fan{display:none}#intro.mapon .in-fan,#intro.rm .in-fan{animation:none}
 .in-title{position:absolute;left:24px;right:24px;top:calc(env(safe-area-inset-top) + 76px);margin:0;text-align:center;color:#fff;font-size:clamp(32px,10vw,44px);line-height:1.18;font-weight:800;letter-spacing:-.02em;text-wrap:balance;text-shadow:0 2px 9px rgba(60,20,10,.24)}
 .in-ctl{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 20px);display:flex;flex-direction:column;align-items:center;gap:10px}
 /* the opening screen comes alive: words land one by one and ripple, the slider rises, light glints */
@@ -196,6 +199,9 @@ html.in-open{overflow:hidden}
 @keyframes inchev{0%,70%,100%{opacity:.35}30%{opacity:1}}
 .in-hint{margin:0;color:#fff;font-size:17px;font-weight:700;text-shadow:0 1px 6px rgba(0,0,0,.55)}
 .in-skip{position:absolute;right:12px;top:calc(env(safe-area-inset-top) + 12px);min-height:44px;min-width:44px;padding:0 16px;border:0;border-radius:22px;background:rgba(10,25,40,.5);color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:1}
+.in-snd{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 12px);display:flex;align-items:center;gap:6px;min-height:44px;min-width:44px;padding:0 16px 0 12px;border:0;border-radius:22px;background:rgba(10,25,40,.5);color:#fff;font-family:inherit;font-weight:700;font-size:15px;line-height:1}
+.in-snd svg{width:22px;height:22px;fill:currentColor}.in-snd .w,.in-snd .x{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}.in-snd .w{display:none}.in-snd.on .w{display:block}.in-snd.on .x{display:none}
+.in-snd.woke{padding:0 11px}.in-snd.woke span{display:none}
 .in-go{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 30px);transform:translateX(-50%);min-height:58px;padding:0 34px;border:0;border-radius:29px;background:#ff4f8b;color:#fff;font-family:inherit;font-weight:800;font-size:20px;line-height:1;white-space:nowrap;box-shadow:0 8px 22px rgba(4,30,55,.45),inset 0 0 0 3px #fff;animation:inpop .5s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes inpop{from{opacity:0;transform:translateX(-50%) scale(.6)}}
 /* which screen is on top */

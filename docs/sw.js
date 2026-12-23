@@ -1,8 +1,8 @@
-// Isla Habibi service worker · version b34b4c4f18c1
-const VERSION = "b34b4c4f18c1";
+// Isla Habibi service worker · version e30a857ca914
+const VERSION = "e30a857ca914";
 const CACHE = "isla-" + VERSION;
 const ART = "isla-art";                                                        // map and landing pictures: kept across versions, so the boat has them
-const ART_FIRST = ["map/map.json", "map/life.json", "map/him.webp", "map/her.webp", "map/him-blink.webp", "map/her-blink.webp", "map/plane.webp", "intro/dubai-flight-first.webp", "intro/landing-last.webp"];
+const ART_FIRST = ["map/map.json", "map/life.json", "map/him.webp", "map/her.webp", "map/him-blink.webp", "map/her-blink.webp", "map/plane.webp", "intro/dubai-flight-first.webp", "intro/fan.webp", "intro/fan.wav", "intro/landing-last.webp"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(["./", "index.html"].map(u =>
     fetch(u, { cache: "reload" }).then(r => r.ok && c.put(u, r)))))

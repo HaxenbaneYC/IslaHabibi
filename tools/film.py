@@ -26,7 +26,7 @@ def main():
             sys.exit(f'{src} is already there: move it away first if {FILM.name} is a newer clip')
         shutil.copy(FILM, src)
     ff('-i', src, '-vf', "scale='min(iw,720)':-2", '-c:v', 'libx264', '-preset', 'slow', '-crf', crf, '-pix_fmt', 'yuv420p', '-bf', '0',
-       '-force_key_frames', f'expr:lt(t,{scrub + .1})', '-g', '48', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', FILM)
+       '-force_key_frames', f'expr:lt(t,{scrub + .1})', '-g', '48', '-af', 'loudnorm=I=-15:TP=-1.5,aresample=44100', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', FILM)
     ff('-i', FILM, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '86', FILM.with_name('dubai-flight-first.webp'))
     print(f'{FILM.name}: {FILM.stat().st_size / 1e6:.1f} MB')
 

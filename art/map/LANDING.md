@@ -23,7 +23,7 @@ Approved look: `art/map/1-Dubai.jpg` … `4-Siargao.jpg`. Match them (pins, plan
   A plain tap on YES must work too. Small Skip button, top right, inside the safe area.
 
 ## Screen 2: film
-- On YES play `docs/intro/landing.mp4` (7.6 s, H.264 + AAC, 512×768) with sound: the swipe is the gesture iOS needs.
+- On YES play `docs/intro/landing.mp4` (7.6 s, H.264 + AAC, 512×768) with sound. (Corrected 23 Dec: iOS wants a tap, a swipe is not enough, hence the "Tap for sound" button. The clip's sound was raised to about -16 LUFS; picture untouched.)
   They ride and shout "Good morning, Philippines!", sun flash, then the camera rises until they are a dot on the road.
 - If play() is refused, retry muted; if that fails, go straight to screen 3.
 

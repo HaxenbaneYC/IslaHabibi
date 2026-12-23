@@ -19,7 +19,11 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - The opening screen is alive while it waits: words land and ripple letter by letter (`lively()`), picture breathes (`.in-scene`), sun glints, knob tugs.
   Youssef wants the motion in the text and controls, not cartoons drawn over the film. `hold()` settles
   the picture to exactly the film's size when a finger lands, so there is no jump.
-- Opening film = `docs/intro/dubai-flight.mp4`, made with `python3 tools/film.py art/film/dubai-flight-v3.mp4` (notes in `art/film/FILM.md`). The tool makes every
+- The propeller never stands still (Youssef, 23 Dec): `dubai-flight-first.webp` is frame 1 with the blades taken out, `fan.webp` the real blades, turned by CSS on the nose (`HUB`, `FANR`)
+  until the swipe; the film's own first frames have the same turning blades. All of it comes from `python3 tools/fan.py` (needs opencv-python-headless).
+- **Sound on iPhone needs a real tap; the end of a swipe does not count.** Any tap on the opening, or the "Tap for sound" button, calls `wake()`: propeller purr (`fan.wav`, Web Audio) while waiting,
+  then both films speak. Without a tap the films play silently and keep the button up. Never unmute outside `sing()`: iOS stops the film. `sound*` in the tests imitate an iPhone.
+- Opening film = `docs/intro/dubai-flight.mp4`, made with `python3 tools/fan.py`, which runs `tools/film.py` (notes in `art/film/FILM.md`). The tool makes every
   scrubbed frame a keyframe (needed for smooth seeking on iPhone) and writes the first still; `film_file` in the tests checks it was done.
 - **No cut from film to map**: the film's last frame is the map at `ENDCAM`, and `home()` crops it the way `object-fit:cover` does, so `.in-full` must stay `object-position:50% 50%`.
   The map lies ready underneath and the film fades off it. The plane (`docs/map/plane.webp`, from `tools/map/plane.py`, `BOX` equal in both files) starts exactly on the one in the film,
