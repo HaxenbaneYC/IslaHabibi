@@ -60,7 +60,7 @@ def main():
         for w in (320, 360, 390, 430):
             ctx = b.new_context(viewport={'width': w, 'height': 844}, service_workers='block')
             pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
-            for tab in ('plan', 'list', 'food', 'acts', 'check', 'info'):
+            for tab in ('plan', 'map', 'food', 'acts', 'check', 'info'):
                 pg.goto(base + '#' + tab); pg.wait_for_timeout(250)
                 sw = pg.evaluate('document.documentElement.scrollWidth')
                 assert sw <= w, f'sideways scroll at {w}px on {tab}: {sw}'
@@ -84,7 +84,7 @@ def main():
             for who in ('a', 'b'):
                 ctx = b.new_context(viewport={'width': 320, 'height': 700}, color_scheme=scheme, service_workers='block')
                 pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
-                pg.goto(base + '#list'); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))"); pg.reload()
+                pg.goto(base + '#plan'); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))"); pg.reload()
                 said = []
                 for day in range(11):
                     pg.click(f'#daychips button[data-i="{day}"]')
@@ -130,7 +130,7 @@ def main():
                 ctx = b.new_context(viewport={'width': 390, 'height': 844}, color_scheme=scheme, service_workers='block')
                 pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
                 pg.goto(base + '#plan'); pg.evaluate(f"localStorage.setItem('isla_v1_prefs', JSON.stringify({{me: '{who}'}}))")
-                for tab in ('plan', 'list', 'food', 'acts', 'check', 'info'):
+                for tab in ('plan', 'map', 'food', 'acts', 'check', 'info'):
                     pg.goto(base + '#' + tab); pg.reload(); pg.wait_for_timeout(150)
                     if tab == 'info': pg.click('#wordscard summary')
                     small = pg.evaluate(SMALL)
@@ -201,7 +201,7 @@ def main():
         A.locator('#synccard').screenshot(path=str(SHOTS / 'synccard.png'))
         # the duel on the map: A says who won day 1, B sees it on the card that is already open, takes it back, and A sees that
         for pg in (A, B):
-            pg.goto(base + '#plan'); pg.wait_for_function('__home().still'); pg.evaluate("document.querySelector('[data-isle=cebu]').click()"); pg.wait_for_function("__home().still && __home().isle === 'cebu'"); pg.click('[data-day="0"]'); pg.wait_for_timeout(700)
+            pg.goto(base + '#map'); pg.wait_for_function('__home().still'); pg.click('.hm-days [data-day="0"]'); pg.wait_for_function('__home().still && __home().day === 0'); pg.wait_for_timeout(700)
         A.click('[data-win=b]'); A.wait_for_timeout(3500); B.evaluate('document.getElementById("syncnow").click()'); B.wait_for_timeout(800)
         assert B.locator('[data-win=b][aria-pressed=true]').count() == 1 and B.evaluate('__home().day') == 0, 'the winner did not sync to the open card'
         B.click('[data-win=b]'); B.wait_for_timeout(3500); A.evaluate('document.getElementById("syncnow").click()'); A.wait_for_timeout(800)

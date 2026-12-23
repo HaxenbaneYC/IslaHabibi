@@ -48,8 +48,10 @@ def phone(p, w=390, h=844, sw='block', motion='no-preference'):
     return pg, f'http://127.0.0.1:{srv.server_port}/'
 
 
-def stage(pg, name, timeout=30000):
+def stage(pg, name, timeout=30000, unwrap=True):
     pg.wait_for_function(f"__intro().stage === '{name}'", timeout=timeout, polling=30)
+    if name == 'land' and unwrap and pg.locator('#in-gift').count():                          # the present on top: open it first
+        pg.evaluate("document.querySelector('#in-gift').click()"); pg.wait_for_selector('#in-gift', state='detached')
 
 
 def swipe(pg, to=1.0, lift=True):
@@ -77,7 +79,7 @@ FILM_AT = "document.querySelector('.in-vid').currentTime"
 
 
 def seen(pg):
-    return pg.evaluate("(JSON.parse(localStorage.getItem('isla_v1_prefs') || '{}')).introSeen") == 2
+    return pg.evaluate("(JSON.parse(localStorage.getItem('isla_v1_prefs') || '{}')).introSeen") == 3
 
 
 def check_camera(s, w, h):
@@ -424,44 +426,41 @@ def fan(p):
 
 
 def sound(p):
+    """There is no sound button: opening the present is the tap an iPhone asks for, and from then on everything speaks by itself."""
     pg, base = phone(p); pg.add_init_script(IPHONE)
-    pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'")
-    # swiped straight away: the film never stops, and asks for a tap; that tap gives it its voice, and the scooter film too
-    b = pg.locator('#in-snd'); assert b.inner_text() == 'Tap for sound' and b.bounding_box()['height'] >= 44
-    finger(pg); stage(pg, 'film'); pg.wait_for_timeout(700); assert not pg.evaluate(SPEAKS) and pg.evaluate('stops') == 0 and pg.evaluate("!document.querySelector('.in-vid').paused")
-    assert b.is_visible() and b.inner_text() == 'Tap for sound'
-    k = b.bounding_box(); pg.touchscreen.tap(k['x'] + 30, k['y'] + 22); pg.wait_for_timeout(200); assert pg.evaluate(SPEAKS) and pg.evaluate('__intro().stage') == 'film', 'no sound after the tap'
-    assert b.get_attribute('aria-label') == 'Turn sound off' and b.inner_text() == ''
-    stage(pg, 'arrival'); pg.wait_for_function(SPEAKS, timeout=3000); assert pg.evaluate('stops') == 0
-    pg.touchscreen.tap(k['x'] + 22, k['y'] + 22); pg.wait_for_timeout(150); assert not pg.evaluate(SPEAKS) and pg.evaluate('__intro().stage') == 'arrival', 'the button should turn it off again'
-    return pg
-
-
-def sound_after_tap(p):
-    pg, base = phone(p); pg.add_init_script(IPHONE)
-    # tapped first: the propeller purrs at once, louder under the finger, and both films speak by themselves
-    pg.goto(base + '#info'); pg.evaluate("localStorage.removeItem('isla_v1_prefs')"); pg.goto('about:blank'); pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'")
-    assert pg.evaluate('__intro().purr') == 0; pg.touchscreen.tap(195, 420); pg.wait_for_function('__intro().purr > .4', timeout=4000); assert pg.evaluate('__intro().stage') == 'land'
+    pg.goto(base); stage(pg, 'land', unwrap=False); pg.wait_for_function("__intro().film === 'ok'"); assert 'Carla' in pg.inner_text('#in-gift') and pg.locator('#in-snd').count() == 0
+    finger(pg); pg.wait_for_timeout(400); assert pg.evaluate('__intro().stage') == 'land' and pg.locator('#in-gift').is_visible() and pg.locator('#in-skip').is_hidden(), 'a swipe must not go through the present'
+    assert pg.evaluate('__intro().purr') == 0; pg.touchscreen.tap(195, 420); pg.wait_for_function('__intro().purr > .4', timeout=4000); pg.wait_for_selector('#in-gift', state='detached')
     up = finger(pg, .6, lift=False); pg.wait_for_function('__intro().purr > .7', timeout=3000); up(); pg.wait_for_function('__intro().purr < .5', timeout=3000)
     finger(pg); stage(pg, 'film'); pg.wait_for_function(SPEAKS, timeout=2000); pg.wait_for_timeout(300); assert pg.evaluate('__intro().purr') == 0 and pg.evaluate('stops') == 0
-    stage(pg, 'arrival'); pg.wait_for_function(SPEAKS, timeout=3000)
-    pg.touchscreen.tap(195, 420); stage(pg, 'map', 3000); assert not pg.locator('#in-snd').is_visible()
-    pg.click('#in-skip'); pg.wait_for_timeout(500)
-    # replay from Info is a tap already
-    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land'); pg.wait_for_function('__intro().purr > .4', timeout=4000)
+    stage(pg, 'arrival'); pg.wait_for_function(SPEAKS, timeout=3000); assert pg.evaluate('stops') == 0
+    pg.touchscreen.tap(195, 420); stage(pg, 'map', 3000); pg.click('#in-skip'); pg.wait_for_timeout(500)
+    pg.click('.tab[data-v=info]'); pg.click('#replayintro'); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').count() == 0; pg.wait_for_function('__intro().purr > .4', timeout=4000)      # replay is a tap already
     return pg
 
 
-def sound_late(p):
-    pg, base = phone(p); pg.add_init_script(IPHONE)
-    # a first tap while the scooter film runs in silence wakes it instead of ending it
-    pg.goto('about:blank'); pg.goto(base + '#info'); pg.evaluate("localStorage.removeItem('isla_v1_prefs')"); pg.goto('about:blank'); pg.goto(base); stage(pg, 'land'); pg.wait_for_function("__intro().film === 'ok'")
-    finger(pg); stage(pg, 'arrival'); pg.wait_for_function("document.querySelector('.in-vid').currentTime > .3", timeout=3000); pg.touchscreen.tap(195, 420); pg.wait_for_timeout(300)
-    assert pg.evaluate(SPEAKS) and pg.evaluate('__intro().stage') == 'arrival'
+def song(p):
+    """Our song with a throwaway key and two test tones: the real key is never in this project."""
+    import base64, math, os, struct, wave
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    key = os.urandom(32); k = base64.urlsafe_b64encode(key).decode().rstrip('=')
+    def tone(sec):
+        f = io.BytesIO(); w = wave.open(f, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b''.join(struct.pack('<h', int(9000 * math.sin(i * .3))) for i in range(int(8000 * sec)))); w.close(); iv = os.urandom(12); return iv + AESGCM(key).encrypt(iv, f.getvalue(), None)
+    for name in ('song-1.bin', 'song-2.bin'):
+        raw = (DOCS / 'intro' / name).read_bytes(); assert b'ID3' not in raw[:4096] and b'LAME' not in raw and b'Lavf' not in raw and len({*raw[:4096]}) > 250, name + ' is not locked'
+    files = {'1': tone(60), '2': tone(162)}; now = lambda: pg.evaluate('__song()')
+    pg, base = phone(p); pg.route('**/song-*.bin', lambda r: r.fulfill(body=files[r.request.url[-5]])); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); assert now()['n'] == 0
+    pg.touchscreen.tap(195, 420); pg.wait_for_function('__song().n === 1 && __song().gain > .85'); pg.wait_for_selector('#in-gift', state='detached')
+    finger(pg, .5); pg.wait_for_timeout(600); assert now()['n'] == 1; finger(pg); stage(pg, 'arrival'); pg.wait_for_function('__song().gain < .3', timeout=2000); stage(pg, 'map'); pg.wait_for_function('__song().gain > .85', timeout=2000)
+    pg.click('#in-skip'); pg.wait_for_function('__song().n === 2 && Math.abs(__song().gain - .2) < .01', timeout=6000); assert pg.evaluate("document.body.classList.contains('her')") and pg.locator('link[rel=manifest]').count() == 0 and k in pg.url
+    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function('__song().n === 0'); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(600); assert now()['n'] == 0, 'switched off must stay off'
+    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function('__song().n === 2'); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.wait_for_timeout(300); assert now()['n'] == 0; pg.touchscreen.tap(195, 500); pg.wait_for_function('__song().n === 2')
+    # without the link: no song, no switch, no error
+    pg.context.browser.close(); pg, base = phone(p); pg.goto(base); stage(pg, 'land'); assert not now()['key']; pg.click('#in-skip'); pg.wait_for_timeout(500); pg.click('.tab[data-v=info]'); assert pg.locator('#music').is_hidden() and pg.locator('#giftlink').is_hidden()
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, first_open, fan, sound, sound_after_tap, sound_late, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
+SCENARIOS = {f.__name__: f for f in (story, first_open, fan, sound, song, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

@@ -94,9 +94,23 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   Siargao 5 nights (surf, island hopping, Sugba, Magpupungko, coconut road) Â· Sat 22 fly home via Cebu.
 - Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
 
+## The tabs (23 Dec 2026, Youssef's decision)
+- **Plan by days opens first, always.** He needs it while travelling. Each day has "See it on the map".
+- **Map is its own tab and a real map** (`src/home.js`): drag in every direction, pinch, double tap, glide. One world from Dubai to Siargao.
+  Tapping a day (number on the map or day bar) zooms out, flies there and zooms in, then opens that day's card. Zoomed out, each island is one sign.
+  Never go back to swiping from island to island.
+- `#plan` = day plan, `#map` = map. The five words they can rename do not include Map (`WTABS`).
+
+## The present and our song (`src/song.js`)
+- The app is a gift. First screen: a present "For Carla"; her tap opens it and is the tap an iPhone needs before it plays sound. There is no sound button.
+- `docs/intro/song-1.bin` (opening) and `song-2.bin` (inside the app) are locked with AES-GCM. **The key is never in this repo, in a commit or in a test.**
+  It comes with the gift link `?gift=<key>&me=b`, stays in that phone's prefs, and without it the app simply has no song.
+- Do not strip `?gift=` from the address: on the Home Screen an iPhone starts a fresh copy of the app from that address (the manifest is removed for it).
+- Loop: 160.92 s with overlapping ends, see `LOOP`. New song files must be locked with the same key (Youssef has it).
+
 ## Next up
-Step 1 (the opening) is live since 23 Dec 2026. Step 2 (the map as home screen) is built on the branch; it goes to `main` only after Youssef says yes to it.
-Ideas not decided yet: sounds on the map, rewards beyond the stars. Ask him first.
+This branch (`claude/days-first-real-map`) goes to `main` only after Youssef says yes. Test there on a real iPhone: song after the tap, Home Screen icon with song.
+Ideas not decided yet: secret missions, wheel, team goal (see the couples game he liked). Ask him first.
 
 ## After that: make it personal to the couple
 Rename tabs, sections and labels in the couple's own words; custom pixel icons instead of emojis

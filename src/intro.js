@@ -11,9 +11,9 @@ var Intro=(function(){
   var SCRUB=2;                                     // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
-  var SEEN=2;                                            // which opening a phone has seen; 1 was the one before the Dubai film. A new opening = one more, here and in build.py
+  var SEEN=3;                                            // which opening a phone has seen; 1 was the one before the Dubai film, 2 the one before the present. A new opening = one more, here and in build.py
   var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],life=[],friends=[],spots=[],film='',urls={},fed=false;
-  var woke=false,quiet=false,purr=null;             // the phone allows sound · switched off by hand · the propeller's sound
+  var woke=false,purr=null;             // the phone allows sound · the propeller's sound
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
   function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
@@ -44,10 +44,18 @@ var Intro=(function(){
   // words land one by one, then a wave keeps running through the letters
   function lively(text){var n=0;return text.split(' ').map(function(w,i){return '<span style="animation-delay:'+(.15+i*.13).toFixed(2)+'s">'+w.split('').map(function(c){return '<i style="animation-delay:'+(1.4+n++*.055).toFixed(2)+'s">'+c+'</i>'}).join('')+'</span>'}).join(' ')}
 
+  // ---- the present: her first tap opens it, and that tap is also what lets an iPhone play the song ----
+  var gift=false;
+  function GIFT(){return '<button class="in-gift" id="in-gift" aria-label="A present for '+esc(nm('b'))+'. Tap to open"><span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
+    '<svg viewBox="0 0 200 200"><g class="box"><path fill="#ff4f8b" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M28 88H172V178Q172 188 162 188H38Q28 188 28 178z"/><path fill="#ffd45e" d="M86 88H114V186H86z"/><path fill="#d93a76" opacity=".45" d="M31 88H169V102H31z"/></g>'+
+    '<g class="lid"><path fill="#ff6da0" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M20 60H180Q184 60 184 64V88Q184 92 180 92H20Q16 92 16 88V64Q16 60 20 60z"/><path fill="#ffd45e" d="M84 62H116V90H84z"/><path fill="#ffd45e" stroke="#b86a00" stroke-width="5" stroke-linejoin="round" d="M100 58Q58 60 52 38Q50 14 74 18Q96 24 100 58zM100 58Q142 60 148 38Q150 14 126 18Q104 24 100 58z"/><circle cx="100" cy="56" r="10" fill="#ffe680" stroke="#b86a00" stroke-width="5"/></g></svg></span><span class="in-gh">Tap to open</span></button>'}
+  function unwrap(){var g=$('#in-gift');if(!g||g.classList.contains('open'))return;Song.opening();buzz(true);g.classList.add('open');hearts(g.querySelector('.in-gb'));
+    root.classList.remove('wrapped');later(function(){g.remove();var k=root&&$('#in-yes');if(k)k.focus({preventScroll:true})},RM?50:900)}
+
   // ---- markup ----
   function build(){
     root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Intro');
-    if(RM)root.className='rm';
+    if(RM)root.className='rm';if(gift)root.classList.add('wrapped');
     root.innerHTML=
       '<div class="in-map" aria-hidden="true"><div class="in-imgs"></div><div class="in-light"></div><canvas class="in-route"></canvas><div class="in-over"></div></div>'+
       '<div class="in-scene idle"><img class="in-full in-rise" alt=""><video class="in-full in-vid" playsinline webkit-playsinline preload="auto" tabindex="-1"></video><img class="in-full in-first" src="'+FIRST+'" alt=""><img class="in-fan" src="'+FAN+'" alt=""></div>'+
@@ -58,9 +66,8 @@ var Intro=(function(){
           '<button class="in-knob" id="in-yes" aria-label="YES, swipe right"><span>YES</span></button></div>'+
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
       '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️</button>'+
-      (RM?'':'<button class="in-snd" id="in-snd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 19V5L7.500 9.500z"/><path class="w" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a8 8 0 0 1 0 11"/><path class="x" d="M16 9.500l5 5M21 9.500l-5 5"/></svg><span>Tap for sound</span></button>')+
-      '<button class="in-skip" id="in-skip">Skip</button>';
-    document.body.appendChild(root);behind(true);$('#in-yes').focus({preventScroll:true});
+      '<button class="in-skip" id="in-skip">Skip</button>'+(gift?GIFT():'');
+    document.body.appendChild(root);behind(true);(gift?$('#in-gift'):$('#in-yes')).focus({preventScroll:true});if(gift)$('#in-gift').addEventListener('click',unwrap);Song.load(1);
     $('#in-skip').addEventListener('click',finish);
     $('#in-done').addEventListener('click',function(){buzz();finish()});
     knob();gestures();sound();size();window.addEventListener('resize',size);
@@ -74,26 +81,24 @@ var Intro=(function(){
     if(M&&(stage==='land'||stage==='film')){home();draw()}if(stage==='done'){limit(cam);draw()}}
 
   // ---- sound ----
-  // iPhones let a page make noise only after a real tap. A swipe does not count (WebKit bugs 212117, 248265), so any tap wakes the sound and the button asks for one.
+  // iPhones let a page make noise only after a real tap. A swipe does not count (WebKit bugs 212117, 248265), so opening the present is what wakes the sound. There is no sound button.
   function sound(){
-    root.addEventListener('click',function(e){if(!e.target.closest('.in-skip,.in-go,.in-snd'))wake()});
-    var b=$('#in-snd');if(b)b.addEventListener('click',function(){if(woke){quiet=!quiet;hush()}else{quiet=false;wake()}});
-    document.addEventListener('visibilitychange',away);chip();
+    root.addEventListener('click',function(e){if(!e.target.closest('.in-skip,.in-go'))wake()});
+    document.addEventListener('visibilitychange',away);
   }
-  function on(){return woke&&!quiet}
-  function chip(){var b=root&&$('#in-snd');if(!b)return;b.classList.toggle('on',on());b.classList.toggle('woke',woke);b.setAttribute('aria-label',on()?'Turn sound off':'Turn sound on')}
+  function on(){return woke}
   function wake(){                                       // only ever call this from a tap
     if(!root||RM||woke)return;woke=true;var v=$('.in-vid'),playing=stage==='film'||stage==='arrival';
     try{navigator.audioSession.type='playback'}catch(e){}                                                        // also with the silent switch on, like the films
     if(playing)hush();else{v.muted=false;var p=v.play();if(p&&p.catch)p.catch(function(){});v.pause();v.muted=true}   // a video that was started once by a tap may speak from then on
-    if(stage==='land')spin();chip();
+    if(stage==='land')spin();
   }
-  function hush(){var v=$('.in-vid');if(stage==='film'||stage==='arrival'){v.muted=!on();if(v.paused&&!v.ended)sing(v,false)}hum();chip()}
+  function hush(){var v=$('.in-vid');if(stage==='film'||stage==='arrival'){v.muted=!on();if(v.paused&&!v.ended)sing(v,false)}hum()}
   // play with sound if the phone lets us, else without; lift = called as a finger leaves the glass, which some phones do accept
   function sing(v,lift){
-    var a=navigator.userActivation;if(!quiet&&(woke||(lift&&(!a||a.isActive))))v.muted=false;
-    var p=v.play();if(p&&p.then)p.then(function(){if(root&&!v.muted&&!v.paused&&!woke){woke=true;chip()}},function(){
-      if((stage!=='film'&&stage!=='arrival')||v.muted)return;v.muted=true;woke=false;chip();v.play().catch(function(){})});
+    var a=navigator.userActivation;if((woke||(lift&&(!a||a.isActive))))v.muted=false;
+    var p=v.play();if(p&&p.then)p.then(function(){if(root&&!v.muted&&!v.paused&&!woke){woke=true}},function(){
+      if((stage!=='film'&&stage!=='arrival')||v.muted)return;v.muted=true;woke=false;v.play().catch(function(){})});
   }
   // the propeller purrs while the opening waits, louder and faster under the finger; then the film's own engine takes over
   function spin(){var C=window.AudioContext||window.webkitAudioContext,mine=root;if(!C||purr)return;
@@ -101,7 +106,7 @@ var Intro=(function(){
     fetch(PURR).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}).then(function(b){return new Promise(function(y,n){c.decodeAudioData(b,y,n)})}).then(function(b){
       if(root!==mine||purr!==me||stage!=='land')return;var s=c.createBufferSource();s.buffer=b;s.loop=true;s.connect(g);s.start();me.s=s;hum(0)}).catch(function(){})}
   function hum(q){if(!purr||!purr.s)return;if(q!=null)purr.q=q;q=purr.q||0;var t=purr.c.currentTime,here=stage==='land'&&on();
-    purr.g.gain.setTargetAtTime(here?.45+.55*q:0,t,stage==='land'?.12:.4);purr.s.playbackRate.setTargetAtTime(.9+.6*q,t,.12);
+    purr.g.gain.setTargetAtTime(here?(.45+.55*q)*(Song.has()?.3:1):0,t,stage==='land'?.12:.4);purr.s.playbackRate.setTargetAtTime(.9+.6*q,t,.12);
     if(stage!=='land'){try{purr.s.stop(t+2.5)}catch(e){}purr.s=null}}
   function away(){if(purr)try{purr.c[document.hidden?'suspend':'resume']()}catch(e){}}
 
@@ -186,7 +191,7 @@ var Intro=(function(){
   function arrival(){
     var v=$('.in-vid'),s=$('.in-scene'),r=$('.in-rise'),p=P.pin.CEB;P.met=1;T=S.land;P.low=copy(cam);
     if(RM||!coming&&!r.naturalWidth)return;               // nothing to show: the map simply goes on
-    stage='arrival';s.style.transform='';s.style.transformOrigin=p.sx.toFixed(1)+'px '+p.sy.toFixed(1)+'px';
+    stage='arrival';Song.duck(.3);s.style.transform='';s.style.transformOrigin=p.sx.toFixed(1)+'px '+p.sy.toFixed(1)+'px';
     // the whole 2:3 frame, also the sides a tall phone cuts off: they come into view as the picture shrinks
     var fw=Math.max(VW,VH*2/3),fh=fw*1.5,x=-(fw-VW)*.3,y=(VH-fh)/2;P.dot=[x+fw*.497,y+fh*.5];
     [v,r].forEach(function(e){e.style.cssText='width:'+fw+'px;height:'+fh+'px;left:'+x+'px;top:'+y+'px'});
@@ -197,7 +202,7 @@ var Intro=(function(){
   }
   function rise(){
     if(stage!=='arrival')return;var s=$('.in-scene');s.style.transformOrigin=P.dot[0].toFixed(1)+'px '+P.dot[1].toFixed(1)+'px';
-    var b=$('#in-snd');if(b)b.hidden=true;root.classList.add('rise');stage='map';speed=1;later(function(){try{$('.in-vid').pause()}catch(e){}root.classList.remove('arrive','rise','pic')},1500);
+    Song.duck(1);root.classList.add('rise');stage='map';speed=1;later(function(){try{$('.in-vid').pause()}catch(e){}root.classList.remove('arrive','rise','pic')},1500);
   }
   function ready(go){var mine=root;(loading||Promise.resolve(null)).then(function(j){if(root!==mine)return;if(!j){finish();return}if(!M){M=j;prepare()}go()})}
   function still(){                                      // Reduce Motion: fade to the finished map
@@ -402,7 +407,7 @@ var Intro=(function(){
   }
 
   // keep every map picture on the phone for the boat (the first visit runs before the service worker is in charge)
-  function keep(m){if(!window.caches||!m)return;var u=['map/map.json','map/life.json'].concat(Object.keys(m.maps).map(function(n){return m.maps[n].src}));
+  function keep(m){if(!window.caches||!m)return;var u=['map/map.json','map/life.json'].concat(Song.has()?['intro/song-1.bin','intro/song-2.bin']:[]).concat(Object.keys(m.maps).map(function(n){return m.maps[n].src}));
     caches.open('isla-art').then(function(c){return u.reduce(function(p,x){return p.then(function(){return c.match(x)}).then(function(h){if(!h)return c.add(x)}).catch(function(){})},Promise.resolve())}).catch(function(){})}
   // also on a phone that opens straight into the app and never plays the opening: once, quietly, when the app has settled
   function stock(){setTimeout(function(){if(!root&&window.caches&&navigator.onLine!==false)fetch('map/map.json').then(function(r){return r.json()}).then(keep).catch(function(){})},2500)}
@@ -410,14 +415,14 @@ var Intro=(function(){
   function finish(){
     if(!root)return;keep(M);timers.forEach(clearTimeout);timers=[];cancelAnimationFrame(raf);window.removeEventListener('resize',size);
     LS.introSeen=SEEN;lsSave();document.removeEventListener('visibilitychange',away);
-    if(purr){try{purr.c.close()}catch(e){}purr=null}woke=quiet=false;try{navigator.audioSession.type='auto'}catch(e){}
+    if(purr){try{purr.c.close()}catch(e){}purr=null}woke=false;if(Song.has())Song.app();else try{navigator.audioSession.type='auto'}catch(e){}
     var v=$('.in-vid');try{v.pause();v.removeAttribute('src');v.load()}catch(e){}
     behind(false);var r=root;root=null;stage='';M=null;P={};alive=coming=false;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
-    if(document.body.classList.contains('onmap'))Home.on(true,true);      // the home map takes over, through the clouds, once these pictures are gone
+    if(document.body.classList.contains('onmap'))Home.on(true);           // replayed from the map: it comes back once these pictures are gone
   }
-  function start(){if(root)return;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(a&&a.isActive)wake()}      // Replay is a tap already
-  function auto(){if(LS.introSeen!==SEEN&&bareOpen)start();else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
+  function start(wrapped){if(root)return;gift=wrapped===true;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(!gift&&a&&a.isActive){wake();Song.opening()}}      // Replay is a tap already
+  function auto(){if(LS.introSeen!==SEEN&&bareOpen)start(true);else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
   window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null,sound:on(),purr:purr&&purr.s&&purr.c.state==='running'?purr.g.gain.value:0}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish,open:function(){return !!root},kit:{ART:ART,CLOUD:CLOUD,BOAT:BOAT,merc:merc,buzz:buzz,pop:pop,hearts:hearts,pal:pal}};      // kit: shared with home.js
 })();
-(function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto();if(document.body.classList.contains('onmap')&&!Intro.open())Home.on(true)})();
+(function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto();Song.wire();if(document.body.classList.contains('onmap')&&!Intro.open())Home.on(true)})();

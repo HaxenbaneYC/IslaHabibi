@@ -12,12 +12,13 @@
 <main>
   <!-- PLAN -->
   <section class="view" id="v-plan" role="tabpanel" aria-labelledby="t-plan">
-    <div class="home" id="home"></div>
-    <div id="daylist"><div class="maprow"><button class="btn solid" id="tomap">🗺️ Back to the map</button></div>
     <div class="chiprow" id="daychips" aria-label="Pick a day"></div>
     <div id="dayview"></div>
-    <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div></div>
+    <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div>
   </section>
+
+  <!-- MAP -->
+  <section class="view" id="v-map" role="tabpanel" aria-labelledby="t-map"><div class="home" id="home"></div></section>
 
   <!-- FOOD -->
   <section class="view" id="v-food" role="tabpanel" aria-labelledby="t-food">
@@ -59,7 +60,7 @@
         <li>Generate, copy, paste it here. Send the same token to your partner privately and paste it on their phone too.</li>
       </ol><div class="legend">The token stays on the phone. It can only touch the trip data repo.</div></details>
     </div>
-    <div class="card"><b>🎬 Our intro</b><div class="legend" style="margin:6px 0 10px">The film and the flight to the map.</div><button class="btn solid" id="replayintro">▶ Play the intro</button>
+    <div class="card"><b>🎬 Our intro</b><div class="legend" style="margin:6px 0 10px">The film and the flight to the map.</div><div class="btns"><button class="btn solid" id="replayintro">▶ Play the intro</button><button class="btn" id="giftlink">🎁 Send the gift link</button></div><label class="chk"><input type="checkbox" id="music" checked><span>🎵 Music in the app</span></label>
       <div class="legend credits">Map credits. Satellite: <a href="https://cloudless.eox.at" target="_blank" rel="noopener">EOxCloudless 2024</a> by EOX IT Services GmbH, contains modified Copernicus Sentinel data 2024, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>. Terrain: data © OpenStreetMap contributors and others, rendering © EOX. Our maps are edited versions, for non-commercial use only, under the same CC BY-NC-SA 4.0 licence.</div></div>
     <details class="card" id="wordscard"><summary><b>✍️ Our words</b> <span class="legend">· private</span></summary>
       <div class="legend" style="margin:8px 0">Tab names, your header lines and the countdown. Saved only in your private synced data, never in the app's code. One line per entry; lines under a <code>#</code> heading belong to it.</div>
@@ -166,7 +167,8 @@
 </main>
 
 <nav class="tabs" role="tablist">
-  <button class="tab" id="t-plan" data-v="plan" role="tab" aria-controls="v-plan"><span class="e" aria-hidden="true">🗺️</span><span class="l">Map</span></button>
+  <button class="tab" id="t-plan" data-v="plan" role="tab" aria-controls="v-plan"><span class="e" aria-hidden="true">📅</span><span class="l">Plan</span></button>
+  <button class="tab" id="t-map" data-v="map" role="tab" aria-controls="v-map"><span class="e" aria-hidden="true">🗺️</span><span class="l">Map</span></button>
   <button class="tab" id="t-food" data-v="food" role="tab" aria-controls="v-food"><span class="e" aria-hidden="true">🍽️</span><span class="l">Food</span></button>
   <button class="tab" id="t-acts" data-v="acts" role="tab" aria-controls="v-acts"><span class="e" aria-hidden="true">🏄</span><span class="l">Adventure</span></button>
   <button class="tab" id="t-check" data-v="check" role="tab" aria-controls="v-check"><span class="e" aria-hidden="true">✅</span><span class="l">Checklist</span></button>

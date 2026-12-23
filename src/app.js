@@ -128,7 +128,7 @@ var ACTS=[
 var KEY='isla_v1';
 var LS={};try{LS=JSON.parse(localStorage.getItem(KEY+'_prefs')||'{}')||{}}catch(e){LS={}}
 function lsSave(){try{localStorage.setItem(KEY+'_prefs',JSON.stringify(LS))}catch(e){}}
-var me=LS.me==='b'?'b':'a';
+var me=LS.me==='b'||(!LS.me&&/[?&]me=b\b/.test(location.search))?'b':'a';      // her gift link opens as her
 
 // ---------- shared trip data (synced through the private GitHub repo) ----------
 // DATA = {v, ticks:{id:item}, check:{id:item}, custom:{id:item}, names:{a,b,t}, words:{tabs,a,b,cd,t}, del:{'col/id':time}}
@@ -193,7 +193,7 @@ function renderHeader(){var hi=document.getElementById('hi'),big=document.getEle
  withPet(document.getElementById('who-a'),'a',nm('a'));withPet(document.getElementById('who-b'),'b',nm('b'));
  document.getElementById('who-a').classList.toggle('on',me==='a');document.getElementById('who-b').classList.toggle('on',me==='b');
  document.body.classList.toggle('her',me==='b');
- var tabsE=me==='b'?{plan:'🗺️',food:'🍓',acts:'🏄',check:'🌸',info:'🏔️'}:{plan:'🗺️',food:'🍽️',acts:'🏄',check:'✅',info:'🎒'};
+ var tabsE=me==='b'?{plan:'🗓️',map:'🗺️',food:'🍓',acts:'🏄',check:'🌸',info:'🏔️'}:{plan:'📅',map:'🗺️',food:'🍽️',acts:'🏄',check:'✅',info:'🎒'};
  document.querySelectorAll('.tab').forEach(function(t){t.querySelector('.e').textContent=tabsE[t.dataset.v];t.querySelector('.l').textContent=tabName(t.dataset.v)});
  var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.setAttribute('content',me==='b'?'#f59bc2':'#0e7c6b');}
 document.getElementById('who-a').addEventListener('click',function(){me='a';LS.me='a';lsSave();renderAll();toast('Hey '+nm('a')+'!',null,'a')});
@@ -206,7 +206,7 @@ var cur=(todayIdx>=0&&todayIdx<DAYS.length)?todayIdx:0;
 // ---------- plan ----------
 function renderChips(){document.getElementById('daychips').innerHTML=DAYS.map(function(x,i){return '<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+(i===todayIdx?'<span class="today">TODAY</span>':'')+'Day '+(i+1)+' · '+x.d.split(' ').slice(0,2).join(' ')+'</button>'}).join('')}
 function renderDay(){var x=DAYS[cur];
- document.getElementById('dayview').innerHTML='<div class="dayhead"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="num">Day '+(cur+1)+'</span><span class="date">'+x.d+'</span></div><div class="t">'+x.t+'</div><div class="strip" aria-hidden="true">'+x.s+'</div>'+(x.tag?'<span class="tag">'+x.tag+'</span>':'')+'</div>'+
+ document.getElementById('dayview').innerHTML='<div class="dayhead"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="num">Day '+(cur+1)+'</span><span class="date">'+x.d+'</span></div><div class="t">'+x.t+'</div><div class="strip" aria-hidden="true">'+x.s+'</div>'+'<div class="dayrow">'+(x.tag?'<span class="tag">'+x.tag+'</span>':'<span></span>')+'<button class="btn solid" id="tomap">🗺️ See it on the map</button></div></div>'+
  stopsHTML(cur);
  renderChips();var b=document.querySelector('#daychips button.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
 // the stops of a day with the travel time to each: for the list and for the card on the map
@@ -327,13 +327,13 @@ document.getElementById('hotels').innerHTML=HOTELS.map(function(a){
 document.querySelectorAll('[data-fly]').forEach(function(e){e.innerHTML=chips(FLYGO[e.dataset.fly])});
 
 // ---------- tabs + hash ----------
-var VIEWS=['plan','food','acts','check','info'];
-var TABN={plan:'Map',food:'Food',acts:'Adventure',check:'Checklist',info:'Info'};
-function tabName(v){return S.words.tabs[VIEWS.indexOf(v)]||TABN[v]}
+var VIEWS=['plan','map','food','acts','check','info'],WTABS=['plan','food','acts','check','info'];      // WTABS: the five tabs they can rename, in the order of the synced words
+var TABN={plan:'Plan',map:'Map',food:'Food',acts:'Adventure',check:'Checklist',info:'Info'};
+function tabName(v){return S.words.tabs[WTABS.indexOf(v)]||TABN[v]}
 
 // ---------- our words (private, synced) ----------
 var WHEAD={tabs:'# tabs, in order: plan, food, do, checklist, info',a:'# his lines (header on his phone)',b:'# her lines (header on her phone)',cd:'# countdown (each line follows "X days till we")'};
-function wordsText(){var w=S.words;return [WHEAD.tabs].concat(VIEWS.map(tabName),['',WHEAD.a],w.a,['',WHEAD.b],w.b,['',WHEAD.cd],w.cd).join('\n')}
+function wordsText(){var w=S.words;return [WHEAD.tabs].concat(WTABS.map(tabName),['',WHEAD.a],w.a,['',WHEAD.b],w.b,['',WHEAD.cd],w.cd).join('\n')}
 function parseWords(txt){var o={tabs:[],a:[],b:[],cd:[]},sec=null;
  String(txt).split(/\r?\n/).forEach(function(l){l=l.trim();if(!l)return;
   if(l.charAt(0)==='#'){var h=l.toLowerCase();sec=/tab/.test(h)?'tabs':/count/.test(h)?'cd':/\bher\b/.test(h)?'b':/\bhis\b/.test(h)?'a':null;return}
@@ -344,15 +344,15 @@ function writeWords(w){S.words=cleanWords(Object.assign({},w,{t:Date.now()}));DA
 document.getElementById('wordscard').addEventListener('toggle',function(){if(this.open)document.getElementById('wordsin').value=wordsText()});
 document.getElementById('wordssave').addEventListener('click',function(){var before=S.words;writeWords(parseWords(document.getElementById('wordsin').value));
  document.getElementById('wordsin').value=wordsText();toast('✍️ Words saved',function(){writeWords(before);document.getElementById('wordsin').value=wordsText()})});
-// #plan is the map, #list the plain day list behind it
-function show(v){var h=v;if(v==='list')v='plan';if(VIEWS.indexOf(v)<0)h=v='plan';if(h==='list')renderDay();document.body.classList.toggle('onmap',h==='plan');VIEWS.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===v)});
- document.querySelectorAll('.tab').forEach(function(t){var on=t.dataset.v===v;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
- if(location.hash!=='#'+h){try{history.replaceState(null,'','#'+h)}catch(e){location.hash=h}}window.scrollTo(0,0);if(Home)Home.on(h==='plan'&&!Intro.open())}
-document.getElementById('tomap').addEventListener('click',function(){show('plan')});
+// #plan is the day plan, #map the map; day = open that day there
+function show(v,day){if(v==='list'||VIEWS.indexOf(v)<0)v='plan';document.body.classList.toggle('onmap',v==='map');VIEWS.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===v)});
+ document.querySelectorAll('.tab').forEach(function(t){var on=t.dataset.v===v;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});if(v==='plan')renderDay();
+ if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}window.scrollTo(0,0);if(Home)Home.on(v==='map'&&!Intro.open(),day)}
+document.getElementById('dayview').addEventListener('click',function(e){if(e.target.closest('#tomap')){haptic();show('map',cur)}});
 document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){show(t.dataset.v)})});
 window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
 
 function renderAll(){renderHeader();renderDay();renderFood();renderActs();renderChecklist();renderPrep();if(Home)Home.refresh()}
-var bareOpen=!location.hash;                             // show() writes the tab into the hash, so note this first (the intro needs it)
+var bareOpen=!location.hash||navigator.standalone===true;                             // show() writes the tab into the hash, so note this first (the intro needs it)
 renderAll();setSync();show(location.hash.slice(1)||'plan');
 
