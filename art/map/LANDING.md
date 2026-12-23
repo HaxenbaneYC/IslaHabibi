@@ -5,7 +5,8 @@
 - The opening screen itself is animated while it waits.
 - The app opens on a new clip of the two flying, `docs/intro/dubai-flight.mp4` (he is making it; the scooter clip stands in until then). The map then starts in Dubai:
   Dubai → Cebu → El Nido → Cebu → Siargao. The Siargao zoom-out opening is gone.
-- The whole map is alive. Capybaras and quokkas pop out of the islands; tapping one gives a buzz.
+- The whole map is alive. Capybaras and quokkas on the islands, dolphins and turtles in the sea, at random places far apart;
+  tapping one gives a buzz and it vanishes.
 - The faces are animated.
 
 This replaces the swing-still opening and the old `docs/intro/map.webp` in `src/intro.js`.

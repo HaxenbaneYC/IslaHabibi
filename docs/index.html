@@ -293,8 +293,23 @@ html.in-open{overflow:hidden}
 @keyframes inidle{0%,72%,100%{transform:none}78%{transform:translateY(-7px) rotate(-4deg)}84%{transform:translateY(0)}90%{transform:translateY(-4px) rotate(4deg)}}
 .in-body .eye{transform-origin:50% 29px;animation:inlids 3.1s infinite}@keyframes inlids{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
 .in-bush{position:absolute;left:-1px;right:-1px;bottom:-1px;height:60px;transform-origin:50% 100%;transform:scaleY(.2);transition:transform .3s}.in-pal.on .in-bush{transform:none}
-.in-pal.on .in-peek.yay .in-body{animation:inyay .9s cubic-bezier(.3,1.2,.5,1);overflow:visible;clip-path:none}
-@keyframes inyay{25%{transform:translateY(-24px) rotate(-12deg) scale(1.12)}50%{transform:translateY(0) scale(1.06,.9)}70%{transform:translateY(-10px) rotate(9deg)}}
+/* tapped: a jump for joy, then gone */
+.in-peek.bye{pointer-events:none!important}
+.in-pal.on .in-peek.bye .in-body{animation:inbye .75s ease-in both;overflow:visible;clip-path:none}
+.in-peek.bye .in-bush,.in-peek.bye .in-foam{animation:inbush .35s .3s ease-in both}
+@keyframes inbye{0%{transform:none}35%{opacity:1;transform:translate3d(0,-26px,0) rotate(-10deg) scale(1.14)}60%{opacity:1;transform:translate3d(0,-20px,0) rotate(14deg) scale(1.05)}100%{opacity:0;transform:translate3d(0,-34px,0) rotate(40deg) scale(0)}}
+@keyframes inbush{to{opacity:0;transform:scale(.1)}}
+/* sea friends: rings in the water instead of a bush */
+.in-foam{position:absolute;left:3px;right:3px;bottom:2px;height:18px}
+.in-foam i{position:absolute;inset:0;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;opacity:0;animation:inripple 2.6s ease-out infinite}.in-foam i+i{animation-delay:1.3s}
+@keyframes inripple{0%{opacity:0;transform:scale(.35)}25%{opacity:.9}100%{opacity:0;transform:scale(1.15)}}
+.in-pal.dolphin .in-body{top:-18px;bottom:11px}.in-pal.dolphin .in-body svg{left:0;width:58px;height:38px}
+.in-pal.turtle .in-body{top:0;bottom:0;overflow:visible;clip-path:none}.in-pal.turtle .in-body svg{left:5px;bottom:4px;width:48px;height:36px;transform:scale(0)}.in-pal.turtle.on .in-body svg{transform:none}
+.in-pal.dolphin.on .in-body{animation:inleap 3.8s ease-in-out infinite}
+@keyframes inleap{0%,55%,100%{transform:none}66%{transform:translate3d(-3px,-15px,0) rotate(-16deg)}76%{transform:translate3d(3px,-13px,0) rotate(12deg)}86%{transform:translate3d(2px,2px,0) rotate(5deg)}}
+.in-pal.turtle.on .in-body{animation:inpaddle 5s ease-in-out infinite}
+@keyframes inpaddle{0%,100%{transform:translate3d(-4px,0,0) rotate(-9deg)}50%{transform:translate3d(4px,-3px,0) rotate(9deg)}}
+
 .in-wipe{opacity:0}.in-veil{position:absolute;inset:0;background:#e9f2f9;opacity:0}
 .in-wc{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
 @media (max-width:340px){.in-face.on .in-pair{transform:scale(.84)}}
@@ -993,7 +1008,7 @@ var Intro=(function(){
   var SCRUB=2;                                     // seconds of film under the finger (tools/film.py makes these frames instant)
   var RM=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   var root,stage='',M=null,loading=null,timers=[],raf=0,last=0,T=0,speed=1,clock=0,fired={},VW=0,VH=0;
-  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[],life=[],friends=[],film='',filmURL='';
+  var cam={cx:0,cy:0,w:1},P={},imgs={},items=[],legs=[],decor=[],wipe=[],life=[],friends=[],spots=[],film='',filmURL='';
   function $(s){return root.querySelector(s)}
   function later(f,ms){timers.push(setTimeout(f,ms))}
   function buzz(strong){try{if(strong&&navigator.vibrate&&navigator.vibrate([25,35,45]))return;haptic()}catch(e){}}   // iPhone: the system tick; Android: a real buzz
@@ -1148,7 +1163,7 @@ var Intro=(function(){
 
   function prepare(){
     var pl=M.places,at=function(k){return pl[k].merc};
-    items=[];legs=[];decor=[];imgs={};wipe=[];life=[];friends=[];faunaAt=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
+    items=[];legs=[];decor=[];imgs={};wipe=[];life=[];friends=[];spots=[];faunaAt=0;round=0;$('.in-over').innerHTML='';$('.in-imgs').innerHTML='';
     P.dxb=fit('uae');P.dxb.w*=.95;
     // the island view: El Nido to Siargao fills just over half the screen, so the labels fit beside them
     var span=at('IAO')[0]-at('ENI')[0];P.ph={cx:at('ENI')[0]+span*.48,cy:(at('ENI')[1]+at('IAO')[1])/2-span*.1,w:span/.6};
@@ -1158,12 +1173,9 @@ var Intro=(function(){
     ['uae','gulf','flight','philippines'].reduce(function(p,n){return p.then(function(){return root&&fetch(M.maps[n].src).catch(function(){})})},Promise.resolve());
 
     DECOR.forEach(function(d,i){var b=M.maps[d[0]].merc,o=add('in-'+d[1],'<div class="in-drift" style="animation-delay:-'+i*1.7+'s">'+(d[1]==='boat'?BOAT:CLOUD)+'</div>',[mix(b[0],b[2],d[2]),mix(b[1],b[3],d[3])]);o.host=d[0];decor.push(o)});
-    // living things: waves, palms, sea animals, and the friends who peek out of the islands
-    M.life.forEach(function(d,i){var k=d[1],o;if(k==='friend'){friends.push(d);return}
+    // living things: waves, palms, sea animals; 'land' and 'sea' are places where a friend may turn up
+    M.life.forEach(function(d,i){var k=d[1],o;if(k==='land'||k==='sea'){spots.push({host:d[0],sea:k==='sea',x:d[2],y:d[3]});return}
       o=add('in-'+k,'<div class="in-'+k+'er" style="animation-delay:-'+(i*1.37%7).toFixed(2)+'s">'+ART[k]+'</div>',[d[2],d[3]]);o.host=d[0];o.pad=30;life.push(o)});
-    // one friend per spot, capybara and quokka in turn; they come up together on landing and stay
-    friends=friends.map(function(d,i){var who=i%2?'quok':'capy',e=add('in-pal','<button class="in-peek" aria-label="'+(i%2?'Quokka':'Capybara')+'"><span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[who]+'</span><span class="in-bush">'+ART.bush+'</span></button>',[d[2],d[3]]);e.host=d[0];
-      e.el.style.setProperty('--d',i%6*.07+'s');e.el.firstChild.addEventListener('click',function(){hello(e)});return e});
     function leg(a,b,pts,col,n){var L={pts:pts,dots:[],cls:col,rev:0,len:0};for(var i=1;i<pts.length;i++)L.len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       for(i=0;i<=n;i++){var e=document.createElement('i');e.className='in-dot '+col;$('.in-over').appendChild(e);L.dots.push({el:e,p:along(pts,i/n)})}legs.push(L)}
     leg('DXB','CEB',greatCircle(pl.DXB.lonlat,pl.CEB.lonlat,240),'w',240);
@@ -1216,16 +1228,42 @@ var Intro=(function(){
   function patrol(){if(clock<P.since)return;var t=(clock-P.since)%ROUND,on=false;HOPS.forEach(function(h){if(t<h[1]||t>h[2])return;on=true;var q=soft(seg(t,h[1],h[2])),L=legs[h[0]].pts,d=.04;if(h[3]){q=1-q;d=-d}
       steer(along(L,q),along(L,clamp(q-d,0,1)),along(L,clamp(q+d,0,1)))});show(P.plane,on);place(P.plane)}
 
-  // ---- the friends: out of the islands the moment the plane lands; tap one and it jumps, with a buzz and hearts ----
-  var faunaAt=0;
-  function fauna(){
-    var signs=T<S.fly[1]?[]:[].map.call(root.querySelectorAll('.in-lab.on>span,.in-face.on .in-pair'),function(e){return e.getBoundingClientRect()});
-    friends.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=(o.x-cam.cx)*VW/cam.w+VW/2,y=(o.y-cam.cy)*VW/cam.w+VH/2;
-      show(o,T>=S.fly[1]&&r>.75&&r<6&&x>-30&&x<VW+30&&y>-10&&y<VH+60&&!signs.some(function(s){return x+29>s.left&&x-29<s.right&&y+6>s.top&&y-52<s.bottom}));if(o.on)place(o)});
+  // ---- the friends: capybaras and quokkas on land, dolphins and turtles at sea ----
+  // They are there the moment the plane lands, at random places far from each other, and stay until tapped: a buzz, hearts, gone.
+  // When the last one is found, a new group turns up somewhere else.
+  var faunaAt=0,round=0,again=0,NAMES={capy:'Capybara',quok:'Quokka',dolphin:'Dolphin',turtle:'Turtle'};
+  function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
+  function gather(){
+    var c=stage==='map'?P.ph:cam,k=VW/c.w,sc=function(p){return [(p.x-c.cx)*k+VW/2,(p.y-c.cy)*k+VH/2]},busy=[[VW-96,0,VW,70],[VW/2-105,VH-130,VW/2+105,VH]];
+    // keep clear of every sign, also the ones that appear later in the story
+    ['CEB','ENI','IAO'].forEach(function(n){var p=sc(P.lab[n]),w=P.lab[n].el.firstChild.offsetWidth,r=n==='CEB'?p[0]+6:p[0]+w/2;busy.push([r-w,p[1]-12,r,p[1]+50],[p[0]-12,p[1]-12,p[0]+12,p[1]+12])});
+    var f=sc(P.faceS);busy.push([f[0]-64,f[1]-92,f[0]+64,f[1]]);
+    decor.concat(life).forEach(function(o){if(o.host!=='philippines'||/in-wave/.test(o.el.className))return;var p=sc(o),w=/palm/.test(o.el.className)?12:/boat/.test(o.el.className)?22:44;busy.push([p[0]-w,p[1]-24,p[0]+w,p[1]+(w>12?20:2)])});
+    var open=spots.map(function(s){var p=sc(s);return {s:s,x:p[0],y:p[1]}}).filter(function(p){var r=(M.maps[p.s.host].merc[2]-M.maps[p.s.host].merc[0])/c.w;
+      return p.s.last!==round&&(r>.75&&r<6||p.s.host==='flight')&&p.x>34&&p.x<VW-34&&p.y>66&&p.y<VH-20&&!busy.some(function(b){return p.x+29>b[0]&&p.x-29<b[2]&&p.y+6>b[1]&&p.y-52<b[3]})});
+    // one of each, then one more on land and one more at sea, never closer than gap; the first random group that fits wins
+    var best=[],gap=Math.min(120,VW*.3);
+    for(var n=0;n<80&&best.length<6;n++){var got=[];shuffle(['capy','quok','dolphin','turtle']).concat(shuffle([['capy','quok'][Math.random()*2|0],['dolphin','turtle'][Math.random()*2|0]])).forEach(function(kind){
+        var top=null,far=-1;shuffle(open.filter(function(p){return p.s.sea===(kind==='dolphin'||kind==='turtle')})).slice(0,6).forEach(function(p){
+          var d=got.reduce(function(m,q){return Math.min(m,Math.hypot(p.x-q.p.x,p.y-q.p.y))},1e6);if(d>far){far=d;top=p}});
+        if(top&&far>=gap)got.push({p:top,kind:kind})});
+      if(got.length>best.length)best=got}
+    round++;friends.forEach(function(o){o.el.remove();items.splice(items.indexOf(o),1)});
+    friends=best.map(function(g,i){var sea=g.p.s.sea,o=add('in-pal'+(sea?' sea '+g.kind:''),'<button class="in-peek" aria-label="'+NAMES[g.kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[g.kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+'</button>',[g.p.s.x,g.p.s.y]);
+      g.p.s.last=round;o.el.style.setProperty('--d',i*.07+'s');o.el.firstChild.addEventListener('click',function(){caught(o)});place(o);void o.el.offsetWidth;return o});
   }
+  function fauna(){
+    if(T<S.fly[1])return;
+    if(!round||(again&&clock>again)){again=0;gather()}
+    var signs=[].map.call(root.querySelectorAll('.in-lab.on>span,.in-face.on .in-pair'),function(e){return e.getBoundingClientRect()});
+    friends.forEach(function(o){if(o.gone)return;var x=(o.x-cam.cx)*VW/cam.w+VW/2,y=(o.y-cam.cy)*VW/cam.w+VH/2;
+      show(o,x>-30&&x<VW+30&&y>-10&&y<VH+60&&!signs.some(function(s){return x+29>s.left&&x-29<s.right&&y+6>s.top&&y-52<s.bottom}));if(o.on)place(o)});
+  }
+  function caught(o){if(!o.on||o.gone)return;o.gone=true;buzz(true);o.el.firstChild.classList.add('bye');hearts(o.el.firstChild);
+    later(function(){if(root)show(o,false)},950);if(friends.every(function(f){return f.gone}))again=clock+2.2}
   function pop(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c)}
   function hearts(e){for(var i=0;i<5;i++){var h=document.createElement('span');h.className='in-heart';h.innerHTML=HEART;h.style.setProperty('--x',(i-2)*17+(Math.random()*8-4)+'px');h.style.setProperty('--y',-46-Math.random()*26+'px');h.style.animationDelay=i*.04+'s';e.appendChild(h);setTimeout(function(x){x.remove()},1000,h)}}
-  function hello(o){if(!o.on)return;buzz(true);pop(o.el.firstChild,'yay');hearts(o.el.firstChild)}
+
 
   function bank(t){
     var c=soft(seg(t,S.shut[0],S.shut[1])),o=soft(seg(t,S.open[0],S.open[1])),box=$('.in-wipe');

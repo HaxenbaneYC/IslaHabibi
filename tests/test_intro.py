@@ -253,26 +253,32 @@ def offline(p):
 
 
 def living_map(p):
-    """Friends pop out of the islands clear of the labels; a tap buzzes and throws hearts. The faces blink."""
+    """Friends are there on landing, spread out at random, clear of the signs; a tap buzzes and they vanish; then a new group comes."""
     pg, base = phone(p)
     pg.add_init_script('window.buzzes = []; Object.defineProperty(navigator, "vibrate", {value: p => { buzzes.push(p); return true; }});')
     pg.goto(base); stage(pg, 'land'); assert swipe(pg) <= 290
-    stage(pg, 'map'); on = "[...document.querySelectorAll('.in-pal')].flatMap((e, i) => e.classList.contains('on') ? [i] : [])"
-    pg.wait_for_function('__intro().t >= 7.75', polling=20); first = pg.evaluate(on)
-    assert len(first) >= 5, ('the friends must be there when the plane lands', first)
-    stage(pg, 'done')
-    for _ in range(4):
-        pg.wait_for_timeout(700); assert pg.evaluate(on) == first, 'the friends must stay put'
-    got = pg.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
-        return [[...document.querySelectorAll('.in-pal.on .in-peek')].map(e => [e.getAttribute('aria-label'), ...R(e)]), [...document.querySelectorAll('.in-lab.on > span, .in-face.on .in-pair, #in-done')].map(R)]; }""")
-    assert {g[0] for g in got[0]} == {'Capybara', 'Quokka'}
-    for n, (who, *a) in enumerate(got[0]):
-        assert a[2] - a[0] >= 44 and a[3] - a[1] >= 44
-        for b in got[1]:
-            assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, (who, 'covers a label', a, b)
-        pg.touchscreen.tap((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)
-        assert pg.evaluate('buzzes.length') and pg.evaluate("document.querySelectorAll('.in-peek.yay').length") == n + 1, (who, 'does not answer a tap')
-    assert pg.locator('.in-heart').count() >= 5
+    pals = """() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map(Math.round); };
+        return [[...document.querySelectorAll('.in-pal.on .in-peek:not(.bye)')].map(e => [e.getAttribute('aria-label'), ...R(e)]), [...document.querySelectorAll('.in-lab.on > span, .in-face.on .in-pair, #in-done')].map(R)]; }"""
+    stage(pg, 'map'); pg.wait_for_function('__intro().t >= 7.75', polling=20); first = pg.evaluate(pals)[0]
+    stage(pg, 'done'); groups = []
+    for _ in range(3):
+        pg.wait_for_timeout(700); assert pg.evaluate(pals)[0] == first, 'the friends must stay put until tapped'
+    for _ in range(3):
+        got, signs = pg.evaluate(pals); groups.append(got)
+        assert len(got) >= 5 and {g[0] for g in got} == {'Capybara', 'Quokka', 'Dolphin', 'Turtle'}, got
+        for n, (who, *a) in enumerate(got):
+            assert a[2] - a[0] >= 44 and a[3] - a[1] >= 44
+            for b in signs:
+                assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, (who, 'covers a sign', a, b)
+            for other, *b in got[n + 1:]:
+                assert ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2) ** .5 >= 114, (who, other, 'too close', a, b)
+        for n, (who, *a) in enumerate(got):
+            k = pg.evaluate('buzzes.length'); pg.touchscreen.tap((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)
+            assert pg.evaluate('buzzes.length') > k and len(pg.evaluate(pals)[0]) == len(got) - n - 1, (who, 'does not vanish when tapped')
+        assert pg.locator('.in-heart').count() >= 5
+        pg.wait_for_timeout(1100); assert pg.locator('.in-pal.on').count() == 0, 'they should be gone'
+        pg.wait_for_selector('.in-pal.on .in-peek', timeout=4000); pg.wait_for_timeout(300)
+    assert groups[0] != groups[1] != groups[2], 'a new group should turn up in other places'
     n = pg.evaluate('buzzes.length'); b = pg.locator('.in-face.on .him').last.bounding_box(); pg.touchscreen.tap(b['x'] + 34, b['y'] + 34)
     assert pg.evaluate('buzzes.length') > n and pg.locator('.in-head.hey').count() == 1, 'tapping a face should answer'
     pg.wait_for_function("getComputedStyle(document.querySelectorAll('.in-face.on .her .shut')[1]).opacity === '1'", polling='raf')       # she blinks

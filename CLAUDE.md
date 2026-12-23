@@ -25,9 +25,11 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - `docs/intro/landing*` are older copies of the scooter film, unused.
 - `story(T)` is a pure function of the story time `T` (key times in `S`). One camera `{cx,cy,w}` in Web Mercator; every picture, pin and dot
   is placed from `docs/map/map.json` in `draw()`. `pick()` keeps at most 3 map pictures decoded; `limit()` keeps the view on the map.
-- Living map: `docs/map/life.json` holds the spots for waves, palms, dolphins, turtles and the friends (capybara, quokka), each checked
-  against the map pixels by `tools/map/life.py`. Things off screen don't animate. The friends all come up when
-  the plane lands in Cebu and stay (`fauna()`); Youssef did not want them popping in and out at random.
+- Living map: `docs/map/life.json` holds the spots for waves and palms, plus many `land` / `sea` places where a friend may turn up, each checked
+  against the map pixels by `tools/map/life.py`. Things off screen don't animate.
+- Friends (`gather()`, `fauna()`, `caught()`): capybaras and quokkas on land, dolphins and turtles at sea, about six, at random places far apart and
+  clear of the signs. All there the moment the plane lands, and they stay until tapped: buzz, hearts, gone. When the last one is found a new
+  group turns up elsewhere. Youssef does not want them popping in and out by themselves.
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
 - Vibration: iPhones only give a web app the light system tick (iOS 18+), and only from a touch. Android really vibrates.
 - Opens by itself once per phone, only on a bare URL (`bareOpen` in app.js: `show()` writes the tab into the hash). Replay in Info.

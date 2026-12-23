@@ -277,8 +277,23 @@ html.in-open{overflow:hidden}
 @keyframes inidle{0%,72%,100%{transform:none}78%{transform:translateY(-7px) rotate(-4deg)}84%{transform:translateY(0)}90%{transform:translateY(-4px) rotate(4deg)}}
 .in-body .eye{transform-origin:50% 29px;animation:inlids 3.1s infinite}@keyframes inlids{0%,92%,100%{transform:none}95%{transform:scaleY(.1)}}
 .in-bush{position:absolute;left:-1px;right:-1px;bottom:-1px;height:60px;transform-origin:50% 100%;transform:scaleY(.2);transition:transform .3s}.in-pal.on .in-bush{transform:none}
-.in-pal.on .in-peek.yay .in-body{animation:inyay .9s cubic-bezier(.3,1.2,.5,1);overflow:visible;clip-path:none}
-@keyframes inyay{25%{transform:translateY(-24px) rotate(-12deg) scale(1.12)}50%{transform:translateY(0) scale(1.06,.9)}70%{transform:translateY(-10px) rotate(9deg)}}
+/* tapped: a jump for joy, then gone */
+.in-peek.bye{pointer-events:none!important}
+.in-pal.on .in-peek.bye .in-body{animation:inbye .75s ease-in both;overflow:visible;clip-path:none}
+.in-peek.bye .in-bush,.in-peek.bye .in-foam{animation:inbush .35s .3s ease-in both}
+@keyframes inbye{0%{transform:none}35%{opacity:1;transform:translate3d(0,-26px,0) rotate(-10deg) scale(1.14)}60%{opacity:1;transform:translate3d(0,-20px,0) rotate(14deg) scale(1.05)}100%{opacity:0;transform:translate3d(0,-34px,0) rotate(40deg) scale(0)}}
+@keyframes inbush{to{opacity:0;transform:scale(.1)}}
+/* sea friends: rings in the water instead of a bush */
+.in-foam{position:absolute;left:3px;right:3px;bottom:2px;height:18px}
+.in-foam i{position:absolute;inset:0;border:2.5px solid rgba(255,255,255,.9);border-radius:50%;opacity:0;animation:inripple 2.6s ease-out infinite}.in-foam i+i{animation-delay:1.3s}
+@keyframes inripple{0%{opacity:0;transform:scale(.35)}25%{opacity:.9}100%{opacity:0;transform:scale(1.15)}}
+.in-pal.dolphin .in-body{top:-18px;bottom:11px}.in-pal.dolphin .in-body svg{left:0;width:58px;height:38px}
+.in-pal.turtle .in-body{top:0;bottom:0;overflow:visible;clip-path:none}.in-pal.turtle .in-body svg{left:5px;bottom:4px;width:48px;height:36px;transform:scale(0)}.in-pal.turtle.on .in-body svg{transform:none}
+.in-pal.dolphin.on .in-body{animation:inleap 3.8s ease-in-out infinite}
+@keyframes inleap{0%,55%,100%{transform:none}66%{transform:translate3d(-3px,-15px,0) rotate(-16deg)}76%{transform:translate3d(3px,-13px,0) rotate(12deg)}86%{transform:translate3d(2px,2px,0) rotate(5deg)}}
+.in-pal.turtle.on .in-body{animation:inpaddle 5s ease-in-out infinite}
+@keyframes inpaddle{0%,100%{transform:translate3d(-4px,0,0) rotate(-9deg)}50%{transform:translate3d(4px,-3px,0) rotate(9deg)}}
+
 .in-wipe{opacity:0}.in-veil{position:absolute;inset:0;background:#e9f2f9;opacity:0}
 .in-wc{position:absolute;left:0;top:0;opacity:0;will-change:transform,opacity}
 @media (max-width:340px){.in-face.on .in-pair{transform:scale(.84)}}
