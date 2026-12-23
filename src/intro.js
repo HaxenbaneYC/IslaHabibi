@@ -35,7 +35,7 @@ var Intro=(function(){
   var HEART='<svg viewBox="0 0 24 22" aria-hidden="true"><path fill="#ff4f8b" stroke="#fff" stroke-width="2" d="M12 20Q1 12 2 7a5.300 5.300 0 0 1 10-2a5.300 5.300 0 0 1 10 2Q23 12 12 20z"/></svg>';
   // decoration: spots in the open sea of the approved pictures, as fractions of that image's box
   var DECOR=[['siargao','boat',.865,.304],['siargao','boat',.655,.92],['siargao','cloud',.3,.2],['siargao','cloud',.69,.13],
-    ['philippines','boat',.844,.23],['philippines','boat',.194,.855],['philippines','cloud',.153,.102],['philippines','cloud',.8,.105],['philippines','cloud',.8,.93],
+    ['philippines','boat',.844,.23],['philippines','boat',.194,.855],['philippines','cloud',.153,.102],['philippines','cloud',.8,.105],['philippines','cloud',.93,.9],
     ['uae','boat',.36,.36],['uae','cloud',.29,.13],['uae','cloud',.7,.872],
     ['flight','cloud',.213,.69],['flight','cloud',.45,.834],['flight','cloud',.62,.6]];
 
@@ -154,10 +154,11 @@ var Intro=(function(){
 
     DECOR.forEach(function(d,i){var b=M.maps[d[0]].merc,o=add('in-'+d[1],'<div class="in-drift" style="animation-delay:-'+i*1.7+'s">'+(d[1]==='boat'?BOAT:CLOUD)+'</div>',[mix(b[0],b[2],d[2]),mix(b[1],b[3],d[3])]);o.host=d[0];decor.push(o)});
     // living things: waves, palms, sea animals, and the friends who peek out of the islands
-    M.life.forEach(function(d,i){var k=d[1],o;if(k==='friend'){friends.push({host:d[0],x:d[2],y:d[3]});return}
+    M.life.forEach(function(d,i){var k=d[1],o;if(k==='friend'){friends.push(d);return}
       o=add('in-'+k,'<div class="in-'+k+'er" style="animation-delay:-'+(i*1.37%7).toFixed(2)+'s">'+ART[k]+'</div>',[d[2],d[3]]);o.host=d[0];o.pad=30;life.push(o)});
-    P.pals=[0,1,2].map(function(n){var e=add('in-pal','<button class="in-peek"><span class="in-body"></span><span class="in-bush">'+ART.bush+'</span></button>',[0,0]);e.n=n;e.next=.4+n*1.1;
-      e.el.firstChild.addEventListener('click',function(){hello(e)});return e});
+    // one friend per spot, capybara and quokka in turn; they come up together on landing and stay
+    friends=friends.map(function(d,i){var who=i%2?'quok':'capy',e=add('in-pal','<button class="in-peek" aria-label="'+(i%2?'Quokka':'Capybara')+'"><span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[who]+'</span><span class="in-bush">'+ART.bush+'</span></button>',[d[2],d[3]]);e.host=d[0];
+      e.el.style.setProperty('--d',i%6*.07+'s');e.el.firstChild.addEventListener('click',function(){hello(e)});return e});
     function leg(a,b,pts,col,n){var L={pts:pts,dots:[],cls:col,rev:0,len:0};for(var i=1;i<pts.length;i++)L.len+=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);
       for(i=0;i<=n;i++){var e=document.createElement('i');e.className='in-dot '+col;$('.in-over').appendChild(e);L.dots.push({el:e,p:along(pts,i/n)})}legs.push(L)}
     leg('DXB','CEB',greatCircle(pl.DXB.lonlat,pl.CEB.lonlat,240),'w',240);
@@ -210,27 +211,16 @@ var Intro=(function(){
   function patrol(){if(clock<P.since)return;var t=(clock-P.since)%ROUND,on=false;HOPS.forEach(function(h){if(t<h[1]||t>h[2])return;on=true;var q=soft(seg(t,h[1],h[2])),L=legs[h[0]].pts,d=.04;if(h[3]){q=1-q;d=-d}
       steer(along(L,q),along(L,clamp(q-d,0,1)),along(L,clamp(q+d,0,1)))});show(P.plane,on);place(P.plane)}
 
-  // ---- the friends: they peek out of the islands; tap one and it jumps, with a buzz and hearts ----
+  // ---- the friends: out of the islands the moment the plane lands; tap one and it jumps, with a buzz and hearts ----
   var faunaAt=0;
   function fauna(){
-    if(T<S.fly[1]-.6)return;
-    var rects=function(q){return [].map.call(root.querySelectorAll(q),function(e){return e.getBoundingClientRect()})};
-    var hits=function(b,x,y){return x+29>b.left&&x-29<b.right&&y+6>b.top&&y-52<b.bottom};
-    var signs=rects('.in-lab.on>span,.in-face.on .in-pair,#in-done:not([hidden]),#in-skip:not([hidden])'),busy=signs.concat(rects('.in-pal.on>button,.in-pin.on>b'));
-    P.pals.forEach(function(o){
-      if(o.on){if(clock>o.until||o.sx<-20||o.sx>VW+20||signs.some(function(b){return hits(b,o.sx,o.sy)}))leave(o);return}
-      if(clock<o.next)return;
-      var k=VW/cam.w,free=friends.filter(function(f){var r=(M.maps[f.host].merc[2]-M.maps[f.host].merc[0])/cam.w;if(r<.75||r>6||P.pals.some(function(q){return q!==o&&q.spot===f})||o.spot===f)return false;
-        var x=(f.x-cam.cx)*k+VW/2,y=(f.y-cam.cy)*k+VH/2;return x>30&&x<VW-30&&y>70&&y<VH-24&&!busy.some(function(b){return hits(b,x,y)})});
-      if(!free.length){o.next=clock+.6;return}
-      var f=free[Math.random()*free.length|0],kind=P.turn=P.turn==='capy'?'quok':'capy';
-      o.spot=f;o.x=f.x;o.y=f.y;o.until=clock+3.4+Math.random()*2;o.el.querySelector('.in-body').innerHTML=ART[kind];o.el.firstChild.setAttribute('aria-label',kind==='capy'?'Capybara':'Quokka');place(o);show(o,true);
-      busy.push({left:o.sx-29,right:o.sx+29,top:o.sy-52,bottom:o.sy+6})});
+    var signs=T<S.fly[1]?[]:[].map.call(root.querySelectorAll('.in-lab.on>span,.in-face.on .in-pair'),function(e){return e.getBoundingClientRect()});
+    friends.forEach(function(o){var b=M.maps[o.host].merc,r=(b[2]-b[0])/cam.w,x=(o.x-cam.cx)*VW/cam.w+VW/2,y=(o.y-cam.cy)*VW/cam.w+VH/2;
+      show(o,T>=S.fly[1]&&r>.75&&r<6&&x>-30&&x<VW+30&&y>-10&&y<VH+60&&!signs.some(function(s){return x+29>s.left&&x-29<s.right&&y+6>s.top&&y-52<s.bottom}));if(o.on)place(o)});
   }
-  function leave(o){show(o,false);o.next=clock+.9+Math.random()*1.6}
   function pop(e,c){e.classList.remove(c);void e.offsetWidth;e.classList.add(c)}
   function hearts(e){for(var i=0;i<5;i++){var h=document.createElement('span');h.className='in-heart';h.innerHTML=HEART;h.style.setProperty('--x',(i-2)*17+(Math.random()*8-4)+'px');h.style.setProperty('--y',-46-Math.random()*26+'px');h.style.animationDelay=i*.04+'s';e.appendChild(h);setTimeout(function(x){x.remove()},1000,h)}}
-  function hello(o){if(!o.on)return;buzz(true);pop(o.el.firstChild,'yay');hearts(o.el.firstChild);o.until=clock+1.3}
+  function hello(o){if(!o.on)return;buzz(true);pop(o.el.firstChild,'yay');hearts(o.el.firstChild)}
 
   function bank(t){
     var c=soft(seg(t,S.shut[0],S.shut[1])),o=soft(seg(t,S.open[0],S.open[1])),box=$('.in-wipe');
@@ -279,7 +269,7 @@ var Intro=(function(){
     var dt=last?Math.min(.05,(now-last)/1000):0;last=now;clock+=dt;
     if(stage==='map'){T=Math.min(TEND,T+dt*speed);story(T);draw();if(T>=TEND)arrived()}
     else if(stage==='done'){if(dirty||clock-seenAt>.3){dirty=false;seenAt=clock;draw()}if(!RM)patrol()}      // the regular redraw lets a waiting picture in, and puts it in place
-    if((stage==='map'||stage==='done')&&clock-faunaAt>.2){faunaAt=clock;fauna()}
+    if((stage==='map'||stage==='done')&&clock-faunaAt>.1){faunaAt=clock;fauna()}
   }
   var dirty=false,seenAt=0;
   function arrived(){stage='done';dirty=true;P.since=clock+1.5;root.classList.add('done');$('.in-map').removeAttribute('aria-hidden');var b=$('#in-done');b.hidden=false;$('#in-skip').hidden=true}

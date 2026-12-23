@@ -251,23 +251,23 @@ def living_map(p):
     """Friends pop out of the islands clear of the labels; a tap buzzes and throws hearts. The faces blink."""
     pg, base = phone(p)
     pg.add_init_script('window.buzzes = []; Object.defineProperty(navigator, "vibrate", {value: p => { buzzes.push(p); return true; }});')
-    pg.goto(base); stage(pg, 'land'); swipe(pg); stage(pg, 'map'); pg.touchscreen.tap(195, 600); stage(pg, 'done')
-    kinds, tapped = set(), 0
-    for _ in range(40):
-        pg.wait_for_function("document.querySelector('.in-pal.on .in-peek')"); pg.wait_for_timeout(450)
-        got = pg.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
-            return [[...document.querySelectorAll('.in-pal.on .in-peek')].map(e => [e.getAttribute('aria-label'), ...R(e)]), [...document.querySelectorAll('.in-lab.on > span, #in-done')].map(R)]; }""")
-        for who, *a in got[0]:
-            kinds.add(who); assert a[2] - a[0] >= 44 and a[3] - a[1] >= 44
-            for b in got[1]:
-                assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, (who, 'covers a label', a, b)
-        if got[0] and tapped < 2:
-            n = pg.evaluate('buzzes.length'); a = got[0][0]; pg.touchscreen.tap((a[1] + a[3]) / 2, (a[2] + a[4]) / 2)
-            if pg.evaluate("document.querySelectorAll('.in-peek.yay .in-heart').length") >= 5:
-                assert pg.evaluate('buzzes.length') > n, 'no buzz'; tapped += 1
-        if tapped == 2 and kinds == {'Capybara', 'Quokka'}:
-            break
-    assert tapped == 2 and kinds == {'Capybara', 'Quokka'}, (tapped, kinds)
+    pg.goto(base); stage(pg, 'land'); assert swipe(pg) <= 140, 'the swipe should be a short flick'
+    stage(pg, 'map'); on = "[...document.querySelectorAll('.in-pal')].flatMap((e, i) => e.classList.contains('on') ? [i] : [])"
+    pg.wait_for_function('__intro().t >= 7.75', polling=20); first = pg.evaluate(on)
+    assert len(first) >= 5, ('the friends must be there when the plane lands', first)
+    stage(pg, 'done')
+    for _ in range(4):
+        pg.wait_for_timeout(700); assert pg.evaluate(on) == first, 'the friends must stay put'
+    got = pg.evaluate("""() => { const R = e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; };
+        return [[...document.querySelectorAll('.in-pal.on .in-peek')].map(e => [e.getAttribute('aria-label'), ...R(e)]), [...document.querySelectorAll('.in-lab.on > span, .in-face.on .in-pair, #in-done')].map(R)]; }""")
+    assert {g[0] for g in got[0]} == {'Capybara', 'Quokka'}
+    for n, (who, *a) in enumerate(got[0]):
+        assert a[2] - a[0] >= 44 and a[3] - a[1] >= 44
+        for b in got[1]:
+            assert a[2] <= b[0] + 1 or b[2] <= a[0] + 1 or a[3] <= b[1] + 1 or b[3] <= a[1] + 1, (who, 'covers a label', a, b)
+        pg.touchscreen.tap((a[0] + a[2]) / 2, (a[1] + a[3]) / 2)
+        assert pg.evaluate('buzzes.length') and pg.evaluate("document.querySelectorAll('.in-peek.yay').length") == n + 1, (who, 'does not answer a tap')
+    assert pg.locator('.in-heart').count() >= 5
     n = pg.evaluate('buzzes.length'); b = pg.locator('.in-face.on .him').last.bounding_box(); pg.touchscreen.tap(b['x'] + 34, b['y'] + 34)
     assert pg.evaluate('buzzes.length') > n and pg.locator('.in-head.hey').count() == 1, 'tapping a face should answer'
     pg.wait_for_function("getComputedStyle(document.querySelectorAll('.in-face.on .her .shut')[1]).opacity === '1'", polling='raf')       # she blinks

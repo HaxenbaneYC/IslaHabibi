@@ -15,7 +15,7 @@ IMG = {n: Image.open(DOCS / m['src']).convert('RGB') for n, m in MAPS.items()}
 SEA = {'dolphin', 'turtle'}
 SPOTS = {
     'philippines': [
-        ('friend', 121.35, 17.3), ('friend', 120.75, 15.5), ('friend', 123.35, 13.45), ('friend', 125.4, 7.75), ('friend', 124.7, 6.9), ('friend', 117.0, 5.5),
+        ('friend', 121.35, 17.3), ('friend', 120.75, 15.5), ('friend', 123.35, 13.45), ('friend', 121.15, 12.85), ('friend', 124.75, 6.25), ('friend', 122.25, 7.4),
         ('palm', 120.55, 16.4), ('palm', 121.75, 16.6), ('palm', 125.9, 8.6), ('palm', 124.2, 7.6), ('palm', 122.4, 11.1), ('palm', 117.6, 8.75),
         ('dolphin', 126.6, 14.6), ('dolphin', 118.4, 13.6), ('turtle', 120.4, 8.1), ('turtle', 118.6, 16.2)],
     'flight': [
