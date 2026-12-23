@@ -11,6 +11,13 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - Hosted on GitHub Pages: `main` / `docs` → https://haxenbaneyc.github.io/IslaHabibi/ (path is case-sensitive).
 - Icons: `art/icon-pixel.png` (112×112 pixel-art master, snapped from ChatGPT art) → `python3 make_icons.py`.
 
+## Intro (src/intro.js)
+- Swing still + bubbles → swipe → `docs/intro/film.mp4` (once uploaded) → "Swipe to travel to the Philippines" →
+  fly into the moon glow → map zooms out from Dubai → route draws leg by leg (haptic per island) → "Let's go".
+- Auto-plays once per phone only when `intro/film.mp4` exists (HEAD check) and the URL has no hash; replay in Info.
+  `LS.introSeen` marks it seen. Reduce Motion: plain fades, route shown drawn. The SW never caches `.mp4`.
+- Once the film exists, tests that open the bare URL must set `introSeen` first.
+
 ## Data
 - `localStorage['isla_v1']`: shared trip data `{v, ticks, check, custom, names:{a,b,t}, del:{'col/id':time}}`.
   Every item has `t` (last change); merge = newer item wins per id, tombstones in `del` beat older items.

@@ -1,5 +1,5 @@
-// Isla Habibi service worker · version dc438d38e755
-const VERSION = "dc438d38e755";
+// Isla Habibi service worker · version 7a3ab7e57a1d
+const VERSION = "7a3ab7e57a1d";
 const CACHE = "isla-" + VERSION;
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(["./", "index.html"].map(u =>
@@ -12,7 +12,7 @@ self.addEventListener("activate", e => {
 self.addEventListener("fetch", e => {
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;           // GitHub API, maps, links: straight to network
-  if (/\/icons\/|manifest\.webmanifest|sw\.js/.test(url.pathname)) return;    // never serve icons/manifest from cache
+  if (/\/icons\/|manifest\.webmanifest|sw\.js|\.mp4$/.test(url.pathname)) return;    // icons/manifest/film: straight to network (video needs range requests)
   if (req.mode === "navigate") {
     // the saved page opens instantly; the fresh one is stored for next time
     e.respondWith(caches.open(CACHE).then(c => c.match("index.html").then(hit => {

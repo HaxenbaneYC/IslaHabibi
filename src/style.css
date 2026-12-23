@@ -149,3 +149,41 @@ details.how code{font-size:.9em;word-break:break-all}
 #wordscard summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:4px}
 #wordsin{width:100%;font:inherit;font-size:16px;line-height:1.45;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px;resize:vertical}
 @media (prefers-reduced-motion:reduce){.toast,.ci{transition:none}.ci:active{transform:none}}
+/* ---- intro + fly to the map ---- */
+#intro{position:fixed;inset:0;z-index:50;background:#06131f;overflow:hidden;touch-action:none;transition:opacity .45s}
+#intro.out{opacity:0;pointer-events:none}
+#intro .in-layer{position:absolute;inset:0;transform-origin:50% 18%;transition:transform .9s cubic-bezier(.55,0,.75,.2),opacity .4s}
+#intro .in-layer[hidden]{display:none}
+#intro .in-layer img,#intro .in-layer video{width:100%;height:100%;object-fit:cover;display:block}
+#intro .in-bub{position:absolute;max-width:72%;padding:10px 14px;border-radius:18px;font:600 16px/1.3 system-ui,sans-serif;color:#1b1b1b;background:#fff;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:inpop .5s both}
+#intro .in-a{top:calc(env(safe-area-inset-top) + 64px);left:18px;border-bottom-left-radius:4px}
+#intro .in-b{top:calc(env(safe-area-inset-top) + 124px);right:18px;background:#ffd6e7;border-bottom-right-radius:4px;animation-delay:1.1s}
+@keyframes inpop{from{opacity:0;transform:translateY(8px) scale(.9)}}
+#intro .in-cta{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom) + 34px);transform:translateX(-50%);min-height:48px;padding:0 22px;border:0;border-radius:24px;
+  background:rgba(255,255,255,.92);color:#0b3b4a;font:700 16px system-ui,sans-serif;white-space:nowrap;box-shadow:0 8px 24px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);animation:inbob 1.8s ease-in-out infinite}
+#intro .in-cta[hidden]{display:none}
+@keyframes inbob{50%{transform:translateX(-50%) translateY(-6px)}}
+#intro .in-skip,#intro .in-mute{position:absolute;top:calc(env(safe-area-inset-top) + 12px);min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:22px;background:rgba(0,0,0,.35);color:#fff;font:600 15px system-ui,sans-serif;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+#intro .in-skip{right:12px}#intro .in-mute{left:12px}
+#intro .in-skip[hidden]{display:none}
+#intro .in-bloom{position:absolute;inset:-20%;background:radial-gradient(circle at 50% 30%,#fff 0,#fff3c4 30%,rgba(255,214,120,.6) 55%,rgba(255,214,120,0) 75%);opacity:0;transform:scale(.4);transition:opacity .8s,transform .9s ease-in;pointer-events:none}
+#intro .in-cloud{position:absolute;width:90vw;height:30vw;border-radius:50%;background:rgba(255,255,255,.85);filter:blur(18px);opacity:0;pointer-events:none}
+#intro .c1{top:20%;left:-100vw}#intro .c2{top:55%;right:-100vw}#intro .c3{top:80%;left:-100vw}
+#intro .in-map{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(#338fd3,#2aa0c5);opacity:0;transition:opacity .4s;pointer-events:none}
+#intro .in-mapbox{position:relative;width:min(100vw,66.67vh);aspect-ratio:2/3;transform:scale(3.5) rotate(-3deg);transition:transform 1.1s cubic-bezier(.2,.8,.2,1)}
+#intro .in-mapbox img{width:100%;height:100%;display:block}
+#intro .in-mapbox svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+#intro .in-leg{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+#intro .in-pin{fill:#ff5d8f;stroke:#fff;stroke-width:5;transform-box:fill-box;transform-origin:center;animation:inpop .35s both}
+/* stages */
+#intro.flying .in-layer{transform:scale(2.6)}
+#intro.flying .in-bloom{opacity:1;transform:scale(1.2)}
+#intro.flying .c1{animation:incloud 1.4s ease-in .1s both}#intro.flying .c2{animation:incloud2 1.4s ease-in .25s both}#intro.flying .c3{animation:incloud 1.4s ease-in .4s both}
+@keyframes incloud{0%{opacity:0;transform:translateX(0)}30%{opacity:.9}100%{opacity:0;transform:translateX(200vw)}}
+@keyframes incloud2{0%{opacity:0;transform:translateX(0)}30%{opacity:.9}100%{opacity:0;transform:translateX(-200vw)}}
+#intro.mapin .in-map{opacity:1;pointer-events:auto}
+#intro.mapin .in-bloom{opacity:0;transition:opacity .5s}
+#intro.settle .in-mapbox{transform:scale(1) rotate(0)}
+#intro.rm-map .in-map{opacity:1;pointer-events:auto}
+#intro.rm-map .in-mapbox{transform:none;transition:none}
+@media (prefers-reduced-motion: reduce){#intro *{animation:none!important;transition:none!important}}

@@ -74,6 +74,7 @@ TAIL = '''
 (function(){{
 {app}
 {sync}
+{intro}
 window.__booted=true;
 }})();
 </script>
@@ -112,7 +113,7 @@ self.addEventListener("activate", e => {{
 self.addEventListener("fetch", e => {{
   const req = e.request, url = new URL(req.url);
   if (req.method !== "GET" || url.origin !== location.origin) return;           // GitHub API, maps, links: straight to network
-  if (/\\/icons\\/|manifest\\.webmanifest|sw\\.js/.test(url.pathname)) return;    // never serve icons/manifest from cache
+  if (/\\/icons\\/|manifest\\.webmanifest|sw\\.js|\\.mp4$/.test(url.pathname)) return;    // icons/manifest/film: straight to network (video needs range requests)
   if (req.mode === "navigate") {{
     // the saved page opens instantly; the fresh one is stored for next time
     e.respondWith(caches.open(CACHE).then(c => c.match("index.html").then(hit => {{
@@ -133,9 +134,9 @@ self.addEventListener("fetch", e => {{
 
 def main():
     ih = icon_hash()
-    css, body, app, sync = read('style.css'), read('body.html'), read('app.js'), read('sync.js')
+    css, body, app, sync, intro = read('style.css'), read('body.html'), read('app.js'), read('sync.js'), read('intro.js')
     body = body.replace('__LOGO__', logo_uri())
-    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css) + body + TAIL.format(app=app, sync=sync)
+    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css) + body + TAIL.format(app=app, sync=sync, intro=intro)
     (DOCS / 'index.html').write_text(page, encoding='utf-8')
     ver = hashlib.sha1(page.encode()).hexdigest()[:12]
     (DOCS / 'sw.js').write_text(SW.format(name=NAME, ver=ver), encoding='utf-8')
