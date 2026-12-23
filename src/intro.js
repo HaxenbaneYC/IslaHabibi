@@ -256,8 +256,9 @@ var Intro=(function(){
     P.lab={DXB:add('in-lab b','<span>Dubai</span>',at('DXB')),CEB:add('in-lab l','<span><b>1</b>Cebu</span>',at('CEB')),ENI:add('in-lab b','<span><b>2</b>El Nido</span>',at('ENI')),
       IAO:add('in-lab b','<span><b>3</b>Siargao</span>',at('IAO'))};
     var one=function(w){return '<button class="in-head '+w+'" aria-label="'+esc(nm(w==='him'?'a':'b'))+'"><span><img src="map/'+w+'.webp" alt=""><img class="shut" src="map/'+w+'-blink.webp" alt=""></span></button>'},F='<div class="in-pair"><s></s>'+one('him')+one('her')+'</div>';
-    P.faceS=add('in-face',F,at('GL'));
-    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){buzz(true);pop(b,'hey');hearts(b)})});
+    // the faces stand where the trip is today: Cebu before it starts and on day 1, then El Nido, then Siargao
+    P.now=todayIdx>=1&&todayIdx<=4?'ENI':todayIdx>=5&&todayIdx<=9?'GL':'CEB';P.faceS=add('in-face',F,at(P.now));
+    P.faceS.el.querySelectorAll('.in-head').forEach(function(b){b.addEventListener('click',function(){Kiss.play(b.classList.contains('him')?'a':'b');buzz(true);pop(b,'hey');hearts(b)})});
     P.plane=add('in-plane','<img src="map/plane.webp" alt="">',at('DXB'));var i=P.plane.rot=P.plane.el.firstChild;i.style.cssText='width:'+(BOX[2]-BOX[0])+'px;left:'+(BOX[0]-MID[0])+'px;top:'+(BOX[1]-MID[1])+'px;transform-origin:'+(MID[0]-BOX[0])+'px '+(MID[1]-BOX[1])+'px';
 
     home();draw();
@@ -284,7 +285,7 @@ var Intro=(function(){
     show(P.plane,t<S.legs[2][1]+.15);
     show(P.pin.CEB,t>=S.fly[1]-.05);show(P.lab.CEB,t>=S.fly[1]-.05);
     show(P.pin.ENI,t>=S.legs[0][1]);show(P.lab.ENI,t>=S.legs[0][1]);
-    show(P.lab.IAO,t>=S.legs[2][1]);show(P.faceS,t>=S.legs[2][1]+.12);
+    show(P.lab.IAO,t>=S.legs[2][1]);show(P.faceS,t>=(P.now==='CEB'?S.rise[1]:S.legs[P.now==='ENI'?0:2][1])+.12);
     if(RM)return;
     if(alive)once('go',function(){root.classList.add('lit');buzz()});if(t>=S.fly[1]-.05)once('ceb',buzz);
     S.legs.forEach(function(g,i){if(t>=g[1])once('l'+i,buzz)});

@@ -35,5 +35,6 @@ var Song=(function(){
     var m=document.querySelector('link[rel=manifest]');if(m&&/[?&]gift=/.test(location.search))m.remove();
   }
   window.__song=function(){return {n:cur?cur.n:0,gain:cur?cur.g.gain.value:0,on:!!C&&C.state==='running',key:!!key}};       // read-only, for tests
-  return {opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
+  function context(){if(!(window.AudioContext||window.webkitAudioContext))return null;ready();return C}      // for the kisses: works with and without the song
+  return {context:context,opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
 })();
