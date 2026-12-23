@@ -48,7 +48,11 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   Siargao 5 nights (surf, island hopping, Sugba, Magpupungko, coconut road) Â· Sat 22 fly home via Cebu.
 - Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
 
-## Next up: make it personal to the couple
+## Next up: landing + journey map (approved)
+Build `art/map/LANDING.md` step 1, exactly as written. All assets are in `docs/map/` and `docs/intro/`. Show Youssef screenshots,
+wait for his yes, then step 2. It supersedes the swing opening in `src/intro.js` and the map section of `art/intro/README.md`.
+
+## After that: make it personal to the couple
 Rename tabs, sections and labels in the couple's own words; custom pixel icons instead of emojis
 (tabs, day cards, checklist categories); logo in the header; Carla's pink icon variant; live two-phone
 test on real iPhones. Ask him what names/inside jokes to use before writing them.

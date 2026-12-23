@@ -1,3 +1,5 @@
+> **Superseded for the opening and the map:** see `art/map/LANDING.md`. The rest is background.
+
 # Intro + map artwork
 
 Cartoon style (the logo stays pixel art). Made in ChatGPT from Youssef's photos; `character-sheet.png` is the
