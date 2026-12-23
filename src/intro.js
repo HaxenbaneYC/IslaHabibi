@@ -295,6 +295,7 @@ var Intro=(function(){
   // They are there the moment the plane lands, at random places far from each other, and stay until tapped: a buzz, hearts, gone.
   // When the last one is found, a new group turns up somewhere else.
   var faunaAt=0,round=0,again=0,NAMES={capy:'Capybara',quok:'Quokka',dolphin:'Dolphin',turtle:'Turtle'};
+  function pal(kind,i){var sea=kind==='dolphin'||kind==='turtle';return '<button class="in-peek" aria-label="'+NAMES[kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+'</button>'}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   function gather(){
     var c=stage==='map'?P.ph:cam,k=VW/c.w,sc=function(p){return [(p.x-c.cx)*k+VW/2,(p.y-c.cy)*k+VH/2]},busy=[[VW-96,0,VW,70],[VW/2-105,VH-130,VW/2+105,VH]];
@@ -312,7 +313,7 @@ var Intro=(function(){
         if(top&&far>=gap)got.push({p:top,kind:kind})});
       if(got.length>best.length)best=got}
     round++;friends.forEach(function(o){o.el.remove();items.splice(items.indexOf(o),1)});
-    friends=best.map(function(g,i){var sea=g.p.s.sea,o=add('in-pal'+(sea?' sea '+g.kind:''),'<button class="in-peek" aria-label="'+NAMES[g.kind]+'">'+(sea?'<span class="in-foam"><i></i><i></i></span>':'')+'<span class="in-body" style="animation-delay:-'+(i*1.3).toFixed(1)+'s">'+ART[g.kind]+'</span>'+(sea?'':'<span class="in-bush">'+ART.bush+'</span>')+'</button>',[g.p.s.x,g.p.s.y]);
+    friends=best.map(function(g,i){var sea=g.p.s.sea,o=add('in-pal'+(sea?' sea '+g.kind:''),pal(g.kind,i),[g.p.s.x,g.p.s.y]);
       g.p.s.last=round;o.el.style.setProperty('--d',i*.07+'s');o.el.firstChild.addEventListener('click',function(){caught(o)});place(o);void o.el.offsetWidth;return o});
   }
   function fauna(){
@@ -412,10 +413,11 @@ var Intro=(function(){
     if(purr){try{purr.c.close()}catch(e){}purr=null}woke=quiet=false;try{navigator.audioSession.type='auto'}catch(e){}
     var v=$('.in-vid');try{v.pause();v.removeAttribute('src');v.load()}catch(e){}
     behind(false);var r=root;root=null;stage='';M=null;P={};alive=coming=false;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
+    if(document.body.classList.contains('onmap'))Home.on(true,true);      // the home map takes over, through the clouds, once these pictures are gone
   }
-  function start(){if(root)return;stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(a&&a.isActive)wake()}      // Replay is a tap already
+  function start(){if(root)return;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(a&&a.isActive)wake()}      // Replay is a tap already
   function auto(){if(LS.introSeen!==SEEN&&bareOpen)start();else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
   window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null,sound:on(),purr:purr&&purr.s&&purr.c.state==='running'?purr.g.gain.value:0}};       // read-only, for tests
-  return {start:start,auto:auto,finish:finish};
+  return {start:start,auto:auto,finish:finish,open:function(){return !!root},kit:{ART:ART,CLOUD:CLOUD,BOAT:BOAT,merc:merc,buzz:buzz,pop:pop,hearts:hearts,pal:pal}};      // kit: shared with home.js
 })();
-(function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto()})();
+(function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto();if(document.body.classList.contains('onmap')&&!Intro.open())Home.on(true)})();

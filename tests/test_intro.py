@@ -296,7 +296,9 @@ def first_open(p):
     pg, base = phone(p, sw='allow'); got = []
     pg.on('request', lambda r: got.append(r.url.replace(base, '')))
     pg.goto(base + '#plan'); pg.evaluate("localStorage.setItem('isla_v1_prefs', JSON.stringify({me: 'b', introSeen: 1}))")
-    pg.wait_for_function("caches.open('isla-art').then(c => c.keys()).then(k => k.filter(r => /map\\/.*webp/.test(r.url)).length >= %d)" % len(MAP['maps']), timeout=15000)
+    names, t0 = [m['src'] for m in MAP['maps'].values()], time.time()
+    while not pg.evaluate("n => caches.open('isla-art').then(c => c.keys()).then(k => n.every(f => k.some(r => r.url.includes(f))))", names):      # evaluate waits for a promise, wait_for_function does not
+        assert time.time() - t0 < 15, 'the map was not saved'; pg.wait_for_timeout(100)
     pg.goto('about:blank'); pg.evaluate('1'); got.clear()
     pg.route('**/dubai-flight-first.webp*', lambda r: (time.sleep(1), r.continue_())); pg.route('**/*.mp4', lambda r: (time.sleep(1.5), r.continue_()))
     pg.goto(base, wait_until='commit'); stage(pg, 'land')

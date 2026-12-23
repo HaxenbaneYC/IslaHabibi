@@ -170,7 +170,7 @@ function writeDoc(col,id,data){var now=Date.now();
   if(data===null){delete S[col][id];DATA.del[col+'/'+id]=now}else{data=Object.assign({},data,{t:now});S[col][id]=data}
   dataSave();rerender(col);if(window.Sync)Sync.changed();}
 function writeNames(){S.names.t=Date.now();DATA.names=S.names;dataSave();if(window.Sync)Sync.changed();}
-function rerender(col){if(col==='ticks'){renderFood();renderActs()}else{renderChecklist()}}
+function rerender(col){if(col==='ticks'){renderFood();renderActs();if(Home)Home.refresh()}else{renderChecklist()}}
 function setSync(){var el=document.getElementById('sync');if(el)el.textContent=window.Sync?Sync.label():'📱 Saved on this phone'}
 
 // ---------- trip clock + header ----------
@@ -182,16 +182,18 @@ var PICK={a:0,b:0,cd:0};
 function repick(){var last=isObj(LS.last)?LS.last:{};['a','b','cd'].forEach(function(k){var n=S.words[k].length,i=Math.floor(Math.random()*Math.max(n,1));if(n>1&&i===last[k])i=(i+1)%n;PICK[k]=i});LS.last={a:PICK.a,b:PICK.b,cd:PICK.cd};lsSave()}
 function line(k){var L=S.words[k];return L.length?L[PICK[k]%L.length]:''}
 repick();
-document.addEventListener('visibilitychange',function(){if(!document.hidden){todayIdx=dayIndexToday();repick();renderHeader()}});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){todayIdx=dayIndexToday();repick();renderHeader();if(Home)Home.refresh()}});
+// the big line: the countdown, today, or the goodbye. The map shows it on the sign in Dubai
+function headline(){
+ if(todayIdx<0){var n=-todayIdx,cd=line('cd');return cd?n+(n===1?' day':' days')+' till we '+cd:(me==='b'?'🏝️ ':'⏳ ')+n+(n===1?' day':' days')+' to go'}
+ return todayIdx<DAYS.length?'Day '+(todayIdx+1)+' · '+DAYS[todayIdx].t:'Trip done 🤙 Salamat!'}
 function renderHeader(){var hi=document.getElementById('hi'),big=document.getElementById('big');
  var own=line(me);if(own)hi.textContent=own;else withPet(hi,me,'Hey '+nm(me));
- if(todayIdx<0){var n=-todayIdx,cd=line('cd');big.textContent=cd?n+(n===1?' day':' days')+' till we '+cd:(me==='b'?'🏝️ ':'⏳ ')+n+' days to go'}
- else if(todayIdx<DAYS.length){big.textContent='Day '+(todayIdx+1)+' · '+DAYS[todayIdx].t}
- else{big.textContent='Trip done 🤙 Salamat!'}
+ big.textContent=headline();
  withPet(document.getElementById('who-a'),'a',nm('a'));withPet(document.getElementById('who-b'),'b',nm('b'));
  document.getElementById('who-a').classList.toggle('on',me==='a');document.getElementById('who-b').classList.toggle('on',me==='b');
  document.body.classList.toggle('her',me==='b');
- var tabsE=me==='b'?{plan:'🗓️',food:'🍓',acts:'🏄',check:'🌸',info:'🏔️'}:{plan:'📅',food:'🍽️',acts:'🏄',check:'✅',info:'🎒'};
+ var tabsE=me==='b'?{plan:'🗺️',food:'🍓',acts:'🏄',check:'🌸',info:'🏔️'}:{plan:'🗺️',food:'🍽️',acts:'🏄',check:'✅',info:'🎒'};
  document.querySelectorAll('.tab').forEach(function(t){t.querySelector('.e').textContent=tabsE[t.dataset.v];t.querySelector('.l').textContent=tabName(t.dataset.v)});
  var mc=document.querySelector('meta[name=theme-color]');if(mc)mc.setAttribute('content',me==='b'?'#f59bc2':'#0e7c6b');}
 document.getElementById('who-a').addEventListener('click',function(){me='a';LS.me='a';lsSave();renderAll();toast('Hey '+nm('a')+'!',null,'a')});
@@ -205,8 +207,10 @@ var cur=(todayIdx>=0&&todayIdx<DAYS.length)?todayIdx:0;
 function renderChips(){document.getElementById('daychips').innerHTML=DAYS.map(function(x,i){return '<button data-i="'+i+'" class="'+(i===cur?'on':'')+'">'+(i===todayIdx?'<span class="today">TODAY</span>':'')+'Day '+(i+1)+' · '+x.d.split(' ').slice(0,2).join(' ')+'</button>'}).join('')}
 function renderDay(){var x=DAYS[cur];
  document.getElementById('dayview').innerHTML='<div class="dayhead"><div style="display:flex;justify-content:space-between;gap:8px;align-items:baseline"><span class="num">Day '+(cur+1)+'</span><span class="date">'+x.d+'</span></div><div class="t">'+x.t+'</div><div class="strip" aria-hidden="true">'+x.s+'</div>'+(x.tag?'<span class="tag">'+x.tag+'</span>':'')+'</div>'+
- x.stops.map(function(s,i){return leg(DAYGO[cur][i])+'<div class="stop"><div class="ic" aria-hidden="true">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('');
+ stopsHTML(cur);
  renderChips();var b=document.querySelector('#daychips button.on');if(b)b.scrollIntoView({block:'nearest',inline:'center'})}
+// the stops of a day with the travel time to each: for the list and for the card on the map
+function stopsHTML(d){return DAYS[d].stops.map(function(s,i){return leg(DAYGO[d][i])+'<div class="stop"><div class="ic" aria-hidden="true">'+s.i+'</div><div><div class="tm">'+s.t+'</div><div class="n">'+s.n+'</div><div class="d">'+s.d+'</div>'+chips(s.c)+btns(s)+'</div></div>'}).join('')}
 document.getElementById('daychips').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;cur=+b.dataset.i;renderDay();window.scrollTo(0,0)});
 document.getElementById('prevday').addEventListener('click',function(){if(cur>0){cur--;renderDay();window.scrollTo(0,0)}});
 document.getElementById('nextday').addEventListener('click',function(){if(cur<DAYS.length-1){cur++;renderDay();window.scrollTo(0,0)}});
@@ -218,9 +222,10 @@ var fFilter='All';
 function renderFood(){var areas=['All','Cebu','El Nido','Siargao'];
  document.getElementById('foodfilter').innerHTML=areas.map(function(a){return '<button data-a="'+a+'" class="'+(a===fFilter?'on':'')+'">'+({All:'🍽️ All',Cebu:'🛬 Cebu','El Nido':'🏖️ El Nido',Siargao:'🏄 Siargao'})[a]+'</button>'}).join('');
  var list=FOOD.filter(function(f){return fFilter==='All'||f.a===fFilter});
- document.getElementById('foodlist').innerHTML=list.map(function(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
+ document.getElementById('foodlist').innerHTML=list.map(foodCard).join('')}
+function foodCard(f){var k='f-'+slug(f.n),t=S.ticks[k],on=!!(t&&t.done);
   return '<div class="fc'+(on?' ticked':'')+'"><div class="row"><div class="e" aria-hidden="true">'+f.e+'</div><div style="flex:1"><div class="n">'+f.n+'</div><div class="sub">'+f.a+' · '+dayLabel(f.day)+(f.res?' · 📞 reserve':'')+'</div>'+tickMeta(t)+'</div><label class="done"><input type="checkbox" data-tick="'+k+'"'+(on?' checked':'')+'>Ate</label></div>'+
-  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips([FOODGO[f.n],'💰 '+f.p])+btns(f)+'</div>'}).join('')}
+  '<div class="d" style="margin-top:6px;font-size:14.5px">'+f.vibe+'</div><div class="order"><b>🍴 What to order</b><ul>'+f.order.map(function(o){return '<li>'+o+'</li>'}).join('')+'</ul></div>'+chips([FOODGO[f.n],'💰 '+f.p])+btns(f)+'</div>'}
 document.getElementById('foodfilter').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;fFilter=b.dataset.a;renderFood()});
 function renderActs(){var done=ACTS.filter(function(a){var t=S.ticks['a-'+a.id];return t&&t.done}).length;
  document.getElementById('actcount').textContent='✅ '+done+' of '+ACTS.length+' done together';document.getElementById('actbar').style.width=(done/ACTS.length*100)+'%';
@@ -323,7 +328,7 @@ document.querySelectorAll('[data-fly]').forEach(function(e){e.innerHTML=chips(FL
 
 // ---------- tabs + hash ----------
 var VIEWS=['plan','food','acts','check','info'];
-var TABN={plan:'Plan',food:'Food',acts:'Adventure',check:'Checklist',info:'Info'};
+var TABN={plan:'Map',food:'Food',acts:'Adventure',check:'Checklist',info:'Info'};
 function tabName(v){return S.words.tabs[VIEWS.indexOf(v)]||TABN[v]}
 
 // ---------- our words (private, synced) ----------
@@ -339,13 +344,15 @@ function writeWords(w){S.words=cleanWords(Object.assign({},w,{t:Date.now()}));DA
 document.getElementById('wordscard').addEventListener('toggle',function(){if(this.open)document.getElementById('wordsin').value=wordsText()});
 document.getElementById('wordssave').addEventListener('click',function(){var before=S.words;writeWords(parseWords(document.getElementById('wordsin').value));
  document.getElementById('wordsin').value=wordsText();toast('✍️ Words saved',function(){writeWords(before);document.getElementById('wordsin').value=wordsText()})});
-function show(v){if(VIEWS.indexOf(v)<0)v='plan';VIEWS.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===v)});
+// #plan is the map, #list the plain day list behind it
+function show(v){var h=v;if(v==='list')v='plan';if(VIEWS.indexOf(v)<0)h=v='plan';if(h==='list')renderDay();document.body.classList.toggle('onmap',h==='plan');VIEWS.forEach(function(x){document.getElementById('v-'+x).classList.toggle('on',x===v)});
  document.querySelectorAll('.tab').forEach(function(t){var on=t.dataset.v===v;t.classList.toggle('on',on);t.setAttribute('aria-selected',on)});
- if(location.hash!=='#'+v){try{history.replaceState(null,'','#'+v)}catch(e){location.hash=v}}window.scrollTo(0,0)}
+ if(location.hash!=='#'+h){try{history.replaceState(null,'','#'+h)}catch(e){location.hash=h}}window.scrollTo(0,0);if(Home)Home.on(h==='plan'&&!Intro.open())}
+document.getElementById('tomap').addEventListener('click',function(){show('plan')});
 document.querySelectorAll('.tab').forEach(function(t){t.addEventListener('click',function(){show(t.dataset.v)})});
 window.addEventListener('hashchange',function(){show(location.hash.slice(1))});
 
-function renderAll(){renderHeader();renderDay();renderFood();renderActs();renderChecklist();renderPrep()}
+function renderAll(){renderHeader();renderDay();renderFood();renderActs();renderChecklist();renderPrep();if(Home)Home.refresh()}
 var bareOpen=!location.hash;                             // show() writes the tab into the hash, so note this first (the intro needs it)
 renderAll();setSync();show(location.hash.slice(1)||'plan');
 

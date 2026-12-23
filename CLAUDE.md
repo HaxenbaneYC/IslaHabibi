@@ -7,7 +7,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - One self-contained page. **Edit `src/`, never `docs/index.html`.** `python3 build.py` writes `docs/`
   (index.html, sw.js with a fresh version stamp, manifest, `?v=` icon hash).
 - `src/style.css`, `src/body.html` (markup), `src/app.js` (trip data: DAYS, FOOD, ACTS, CHK, HOTELS + UI),
-  `src/sync.js` (GitHub sync), `src/travel.js` (travel times). Build wraps travel.js + app.js + sync.js + intro.js in one IIFE.
+  `src/sync.js` (GitHub sync), `src/travel.js` (travel times). `src/home.js` (the map home screen). Build wraps travel.js + app.js + sync.js + home.js + intro.js in one IIFE.
 - Travel times: `BASE` at the top of `src/travel.js` holds the three starting points; a new hotel = change the name there and re-check the minutes
   of that block. Always "~", rounded to 5 min, looked up (sources in `art/TRAVEL.md`), never guessed; no reliable time = left out and listed in `NOTIME`.
   `DAYGO` follows the order of `DAYS`: adding or moving a stop means adding or moving its line. Tests check every card has one.
@@ -52,6 +52,17 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - Pictures live in the `isla-art` cache, kept across versions, so it works offline. `.mp4` is never cached.
 - `docs/intro/swing.webp`, `map.webp` and `landing-first.webp` are from older openings and no longer used.
 
+## Home screen (src/home.js, step 2 of LANDING.md; Youssef's choices of 23 Dec: "Island by island", real place names, a daily challenge)
+- The app opens on the map (`#plan`): one island at a time, days are levels. `#list` is the plain day list (round button top right, "Back to the map" in the list). Tapping the first tab always goes to the map.
+- `LV`: name, island, lon/lat per day. Levels sit on the real place, moved apart just enough for a thumb (Siargao most). A changed plan = change `DAYS`, `LV` and `DUEL` together: same order, 11 each.
+- `layout()` fits the levels between the title and the island bar on any phone; `seat()` puts the two faces above or beside their level, where they cover nothing; `folk()` puts animals on free spots of
+  `life.json` (they stay until tapped). `tests/test_home.py` checks at four phone sizes, on six kinds of day, that nothing covers a level or a name.
+- Before the trip they wait in Dubai under the countdown sign (`headline()` in app.js: their own private countdown line if there is one); after it all levels have a star.
+- `open(i)`: the camera flies there, the card slides up: `stopsHTML()` and `foodCard()` are shared with the list and the Food tab. Swipe down, âœ•, Escape or a tap on the map closes it.
+- The duel is a normal tick `d-1`..`d-11` with `win:'a'|'b'`, so it syncs, merges and survives like any other tick, also through a phone on an older version.
+- Two pictures per island, let go as soon as another tab or the opening is on screen. Clouds (`to()`) hide the swap. The camera only runs while it flies. Pictures that failed on weak signal retry (`again()`).
+- `Intro.kit` hands the drawings and small effects of the opening to this file: no copies.
+
 ## Data
 - `localStorage['isla_v1']`: shared trip data `{v, ticks, check, custom, names:{a,b,t}, del:{'col/id':time}}`.
   Every item has `t` (last change); merge = newer item wins per id, tombstones in `del` beat older items.
@@ -67,7 +78,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   as the default profile names (Youssef decided this on 23 Dec 2026). A name changed with the pencil lives in the synced data.
 - Her profile ('b') switches to the pink dolphin/mountain theme.
 - Profile icons (`PET` in app.js): the blue quokka with goggles ('a') and the capybara with the flower ('b') from the opening film, drawn as SVG.
-- Test before saying it works: `python3 build.py && python3 tests/test_app.py && python3 tests/test_intro.py`
+- Test before saying it works: `python3 build.py && python3 tests/test_app.py && python3 tests/test_intro.py && python3 tests/test_home.py`
   (320/360/390/430 px no sideways scroll, persistence, two-phone sync against a fake GitHub, corrupt data).
 - Phone rules: 44 px taps, undo for destructive taps, escape user text.
 
@@ -83,9 +94,9 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   Siargao 5 nights (surf, island hopping, Sugba, Magpupungko, coconut road) Â· Sat 22 fly home via Cebu.
 - Budget ~AED 10,000 per person all-in. Eid falls in the middle; return on a Saturday.
 
-## Next up: landing + journey map, step 2
-Step 1 of `art/map/LANDING.md` is built with his Dubai flight film, still waiting for his yes. Step 2 (the map becomes the home screen) starts only after Youssef says yes to step 1;
-ask him about names, sounds and rewards first.
+## Next up
+Step 1 (the opening) is live since 23 Dec 2026. Step 2 (the map as home screen) is built on the branch; it goes to `main` only after Youssef says yes to it.
+Ideas not decided yet: sounds on the map, rewards beyond the stars. Ask him first.
 
 ## After that: make it personal to the couple
 Rename tabs, sections and labels in the couple's own words; custom pixel icons instead of emojis

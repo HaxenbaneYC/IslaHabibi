@@ -65,4 +65,13 @@ for name, kind, n, gap, clear, (w0, s0, e0, n0) in (('philippines', 'land', 40, 
         if len(got) < n and water(name, x, y, clear) == (1 if kind == 'sea' else 0) and all((x - a) ** 2 + (y - c) ** 2 > gap ** 2 for a, c in got):
             got.append((x, y)); out.append([name, kind, round(mx, 7), round(my, 7)])
     print(name, kind, len(got))
+# the home screen shows each island close up: places for its animals, and waves where there were none
+for name, kind, n, gap, clear in (('uae', 'land', 22, 95, 14), ('uae', 'sea', 22, 95, 30), ('cebu', 'land', 22, 150, 14), ('cebu', 'sea', 22, 130, 30), ('elnido', 'land', 24, 130, 14), ('elnido', 'sea', 30, 120, 30),
+                                  ('siargao', 'land', 26, 120, 14), ('siargao', 'sea', 28, 130, 30), ('cebu', 'wave', 14, 150, 26), ('elnido', 'wave', 16, 150, 26)):
+    l, t, r, b = MAPS[name]['merc']; w, h = IMG[name].size; got = []
+    for _ in range(20000):
+        x, y = random.randint(w // 14, w * 13 // 14), random.randint(h // 14, h * 13 // 14)
+        if len(got) < n and water(name, x, y, clear) == (0 if kind == 'land' else 1) and all((x - a) ** 2 + (y - c) ** 2 > gap ** 2 for a, c in got):
+            got.append((x, y)); out.append([name, kind, round(l + x / w * (r - l), 7), round(t + y / h * (b - t), 7)])
+    print(name, kind, len(got))
 (DOCS / 'map' / 'life.json').write_text('[\n' + ',\n'.join(json.dumps(e) for e in out) + '\n]\n')

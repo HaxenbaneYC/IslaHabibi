@@ -62,4 +62,8 @@ and the edited images in `docs/map/` carry the same CC BY-NC-SA 4.0 licence.
 The same map becomes the home screen: trip days are numbered levels on the route, faces stand on today's stop
 (Dubai with the countdown before the trip), tapping a stop opens that day. Ask him about names, sounds and rewards first.
 
+Built on 23 Dec 2026 in `src/home.js`. Youssef's choices after two mockups: **island by island** (not one long map), **real place names**
+(1 Mactan, 2 Laya, 3 Big Lagoon, 4 Matinloc, 5 Nacpan, 6 Cloud 9, 7 Coconut Road, 8 Daku, 9 Sugba Lagoon, 10 General Luna, 11 Dubai),
+and as duel **one small challenge a day**: tap who won, the score syncs. Past days get a star. No sounds on the map so far.
+
 Images are made by `tools/map/geo.py` (downloads tiles) and `tools/map/paint2.py` (paints them). No need to rerun them.

@@ -90,6 +90,7 @@ TAIL = '''
 (function(){{
 {app}
 {sync}
+{home}
 {intro}
 window.__booted=true;
 }})();
@@ -156,8 +157,9 @@ self.addEventListener("fetch", e => {{
 def main():
     ih = icon_hash()
     css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js')
+    home = read('home.js').replace('__MAPS__', json.dumps({n: {k: m[k] for k in ('src', 'w', 'h', 'merc')} for n, m in json.loads((DOCS / 'map' / 'map.json').read_text())['maps'].items() if n not in ('flight', 'philippines')}, separators=(',', ':')))
     body = body.replace('__LOGO__', logo_uri())
-    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, intro=intro)
+    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, home=home, intro=intro)
     (DOCS / 'index.html').write_text(page, encoding='utf-8')
     ver = hashlib.sha1(page.encode()).hexdigest()[:12]
     (DOCS / 'sw.js').write_text(SW.format(name=NAME, ver=ver), encoding='utf-8')

@@ -12,9 +12,11 @@
 <main>
   <!-- PLAN -->
   <section class="view" id="v-plan" role="tabpanel" aria-labelledby="t-plan">
+    <div class="home" id="home"></div>
+    <div id="daylist"><div class="maprow"><button class="btn solid" id="tomap">🗺️ Back to the map</button></div>
     <div class="chiprow" id="daychips" aria-label="Pick a day"></div>
     <div id="dayview"></div>
-    <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div>
+    <div class="nav2"><button id="prevday">◀ Previous day</button><button id="nextday">Next day ▶</button></div></div>
   </section>
 
   <!-- FOOD -->
@@ -164,7 +166,7 @@
 </main>
 
 <nav class="tabs" role="tablist">
-  <button class="tab" id="t-plan" data-v="plan" role="tab" aria-controls="v-plan"><span class="e" aria-hidden="true">📅</span><span class="l">Plan</span></button>
+  <button class="tab" id="t-plan" data-v="plan" role="tab" aria-controls="v-plan"><span class="e" aria-hidden="true">🗺️</span><span class="l">Map</span></button>
   <button class="tab" id="t-food" data-v="food" role="tab" aria-controls="v-food"><span class="e" aria-hidden="true">🍽️</span><span class="l">Food</span></button>
   <button class="tab" id="t-acts" data-v="acts" role="tab" aria-controls="v-acts"><span class="e" aria-hidden="true">🏄</span><span class="l">Adventure</span></button>
   <button class="tab" id="t-check" data-v="check" role="tab" aria-controls="v-check"><span class="e" aria-hidden="true">✅</span><span class="l">Checklist</span></button>
