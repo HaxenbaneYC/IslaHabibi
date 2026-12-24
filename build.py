@@ -157,9 +157,15 @@ self.addEventListener("fetch", e => {{
 '''
 
 
+def hello_id():
+    """Youssef's video before everything: its fingerprint, or nothing while there is no video."""
+    f = DOCS / 'intro' / 'hello.bin'
+    return hashlib.sha1(f.read_bytes()).hexdigest()[:8] if f.exists() else ''
+
+
 def main():
     ih = icon_hash()
-    css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js')
+    css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js').replace('__HELLO__', hello_id())
     home = read('home.js').replace('__MAPS__', json.dumps({n: {k: m[k] for k in ('src', 'w', 'h', 'merc')} for n, m in json.loads((DOCS / 'map' / 'map.json').read_text())['maps'].items()}, separators=(',', ':')))
     body = body.replace('__LOGO__', logo_uri())
     page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, song=read('song.js'), home=home, intro=intro)

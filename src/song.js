@@ -6,8 +6,10 @@ var Song=(function(){
   var C=null,out=null,cur=null,raw={},want=0,level=1,off=LS.mute===true;
   var key=(function(){var m=/[?&]gift=([\w-]{43})/.exec(location.search),k=m?m[1]:window.__gift||LS.gift||'';if(k&&LS.gift!==k){LS.gift=k;lsSave()}return k})();
   function bytes(s){var b=atob(s.replace(/-/g,'+').replace(/_/g,'/')+'='),a=new Uint8Array(b.length);for(var i=0;i<b.length;i++)a[i]=b.charCodeAt(i);return a}
-  function load(n){return raw[n]||(raw[n]=Promise.all([fetch('intro/song-'+n+'.bin').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}),crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt'])])
-    .then(function(a){return crypto.subtle.decrypt({name:'AES-GCM',iv:a[0].slice(0,12)},a[1],a[0].slice(12))}).catch(function(e){delete raw[n];throw e}))}
+  // opens any file of ours that is locked with the gift key: the songs and Youssef's video
+  function unlock(u){return Promise.all([fetch(u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}),crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt'])])
+    .then(function(a){return crypto.subtle.decrypt({name:'AES-GCM',iv:a[0].slice(0,12)},a[1],a[0].slice(12))})}
+  function load(n){return raw[n]||(raw[n]=unlock('intro/song-'+n+'.bin').catch(function(e){delete raw[n];throw e}))}
   function able(){return !!(key&&window.crypto&&crypto.subtle&&(window.AudioContext||window.webkitAudioContext))}
   function ready(){                                    // only from a tap: that is when an iPhone allows sound
     if(!C){C=new (window.AudioContext||window.webkitAudioContext)();out=C.createGain();out.connect(C.destination)}
@@ -37,5 +39,5 @@ var Song=(function(){
     var m=document.querySelector('link[rel=manifest]');if(m&&/[?&]gift=/.test(location.search))m.remove();
   }
   window.__song=function(){return {n:cur?cur.n:0,gain:cur?cur.g.gain.value:0,on:!!C&&C.state==='running',key:!!key}};       // read-only, for tests
-  return {opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
+  return {unlock:unlock,opening:opening,app:app,duck:duck,wire:wire,has:function(){return able()},load:function(n){if(able())load(n).catch(function(){})}};
 })();

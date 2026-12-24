@@ -52,10 +52,37 @@ var Intro=(function(){
   function unwrap(){var g=$('#in-gift');if(!g||g.classList.contains('open'))return;Song.opening();buzz(true);g.classList.add('open');hearts(g.querySelector('.in-gb'));
     root.classList.remove('wrapped');later(function(){g.remove();var k=root&&$('#in-yes');if(k)k.focus({preventScroll:true})},RM?50:900)}
 
+  // ---- before everything else: Youssef's own video, a few seconds, no way to skip it ----
+  // It is locked with the gift key (docs/intro/hello.bin, made by tools/lock_hello.py). No file, no video. '&test' in the address plays it every time, and a stand-in while there is none.
+  // An iPhone only plays sound after a tap, so a cover asks for one. If anything goes wrong she is never stuck: the next page simply comes.
+  var HELLO='__HELLO__',TEST=/[?&]test\b/.test(location.search);
+  function mayHello(){return !!(HELLO||TEST)&&LINK&&!ALONE&&bareOpen&&(!PHONE||SAFARI>0)}
+  var after=false;function leave(){after=true;behind(false);var r=root;root=null;stage='';setTimeout(function(){r.remove()},700)}      // the next page fades in over it
+  function hello(){
+    root=document.createElement('div');root.id='intro';root.className='hello';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','A video from '+nm('a'));
+    root.innerHTML='<video class="he-v" playsinline webkit-playsinline disablepictureinpicture preload="auto" tabindex="-1"></video><button class="he-go" id="he-go" disabled><span class="he-t">'+(me==='b'?esc(nm('b'))+', ':'')+esc(nm('a'))+' has something to tell you</span>'+
+      '<span class="he-b" aria-hidden="true"><svg viewBox="0 0 24 24"><path fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M8 5V19L19 12z"/></svg></span><span class="he-h">One moment…</span>'+TICK+'</button><i class="he-p" aria-hidden="true"><i></i></i>';
+    stage='hello';document.documentElement.classList.add('in-open');document.body.appendChild(root);behind(true);
+    var v=$('.he-v'),b=$('#he-go'),h=$('.he-h'),bar=$('.he-p i'),over=false,on=false,url='',still=0,last=-1,box=root;
+    function done(seen){if(over)return;over=true;clearInterval(watch);document.removeEventListener('visibilitychange',back);if(seen&&!TEST){LS.hello=HELLO;lsSave()}
+      try{v.pause()}catch(e){}leave();next();if(!root){box.classList.add('out');document.documentElement.classList.remove('in-open');if(document.body.classList.contains('onmap'))Home.on(true)}setTimeout(function(){if(url)URL.revokeObjectURL(url)},900)}
+    function ready(){if(!b.disabled)return;b.disabled=false;h.textContent='Tap to play 🔊';b.focus({preventScroll:true})}
+    function play(){if(over)return;still=0;try{navigator.audioSession.type='playback'}catch(e){}var p=v.play();on=true;box.classList.add('on');if(p&&p.catch)p.catch(function(){if(over||v.error)return;on=false;box.classList.remove('on');h.textContent='Tap to go on 🔊'})}
+    function back(){if(!document.hidden&&on&&v.paused&&!v.ended)play()}
+    b.addEventListener('click',play);document.addEventListener('visibilitychange',back);
+    v.addEventListener('pause',function(){if(!document.hidden&&!v.ended)back()});v.addEventListener('ended',function(){done(true)});v.addEventListener('error',function(){if(url)done()});
+    v.addEventListener('loadedmetadata',function(){if(v.videoWidth>v.videoHeight)v.style.objectFit='contain';ready()});
+    v.addEventListener('timeupdate',function(){if(v.duration)bar.style.transform='scaleX('+Math.min(1,(v.currentTime+.25)/v.duration)+')'});
+    // stuck for 8 s while it should play, or 25 s without a file: go on
+    var wait=0,watch=setInterval(function(){if(document.hidden)return;if(b.disabled){if(++wait>=25)done();return}if(!on)return;if(v.currentTime===last){if(++still>=8)done()}else{still=0;last=v.currentTime}},1000);
+    (HELLO?Song.unlock('intro/hello.bin?'+HELLO):fetch('intro/hello-test.mp4').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()})).then(function(a){if(over)return;url=URL.createObjectURL(new Blob([a],{type:'video/mp4'}));v.src=url;v.load();setTimeout(ready,1500)}).catch(function(){done()});
+  }
+
   // ---- first of all, the gift link belongs on the Home Screen: in an iPhone's browser it only shows how to put it there. The present waits inside the icon ----
   // (the buttons sit elsewhere in every Safari: iOS 27 has Share behind the lines left of the address, iOS 26 behind the dots on the right, before that in the bar)
   var UA=navigator.userAgent,SAFARI=+(/Version\/(\d+)[\d.]* .*Safari\//.exec(UA)||[])[1]||0;
-  function mustAdd(){return /iPhone|iPod/.test(UA)&&/[?&]gift=/.test(location.search)&&navigator.standalone!==true&&!matchMedia('(display-mode: standalone)').matches}
+  var PHONE=/iPhone|iPod/.test(UA),LINK=/[?&]gift=/.test(location.search),ALONE=navigator.standalone===true||matchMedia('(display-mode: standalone)').matches;
+  function mustAdd(){return PHONE&&LINK&&!ALONE}
   function ico(d){return '<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="'+d+'"/></svg>'}
   var I={share:ico('M12 15V3M8 6.5 12 2.5 16 6.5M8 10H5.5V21H18.5V10H16'),lines:ico('M4 7H20M4 12H20M4 17H14'),dots:ico('M5 12h.01M5 12.6h.01M12 12h.01M12 12.6h.01M19 12h.01M19 12.6h.01'),more:ico('M6 9.5 12 15.5 18 9.5'),plus:ico('M6 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 6 3zM12 8V16M8 12H16')};
   function key(i,t){return '<b class="ad-k">'+t+I[i]+'</b>'}
@@ -67,16 +94,16 @@ var Intro=(function(){
       (v===18?'Scroll down and tap ':'Tap '+key('more','View More')+', then ')+key('plus','Add to Home Screen'),
       (v===18?'':'Leave “Open as Web App” on and ')+(v===18?'Tap ':'tap ')+'<b class="ad-k">Add</b>','Open the new icon on your Home Screen. Your present is inside!']
       :['Tap <button class="ad-copy" id="ad-copy">Copy the link</button>','Open <b>Safari</b> and paste it in the address bar','Follow the steps you see there'];
-    root=document.createElement('div');root.id='intro';root.className='add'+(RM?' rm':'');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','ad-t');
+    root=document.createElement('div');root.id='intro';root.className='add'+(RM?' rm':'')+(after?' soft':'');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','ad-t');
     root.innerHTML='<div class="ad"><div class="ad-top"><div class="ad-icon" aria-hidden="true"><img src="icons/apple-touch-icon.png" alt=""><em>1</em></div>'+
       '<div><h2 id="ad-t" tabindex="-1">'+(me==='b'?esc(nm('b'))+', a present is waiting':'A present is waiting')+' 🎁</h2><p class="ad-s">'+(SAFARI?'First put it on your Home Screen.':'It only opens from Safari.')+'</p></div></div>'+
       '<ol class="ad-l">'+steps.map(function(s){return '<li><div>'+s+'</div></li>'}).join('')+'</ol>'+(SAFARI>=26?'<p class="ad-n">See '+key('share','Share')+' already? Tap it, then step 2.</p>':'')+
-      '<button class="ad-here" id="ad-here" hidden>It doesn’t work? Open it here</button></div>';
+      (mayHello()?'<button class="ad-here" id="ad-again">▶ Watch the video again</button>':'')+'<button class="ad-here" id="ad-here" hidden>It doesn’t work? Open it here</button></div>';
     stage='add';document.documentElement.classList.add('in-open');document.body.appendChild(root);behind(true);$('#ad-t').focus({preventScroll:true});
     var c=$('#ad-copy');if(c)c.addEventListener('click',function(){navigator.clipboard.writeText(location.href).then(function(){c.textContent='Copied ✓'},function(){})});
     // a way out, but not the first thing she sees
     var t=setTimeout(function(){var h=root&&$('#ad-here');if(h)h.hidden=false},window.__soon||45000);
-    $('#ad-here').addEventListener('click',function(){clearTimeout(t);behind(false);root.remove();root=null;start(true)});
+    $('#ad-here').addEventListener('click',function(){clearTimeout(t);leave();start(true)});var g=$('#ad-again');if(g)g.addEventListener('click',function(){clearTimeout(t);leave();hello()});
   }
 
   // ---- markup ----
@@ -449,7 +476,8 @@ var Intro=(function(){
     if(document.body.classList.contains('onmap'))Home.on(true);           // replayed from the map: it comes back once these pictures are gone
   }
   function start(wrapped){if(root)return;gift=wrapped===true;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(!gift&&a&&a.isActive){wake();Song.opening()}}      // Replay is a tap already
-  function auto(){if(mustAdd())gate();else if(LS.introSeen!==SEEN&&bareOpen)start(true);else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
+  function next(){if(mustAdd())gate();else if(LS.introSeen!==SEEN&&bareOpen)start(true);else stock()}
+  function auto(){if(mayHello()&&(TEST||LS.hello!==HELLO))hello();else next();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
   window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null,sound:on(),purr:purr&&purr.s&&purr.c.state==='running'?purr.g.gain.value:0}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish,open:function(){return !!root},kit:{ART:ART,CLOUD:CLOUD,BOAT:BOAT,merc:merc,buzz:buzz,pop:pop,hearts:hearts,pal:pal}};      // kit: shared with home.js
 })();

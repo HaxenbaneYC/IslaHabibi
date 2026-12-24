@@ -3,15 +3,18 @@
 Each scenario has its own server and browser, so they run side by side (about a minute in all).
 Name one or more to run only those: python3 tests/test_intro.py story offline
 """
+import base64
 import concurrent.futures
 import functools
 import http.server
 import io
 import json
+import os
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import threading
 import time
 import traceback
@@ -469,6 +472,7 @@ def add_first(p):
         for w, h in ((320, 454), (375, 553), (390, 670), (430, 760)):
             pg, base = phone(p, w, h, ua=ua); pg.on('request', lambda r: asked.append(r.url)); pg.add_init_script('window.__soon = 1500'); pg.goto(base + G); stage(pg, 'add', unwrap=False); text = ' '.join(pg.inner_text('.ad').split())
             assert all(s in text for s in says) and never not in text and 'Carla' in text, (name, text)
+            assert pg.evaluate("getComputedStyle(document.querySelector('#intro')).animationName") == 'none', 'the plan shines through'
             assert pg.url == base + G and pg.locator('link[rel=manifest]').count() == 0, 'the icon would lose the key'
             assert pg.locator('#in-gift, .in-vid').count() == 0 and pg.evaluate("[...document.querySelectorAll('main,nav')].every(e => e.closest('[inert]') || e.inert)"), 'the app is open behind it'
             assert pg.evaluate("(() => { const r = document.querySelector('#intro'); return r.scrollWidth <= r.clientWidth && [...r.querySelectorAll('li *, h2, p')].every(e => { const b = e.getBoundingClientRect(); return !b.width || b.left >= 0 && b.right <= innerWidth }) })()"), (name, w, 'too wide')
@@ -489,7 +493,42 @@ def add_first(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, add_first, first_open, fan, sound, song, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
+def hello(p):
+    """Youssef's video: one tap, sound on, no way to skip, once; then the page about the Home Screen. It never keeps her stuck, and never shows inside the icon."""
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    SAF = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'
+    key = os.urandom(32); G = '?gift=' + base64.urlsafe_b64encode(key).decode().rstrip('=') + '&me=b'
+    V = "(() => { const v = document.querySelector('.he-v'); return [v.paused, v.muted || v.volume < 1, v.controls, v.currentTime] })()"
+    with tempfile.TemporaryDirectory() as d:
+        subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(DOCS / 'intro/hello-test.mp4'), '-t', '2', d + '/v.mp4'], check=True); clip = pathlib.Path(d + '/v.mp4').read_bytes()
+    iv = os.urandom(12); locked = iv + AESGCM(key).encrypt(iv, clip, None); page = re.sub(r"HELLO='[^']*'", "HELLO='abc12345'", (DOCS / 'index.html').read_text())
+    def opened(q=G, ua=SAF, real=True, body=locked, **k):
+        pg, base = phone(p, ua=ua, **k)
+        if real: pg.route(re.compile(r'/(\?[^/]*)?$'), lambda r: r.fulfill(body=page, content_type='text/html')); pg.route('**/hello.bin*', lambda r: r.fulfill(body=body) if body else r.abort())
+        pg.goto(base + q); return pg, base
+    # the stand-in, on the test address: the whole way with fingers
+    for w, h in ((320, 454), (430, 760)):
+        pg, base = opened(G + '&test', real=False, w=w, h=h); stage(pg, 'hello', unwrap=False); pg.wait_for_selector('#he-go:enabled'); assert 'Carla, Youssef has something to tell you' in pg.inner_text('.he-t') and pg.locator('#in-skip').count() == 0
+        assert pg.evaluate("(() => { const r = document.querySelector('.he-t').getBoundingClientRect(), h = document.querySelector('.he-h').getBoundingClientRect(); return r.top >= 0 && h.bottom <= innerHeight && document.querySelector('#intro').scrollWidth <= innerWidth })()"); pg.screenshot(path=str(SHOTS / f'hello-cover-{w}.png'))
+        if w == 320: pg.context.browser.close(); continue
+        t0 = time.time(); pg.touchscreen.tap(w / 2, h / 2); pg.wait_for_function("document.querySelector('.he-v').currentTime > .5"); assert pg.evaluate(V)[:3] == [False, False, False], pg.evaluate(V)
+        pg.wait_for_timeout(2500); pg.screenshot(path=str(SHOTS / 'hello-play.png'))
+        for x, y in ((w / 2, h / 2), (w - 20, 30), (30, h - 30)): pg.touchscreen.tap(x, y)                        # tapping skips nothing and stops nothing
+        pg.keyboard.press('Escape'); pg.wait_for_timeout(300); assert pg.evaluate('__intro().stage') == 'hello' and not pg.evaluate(V)[0]
+        pg.evaluate("document.querySelector('.he-v').pause()"); pg.wait_for_timeout(400); assert not pg.evaluate(V)[0], 'a pause must not hold it'
+        stage(pg, 'add', 20000, unwrap=False); assert time.time() - t0 > 9.5 and 'present is waiting' in pg.inner_text('.ad'); pg.wait_for_timeout(900); assert pg.locator('#intro').count() == 1 and pg.locator('.he-v').count() == 0
+        pg.click('#ad-again'); stage(pg, 'hello', unwrap=False); assert not pg.errors, pg.errors; pg.context.browser.close()
+    # the real one: locked, and only the first time
+    pg, base = opened(); stage(pg, 'hello', unwrap=False); pg.click('#he-go'); stage(pg, 'add', unwrap=False); pg.reload(); stage(pg, 'add', unwrap=False); assert pg.locator('#ad-again').count() == 1 and not pg.errors, pg.errors; pg.context.browser.close()
+    for bad in (None, os.urandom(4000)):                                                                          # no net, or another key: straight on
+        pg, base = opened(body=bad); stage(pg, 'add', unwrap=False); assert not pg.errors, pg.errors; pg.context.browser.close()
+    pg, base = opened(ua=None); stage(pg, 'hello', unwrap=False); pg.click('#he-go'); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible(); pg.wait_for_timeout(900); pg.context.browser.close()      # a computer or an Android phone: the present comes next
+    pg, base = opened(ua=SAF.replace('Version/27.2 ', '').replace(' Safari/604.1', '')); stage(pg, 'add', unwrap=False); pg.context.browser.close()                                       # inside another app: first to Safari
+    pg, base = opened('about'); pg.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true})"); pg.goto(base + G); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible() and pg.locator('.he-v').count() == 0
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (story, hello, add_first, first_open, fan, sound, song, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

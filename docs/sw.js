@@ -1,5 +1,5 @@
-// Isla Habibi service worker · version 5295700cc60d
-const VERSION = "5295700cc60d";
+// Isla Habibi service worker · version 2a5e5c3bca00
+const VERSION = "2a5e5c3bca00";
 const CACHE = "isla-" + VERSION;
 const ART = "isla-art";                                                        // map and landing pictures: kept across versions, so the boat has them
 const ART_FIRST = ["map/map.json", "map/life.json", "map/him.webp", "map/her.webp", "map/him-blink.webp", "map/her-blink.webp", "map/plane.webp", "intro/dubai-flight-first.webp", "intro/fan.webp", "intro/fan.wav", "intro/landing-last.webp"];
