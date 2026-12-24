@@ -255,7 +255,11 @@ def reduced_and_sizes(p):
             b = pg.locator(sel).bounding_box(); assert b['x'] >= 0 and b['x'] + b['width'] <= w and b['y'] + b['height'] <= h, (sel, w)
         pg.screenshot(path=str(SHOTS / f'intro-landing-{w}.png'))
         swipe(pg); stage(pg, 'done', 4000); pg.wait_for_timeout(700)       # no film, no flight: the finished map
-        s = pg.evaluate(STATE); check_camera(s, w, h); check_pins(s, w, h)
+        for _ in range(20):                                                 # a busy computer needs longer to unpack the pictures
+            s = pg.evaluate(STATE)
+            if {'flight', 'philippines'} <= {b[0] for b in s['boxes']}: break
+            pg.wait_for_timeout(200)
+        check_camera(s, w, h); check_pins(s, w, h)
         assert {'flight', 'philippines'} <= {b[0] for b in s['boxes']}, 'the finished map is missing a picture'
         assert s['labels'] == ['Dubai', '1 Cebu', '2 El Nido', '3 Siargao'], s['labels']
         boxes = pg.evaluate("[...document.querySelectorAll('.in-lab.on > span')].slice(1).concat(document.querySelectorAll('.in-face.on .in-pair')[0]).map(e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; })")
@@ -449,15 +453,25 @@ def song(p):
     key = os.urandom(32); k = base64.urlsafe_b64encode(key).decode().rstrip('=')
     def tone(sec):
         f = io.BytesIO(); w = wave.open(f, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b''.join(struct.pack('<h', int(9000 * math.sin(i * .3))) for i in range(int(8000 * sec)))); w.close(); iv = os.urandom(12); return iv + AESGCM(key).encrypt(iv, f.getvalue(), None)
-    for name in ('song-1.bin', 'song-2.bin'):
+    for name in ('song-1.bin', 'song-soft.bin', 'song-app.bin'):
         raw = (DOCS / 'intro' / name).read_bytes(); assert b'ID3' not in raw[:4096] and b'LAME' not in raw and b'Lavf' not in raw and len({*raw[:4096]}) > 250, name + ' is not locked'
-    files = {'1': tone(60), '2': tone(162)}; now = lambda: pg.evaluate('__song()')
-    pg, base = phone(p); pg.route('**/song-*.bin', lambda r: r.fulfill(body=files[r.request.url[-5]])); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); assert now()['n'] == 0
-    pg.touchscreen.tap(195, 420); pg.wait_for_function('__song().n === 1 && __song().gain > .85'); pg.wait_for_selector('#in-gift', state='detached')
-    finger(pg, .5); pg.wait_for_timeout(600); assert now()['n'] == 1; finger(pg); stage(pg, 'arrival'); pg.wait_for_function('__song().gain < .3', timeout=2000); stage(pg, 'map'); pg.wait_for_function('__song().gain > .85', timeout=2000)
-    pg.click('#in-skip'); pg.wait_for_function('__song().n === 2 && Math.abs(__song().gain - .2) < .01', timeout=6000); assert pg.evaluate("document.body.classList.contains('her')") and pg.locator('link[rel=manifest]').count() == 0 and k in pg.url
-    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function('__song().n === 0'); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(600); assert now()['n'] == 0, 'switched off must stay off'
-    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function('__song().n === 2'); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.wait_for_timeout(300); assert now()['n'] == 0; pg.touchscreen.tap(195, 500); pg.wait_for_function('__song().n === 2')
+    files = {'song-1': tone(60), 'song-soft': tone(60), 'song-app': tone(161)}; now = lambda: pg.evaluate('__song()'); hears = lambda *w: "(() => { const s = __song(); return ['1','soft','app','flight','landing'].every(n => (s['_' + n] > .001) === %s.includes(n)) })()" % json.dumps(w)
+    # like his iPhone: no Web Audio at all, the loudness cannot be set, a player needs one real tap, and a video that speaks stops every other sound
+    PHONE = IPHONE + '''; delete window.AudioContext; delete window.webkitAudioContext; Object.defineProperty(HTMLMediaElement.prototype, 'volume', {get: () => 1, set() {}}); window.killed = 0; window.players = [];
+      const A = window.Audio; window.Audio = function (...a) { const e = new A(...a); players.push(e); return e }; document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !e.target.muted) { killed++; players.forEach(p => p.pause()) } }, true)'''
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.route('**/song-*.bin', lambda r: r.fulfill(body=files[re.search(r'song-\w+', r.request.url)[0]])); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); pg.wait_for_function("__intro().film === 'ok'"); assert now()['want'] == ''
+    pg.touchscreen.tap(195, 420); pg.wait_for_function(hears('1')); pg.wait_for_selector('#in-gift', state='detached')
+    finger(pg, .5); pg.wait_for_timeout(600); pg.wait_for_function(hears('1')); finger(pg); stage(pg, 'film'); pg.wait_for_function(hears('1', 'flight'), timeout=4000)
+    pg.wait_for_timeout(1500); d = pg.evaluate("[__song()._flight, document.querySelector('.in-vid').currentTime]"); assert abs(d[0] - d[1]) < .25, ('engine and picture apart', d)
+    stage(pg, 'arrival'); pg.wait_for_function(hears('soft', 'landing'), timeout=3000); s = now(); assert s['_soft'] > 8, 'the quiet copy started from the beginning'
+    stage(pg, 'map'); pg.wait_for_function(hears('1'), timeout=3000); assert pg.evaluate('killed') == 0 and pg.evaluate('stops') == 0, 'a film spoke and stopped the song'
+    pg.click('#in-skip'); pg.wait_for_function(hears('app'), timeout=6000); assert pg.evaluate("document.body.classList.contains('her')") and pg.locator('link[rel=manifest]').count() == 0 and k in pg.url
+    pg.evaluate("players.forEach(p => p.pause())"); pg.wait_for_function(hears()); pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'))      # a phone call, then the next touch
+    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function(hears()); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(600); assert now()['want'] == '', 'switched off must stay off'
+    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function(hears('app')); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.wait_for_timeout(300); assert now()['want'] == ''; pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'))
+    # a slow net: the present is opened before the song is there, and it still comes by itself
+    pg.context.browser.close(); pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script("const F = window.fetch; window.fetch = (u, o) => /song-/.test(u) ? new Promise(y => setTimeout(y, 3000)).then(() => F(u, o)) : F(u, o)"); pg.route('**/song-*.bin', lambda r: r.fulfill(body=files[re.search(r'song-\w+', r.request.url)[0]])); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False)
+    pg.touchscreen.tap(195, 420); pg.wait_for_timeout(300); assert now()['_1'] == 0; pg.wait_for_function(hears('1'), timeout=15000)
     # without the link: no song, no switch, no error
     pg.context.browser.close(); pg, base = phone(p); pg.goto(base); stage(pg, 'land'); assert not now()['key']; pg.click('#in-skip'); pg.wait_for_timeout(500); pg.click('.tab[data-v=info]'); assert pg.locator('#music').is_hidden() and pg.locator('#giftlink').is_hidden()
     return pg
@@ -467,17 +481,17 @@ def add_first(p):
     """The gift link in an iPhone's browser: only how to put it on the Home Screen, in the words of that very Safari. The present is inside the icon."""
     U = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '; SAF = lambda v: U + f'Version/{v} Mobile/15E148 Safari/604.1'
     G = '?gift=' + 'A' * 43 + '&me=b'; asked = []
-    for name, ua, says, never in (('27', SAF('27.2'), ['left of the address', 'View More', 'Add to Home Screen', 'Open as Web App'], 'right of'), ('26', SAF('26.4'), ['right of the address', 'View More', 'Open as Web App'], 'left of'),
-                                  ('18', SAF('18.6'), ['Share at the bottom', 'Scroll down'], 'View More'), ('app', U + 'Mobile/15E148 Instagram 400.0', ['Copy the link', 'Safari'], 'View More')):
+    for name, ua, says, never in (('27', SAF('27.2'), ['1 Tap Share', 'left of the address, then Share', 'View More', 'Add to Home Screen', 'Open as Web App'], 'next to'), ('26', SAF('26.4'), ['1 Tap Share', 'next to the address, then Share', 'View More', 'Open as Web App'], 'left of'),
+                                  ('18', SAF('18.6'), ['1 Tap Share', 'at the bottom of the screen', 'Scroll down'], 'View More'), ('app', U + 'Mobile/15E148 Instagram 400.0', ['Copy the link', 'Safari'], 'View More')):
         for w, h in ((320, 454), (375, 553), (390, 670), (430, 760)):
-            pg, base = phone(p, w, h, ua=ua); pg.on('request', lambda r: asked.append(r.url)); pg.add_init_script('window.__soon = 1500'); pg.goto(base + G); stage(pg, 'add', unwrap=False); text = ' '.join(pg.inner_text('.ad').split())
+            pg, base = phone(p, w, h, ua=ua); pg.on('request', lambda r: asked.append(r.url)); pg.add_init_script('window.__soon = 1500'); pg.goto(base + G); stage(pg, 'add', unwrap=False); text = ' '.join((pg.inner_text('.ad h2') + ' ' + ' '.join(f'{i + 1} ' + x for i, x in enumerate(pg.locator('.ad-l li').all_inner_texts()))).split())
             assert all(s in text for s in says) and never not in text and 'Carla' in text, (name, text)
             assert pg.evaluate("getComputedStyle(document.querySelector('#intro')).animationName") == 'none', 'the plan shines through'
             assert pg.url == base + G and pg.locator('link[rel=manifest]').count() == 0, 'the icon would lose the key'
             assert pg.locator('#in-gift, .in-vid').count() == 0 and pg.evaluate("[...document.querySelectorAll('main,nav')].every(e => e.closest('[inert]') || e.inert)"), 'the app is open behind it'
             assert pg.evaluate("(() => { const r = document.querySelector('#intro'); return r.scrollWidth <= r.clientWidth && [...r.querySelectorAll('li *, h2, p')].every(e => { const b = e.getBoundingClientRect(); return !b.width || b.left >= 0 && b.right <= innerWidth }) })()"), (name, w, 'too wide')
-            if h > 553: assert pg.evaluate("document.querySelector('.ad-n,.ad-l').getBoundingClientRect().bottom <= innerHeight"), (name, w, 'the steps do not fit')
-            pg.touchscreen.tap(w / 2, 90); pg.wait_for_timeout(150); assert not pg.evaluate('__song().on') and pg.locator('#ad-here').is_hidden() and not [u for u in asked if 'song-' in u or '.mp4' in u], 'nothing plays or loads here yet'
+            if h > 553: assert pg.evaluate("document.querySelector('.ad-l').getBoundingClientRect().bottom <= innerHeight"), (name, w, 'the steps do not fit')
+            pg.touchscreen.tap(w / 2, 90); pg.wait_for_timeout(150); assert pg.evaluate('__song().want') == '' and pg.locator('#ad-here').is_hidden() and not [u for u in asked if 'song-' in u or '.mp4' in u], 'nothing plays or loads here yet'
             pg.screenshot(path=str(SHOTS / f'add-{name}-{w}.png'))
             if w == 390 and name == '27':                                      # the way out comes later, and leads to the present
                 pg.wait_for_selector('#ad-here', state='visible'); pg.click('#ad-here'); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible(); asked.clear()
@@ -519,13 +533,13 @@ def hello(p):
         pg.keyboard.press('Escape'); pg.wait_for_timeout(300); assert pg.evaluate('__intro().stage') == 'hello' and not pg.evaluate(V)[0]
         pg.evaluate("document.querySelector('.he-v').pause()"); pg.wait_for_timeout(400); assert not pg.evaluate(V)[0], 'a pause must not hold it'
         stage(pg, 'add', 20000, unwrap=False); assert time.time() - t0 > 9.5 and 'present is waiting' in pg.inner_text('.ad'); pg.wait_for_timeout(900); assert pg.locator('#intro').count() == 1 and pg.locator('.he-v').count() == 0
-        pg.click('#ad-again'); stage(pg, 'hello', unwrap=False); assert not pg.errors, pg.errors; pg.context.browser.close()
+        assert pg.locator('#ad-again').count() == 0 and 'video' not in pg.inner_text('.ad').lower(); assert not pg.errors, pg.errors; pg.context.browser.close()
     # not yet approved: his address plays it, hers does not know about it
     wait = page.replace('HELLO_ON=true', 'HELLO_ON=false'); keep = page; page = wait
-    pg, base = opened(); stage(pg, 'add', unwrap=False); assert pg.locator('#ad-again').count() == 0; pg.context.browser.close()
+    pg, base = opened(); stage(pg, 'add', unwrap=False); pg.context.browser.close()
     pg, base = opened(G + '&test'); stage(pg, 'hello', unwrap=False); pg.wait_for_selector('#he-go:enabled'); assert abs(pg.evaluate("document.querySelector('.he-v').duration") - 2) < .3; pg.context.browser.close(); page = keep
     # the real one: locked, and only the first time
-    pg, base = opened(); stage(pg, 'hello', unwrap=False); pg.click('#he-go'); stage(pg, 'add', unwrap=False); pg.reload(); stage(pg, 'add', unwrap=False); assert pg.locator('#ad-again').count() == 1 and not pg.errors, pg.errors; pg.context.browser.close()
+    pg, base = opened(); stage(pg, 'hello', unwrap=False); pg.click('#he-go'); stage(pg, 'add', unwrap=False); pg.reload(); stage(pg, 'add', unwrap=False); assert not pg.errors, pg.errors; pg.context.browser.close()
     for bad in (None, os.urandom(4000)):                                                                          # no net, or another key: straight on
         pg, base = opened(body=bad); stage(pg, 'add', unwrap=False); assert not pg.errors, pg.errors; pg.context.browser.close()
     pg, base = opened(ua=None); stage(pg, 'hello', unwrap=False); pg.click('#he-go'); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible(); pg.wait_for_timeout(900); pg.context.browser.close()      # a computer or an Android phone: the present comes next

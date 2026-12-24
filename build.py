@@ -9,7 +9,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).parent
 SRC, DOCS = ROOT / 'src', ROOT / 'docs'
 NAME = 'Isla Habibi'
-HELLO_ON = False      # True once Youssef has said yes to his video: until then only his '&test' address plays it
+HELLO_ON = True       # Youssef gave his last corrections on 24 Dec 2026; False hides the video again (only the "&test" address plays it)
 BG = '#0e7c6b'
 
 

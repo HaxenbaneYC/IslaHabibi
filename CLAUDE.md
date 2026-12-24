@@ -46,7 +46,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
 - Before that page the gift link plays Youssef's own video (his wish, 24 Dec 2026): a cover with one tap (an iPhone needs it for sound), no skip, once per phone, never inside the icon.
   The video is private and this repo is public: `GIFT_KEY=... python3 tools/lock_hello.py his-video.mov`, then build; only `docs/intro/hello.bin` (locked) is committed, never the open video.
-  No hello.bin = no video, and while `HELLO_ON` in build.py is False only the `&test` address plays it (Youssef must say yes first). `&test` in the address plays it every time, with the stand-in `hello-test.mp4` while there is no real one. Any trouble leads to the next page. Test: `hello`.
+  No hello.bin = no video, and `HELLO_ON = False` in build.py hides it again (only the `&test` address plays it). It plays one time only: he does not want a replay button. `&test` in the address plays it every time, with the stand-in `hello-test.mp4` while there is no real one. Any trouble leads to the next page. Test: `hello`.
 - The gift link in an iPhone's browser never opens the app: `gate()` in intro.js shows only how to put it on the Home Screen, in the words of that Safari
   (27+: lines on the left, Share, View More; 26: dots on the right; older: Share in the bar; other apps: copy the link into Safari). The present waits inside the icon (Youssef's wish, 24 Dec 2026).
   A quiet 'Open it here' comes after 45 s. Computers, Android and addresses without `?gift=` go straight to the present. When a new iOS moves the buttons, change `steps`. Test: `add_first`.
@@ -113,10 +113,12 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 
 ## The present and our song (`src/song.js`)
 - The app is a gift. First screen: a present "For Carla"; her tap opens it and is the tap an iPhone needs before it plays sound. There is no sound button.
-- `docs/intro/song-1.bin` (opening) and `song-2.bin` (inside the app) are locked with AES-GCM. **The key is never in this repo, in a commit or in a test.**
+- `docs/intro/song-1.bin` (opening), `song-soft.bin` (the same, quieter, under the film's voice) and `song-app.bin` (inside the app) are locked with AES-GCM. **The key is never in this repo, in a commit or in a test.**
   It comes with the gift link `?gift=<key>&me=b`, stays in that phone's prefs, and without it the app simply has no song.
+- **Sound on an iPhone = plain `<audio>`, never Web Audio or `navigator.audioSession`.** With those his iPhone stayed silent (24 Dec 2026). Levels are baked into the files, because a page cannot set the loudness there.
+  With the song on, both films stay muted and speak through `dubai-flight.m4a` / `landing.m4a`: a video with sound pauses every `<audio>`. The `song` test imitates all of this. Without the gift key the films speak themselves, as before.
 - Do not strip `?gift=` from the address: on the Home Screen an iPhone starts a fresh copy of the app from that address (the manifest is removed for it).
-- Loop: 160.92 s with overlapping ends, see `LOOP`. New song files must be locked with the same key (Youssef has it).
+- `song-app.bin` loops whole (2:40, faded at both ends) at about -26 LUFS; `song-1` -14.5, `song-soft` -28. New song files must be locked with the same key (Youssef has it).
 
 - Tapping a face gives hearts and a buzz, no sound. Drawn kiss sounds were tried and he found them unrealistic; only real recordings would do.
 
