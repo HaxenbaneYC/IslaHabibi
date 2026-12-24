@@ -68,7 +68,7 @@ HEAD = '''<!DOCTYPE html>
 <script>
 if(navigator.standalone)document.documentElement.classList.add('alone');      // opened from an iPhone's Home Screen: see style.css
 // first visit: show the opening's picture from the very first moment, and ask for the sharp one right away
-try{{if(!location.hash&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{{}}')||{{}}).introSeen!==3){{document.documentElement.classList.add('opening');
+try{{if((!location.hash||navigator.standalone)&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{{}}')||{{}}).introSeen!==3){{document.documentElement.classList.add('opening');
  var l=document.createElement('link');l.rel='preload';l.as='image';l.href='intro/dubai-flight-first.webp';document.head.appendChild(l)}}}}catch(e){{}}
 </script>
 </head>

@@ -44,6 +44,9 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
   clear of the signs. All there the moment the plane lands, and they stay until tapped: buzz, hearts, gone. When the last one is found a new
   group turns up elsewhere. Youssef does not want them popping in and out by themselves.
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
+- The gift link in an iPhone's browser never opens the app: `gate()` in intro.js shows only how to put it on the Home Screen, in the words of that Safari
+  (27+: lines on the left, Share, View More; 26: dots on the right; older: Share in the bar; other apps: copy the link into Safari). The present waits inside the icon (Youssef's wish, 24 Dec 2026).
+  A quiet 'Open it here' comes after 45 s. Computers, Android and addresses without `?gift=` go straight to the present. When a new iOS moves the buttons, change `steps`. Test: `add_first`.
 - Vibration: Android really vibrates. An iPhone gives a web app only its one light system tick, one per tap: no strength, no double tick (checked Dec 2026).
   Since iOS 26.5 a switch flipped by code no longer ticks; only a finger on a switch does. So every button and row that should be felt carries `TICK` (app.js): a clear label over it
   that hands the finger's own tap to a hidden switch. Youssef feels it on his iPhone (24 Dec 2026). A handler that redraws its own button must wait a moment (`setTimeout 0`),

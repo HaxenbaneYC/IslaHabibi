@@ -38,11 +38,11 @@ class Quiet(http.server.SimpleHTTPRequestHandler):
         super().end_headers()
 
 
-def phone(p, w=390, h=844, sw='block', motion='no-preference'):
+def phone(p, w=390, h=844, sw='block', motion='no-preference', ua=None):
     srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(DOCS)))
     threading.Thread(target=srv.serve_forever, daemon=True).start()
     b = p.chromium.launch(executable_path='/usr/bin/google-chrome')
-    ctx = b.new_context(viewport={'width': w, 'height': h}, service_workers=sw, reduced_motion=motion, has_touch=True, is_mobile=True)
+    ctx = b.new_context(viewport={'width': w, 'height': h}, service_workers=sw, reduced_motion=motion, has_touch=True, is_mobile=True, user_agent=ua)
     pg = ctx.new_page(); pg.set_default_timeout(15000)
     pg.errors = []; pg.on('pageerror', lambda e: pg.errors.append(str(e)))
     return pg, f'http://127.0.0.1:{srv.server_port}/'
@@ -460,7 +460,36 @@ def song(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, first_open, fan, sound, song, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
+def add_first(p):
+    """The gift link in an iPhone's browser: only how to put it on the Home Screen, in the words of that very Safari. The present is inside the icon."""
+    U = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '; SAF = lambda v: U + f'Version/{v} Mobile/15E148 Safari/604.1'
+    G = '?gift=' + 'A' * 43 + '&me=b'; asked = []
+    for name, ua, says, never in (('27', SAF('27.2'), ['left of the address', 'View More', 'Add to Home Screen', 'Open as Web App'], 'right of'), ('26', SAF('26.4'), ['right of the address', 'View More', 'Open as Web App'], 'left of'),
+                                  ('18', SAF('18.6'), ['Share at the bottom', 'Scroll down'], 'View More'), ('app', U + 'Mobile/15E148 Instagram 400.0', ['Copy the link', 'Safari'], 'View More')):
+        for w, h in ((320, 454), (375, 553), (390, 670), (430, 760)):
+            pg, base = phone(p, w, h, ua=ua); pg.on('request', lambda r: asked.append(r.url)); pg.add_init_script('window.__soon = 1500'); pg.goto(base + G); stage(pg, 'add', unwrap=False); text = ' '.join(pg.inner_text('.ad').split())
+            assert all(s in text for s in says) and never not in text and 'Carla' in text, (name, text)
+            assert pg.url == base + G and pg.locator('link[rel=manifest]').count() == 0, 'the icon would lose the key'
+            assert pg.locator('#in-gift, .in-vid').count() == 0 and pg.evaluate("[...document.querySelectorAll('main,nav')].every(e => e.closest('[inert]') || e.inert)"), 'the app is open behind it'
+            assert pg.evaluate("(() => { const r = document.querySelector('#intro'); return r.scrollWidth <= r.clientWidth && [...r.querySelectorAll('li *, h2, p')].every(e => { const b = e.getBoundingClientRect(); return !b.width || b.left >= 0 && b.right <= innerWidth }) })()"), (name, w, 'too wide')
+            if h > 553: assert pg.evaluate("document.querySelector('.ad-n,.ad-l').getBoundingClientRect().bottom <= innerHeight"), (name, w, 'the steps do not fit')
+            pg.touchscreen.tap(w / 2, 90); pg.wait_for_timeout(150); assert not pg.evaluate('__song().on') and pg.locator('#ad-here').is_hidden() and not [u for u in asked if 'song-' in u or '.mp4' in u], 'nothing plays or loads here yet'
+            pg.screenshot(path=str(SHOTS / f'add-{name}-{w}.png'))
+            if w == 390 and name == '27':                                      # the way out comes later, and leads to the present
+                pg.wait_for_selector('#ad-here', state='visible'); pg.click('#ad-here'); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible(); asked.clear()
+            assert not pg.errors, pg.errors
+            pg.context.browser.close()
+    # the icon itself, also when it kept a tab in its address: the present at once. Same for a computer or an Android phone, and for a link without the key
+    for ua, q, alone in ((SAF('27.2'), G, True), (SAF('27.2'), G + '#plan', True), (None, G, False), (SAF('27.2'), '', False)):
+        pg, base = phone(p, ua=ua)
+        if alone: pg.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true})")
+        pg.goto(base + q); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible() and pg.locator('.ad').count() == 0
+        assert not pg.errors, pg.errors
+        if (ua, q, alone) != (SAF('27.2'), '', False): pg.context.browser.close()
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (story, add_first, first_open, fan, sound, song, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

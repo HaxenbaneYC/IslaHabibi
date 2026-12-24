@@ -238,6 +238,18 @@ html.opening body::before{content:'';position:fixed;inset:0;z-index:40;backgroun
 @keyframes ingb{0%,62%,100%{transform:none}68%{transform:rotate(-5deg)}74%{transform:rotate(5deg)}80%{transform:rotate(-4deg)}86%{transform:rotate(2deg)}}@keyframes ingh{0%,100%{opacity:.75;transform:none}50%{opacity:1;transform:scale(1.06)}}
 .in-gift.open{opacity:0;visibility:hidden;pointer-events:none}.in-gift.open .in-gb,.in-gift.open .in-gh{animation:none}.in-gift.open .lid{transform:translate(26px,-120px) rotate(28deg);opacity:0}.in-gift.open .in-gp.a{transform:translate(-10%,-50%) rotate(-16deg)}.in-gift.open .in-gp.b{transform:translate(10%,-50%) rotate(16deg)}
 #intro.wrapped .in-title *,#intro.wrapped .in-track,#intro.wrapped .in-hint{animation-play-state:paused}#intro.wrapped .in-skip{visibility:hidden}
+/* the gift link in a browser: put it on the Home Screen first */
+#intro.add{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:auto;background:linear-gradient(160deg,#0e7c6b,#1f8ec2 45%,#e92a6c)}
+.ad{min-height:100%;box-sizing:border-box;max-width:460px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 18px calc(env(safe-area-inset-bottom) + 24px);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
+.ad-top{display:flex;align-items:center;gap:18px;width:100%;margin-bottom:16px;padding:0 4px;box-sizing:border-box;text-align:left}.ad-icon{position:relative;flex:none;width:78px;animation:ingb 2.6s ease-in-out infinite}.ad-icon img{display:block;width:78px;height:78px;border-radius:19px;box-shadow:0 12px 24px rgba(10,20,60,.4)}
+.ad-icon em{text-align:center;position:absolute;right:-9px;top:-9px;min-width:27px;height:27px;border-radius:14px;background:#e5213b;font:800 16px/27px system-ui,sans-serif;box-shadow:0 2px 6px rgba(10,20,60,.35)}
+.ad h2{margin:0;font-size:clamp(23px,6.7vw,30px);line-height:1.15;font-weight:850;letter-spacing:-.02em;text-wrap:balance;outline:0;text-shadow:0 2px 10px rgba(10,20,60,.3)}.ad-s{text-wrap:balance;margin:5px 0 0;font-size:16px;line-height:1.35;font-weight:650}
+.ad-l{list-style:none;counter-reset:ad;margin:0;padding:4px 16px;width:100%;box-sizing:border-box;background:#fff;color:#17325c;border-radius:24px;text-align:left;box-shadow:0 12px 30px rgba(10,10,40,.3)}
+.ad-l li{counter-increment:ad;display:flex;gap:12px;padding:11px 0;font-size:17px;line-height:1.55;font-weight:600}.ad-l li+li{border-top:1px solid #e3e9f2}.ad-l li::before{content:counter(ad);flex:none;width:30px;height:30px;border-radius:50%;background:#d91e5f;color:#fff;font-weight:850;line-height:30px;text-align:center}.ad-l li>div{min-width:0;flex:1}
+.ad-k{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:9px;background:#e8eef7;font-weight:750;white-space:nowrap;vertical-align:baseline}.ad-i{width:18px;height:18px;flex:none}.ad-n .ad-k{background:rgba(255,255,255,.22)}
+.ad-bar{display:flex;align-items:center;gap:8px;margin-top:10px;height:44px;padding:0 5px;border-radius:22px;background:#eef1f6;border:1px solid #d5dce8;font-size:13px;font-weight:600;color:#5a6b86}.ad-bar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center}.ad-bar.v18{justify-content:center}
+.ad-bar i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:#fff;color:#17325c}.ad-bar .on{box-shadow:0 0 0 3px #d91e5f;animation:adring 1.5s ease-in-out infinite}@keyframes adring{50%{box-shadow:0 0 0 3px #d91e5f,0 0 0 9px rgba(217,30,95,.25)}}
+.ad-n{text-wrap:balance;margin:12px 0 0;font-size:15px;line-height:1.7;font-weight:600}.ad-copy{min-height:44px;padding:0 16px;border:0;border-radius:22px;background:#d91e5f;color:#fff;font:inherit;font-weight:800}.ad-here{min-height:44px;margin-top:8px;padding:0 12px;border:0;background:none;color:#fff;font:inherit;font-size:15px;font-weight:650;text-decoration:underline}.ad-here[hidden]{display:none}
 /* which screen is on top */
 .in-vid{opacity:0}
 #intro.scrub .in-vid{opacity:1}#intro.scrub .in-first,#intro.film .in-first{opacity:0}#intro.off .in-ctl,#intro.off .in-shade{opacity:0;transition:opacity .35s;pointer-events:none}
@@ -429,7 +441,7 @@ body.her #giftlink{display:none}      /* the present is for her: no button about
 <script>
 if(navigator.standalone)document.documentElement.classList.add('alone');      // opened from an iPhone's Home Screen: see style.css
 // first visit: show the opening's picture from the very first moment, and ask for the sharp one right away
-try{if(!location.hash&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{}')||{}).introSeen!==3){document.documentElement.classList.add('opening');
+try{if((!location.hash||navigator.standalone)&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{}')||{}).introSeen!==3){document.documentElement.classList.add('opening');
  var l=document.createElement('link');l.rel='preload';l.as='image';l.href='intro/dubai-flight-first.webp';document.head.appendChild(l)}}catch(e){}
 </script>
 </head>
@@ -1620,6 +1632,33 @@ var Intro=(function(){
   function unwrap(){var g=$('#in-gift');if(!g||g.classList.contains('open'))return;Song.opening();buzz(true);g.classList.add('open');hearts(g.querySelector('.in-gb'));
     root.classList.remove('wrapped');later(function(){g.remove();var k=root&&$('#in-yes');if(k)k.focus({preventScroll:true})},RM?50:900)}
 
+  // ---- first of all, the gift link belongs on the Home Screen: in an iPhone's browser it only shows how to put it there. The present waits inside the icon ----
+  // (the buttons sit elsewhere in every Safari: iOS 27 has Share behind the lines left of the address, iOS 26 behind the dots on the right, before that in the bar)
+  var UA=navigator.userAgent,SAFARI=+(/Version\/(\d+)[\d.]* .*Safari\//.exec(UA)||[])[1]||0;
+  function mustAdd(){return /iPhone|iPod/.test(UA)&&/[?&]gift=/.test(location.search)&&navigator.standalone!==true&&!matchMedia('(display-mode: standalone)').matches}
+  function ico(d){return '<svg class="ad-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="'+d+'"/></svg>'}
+  var I={share:ico('M12 15V3M8 6.5 12 2.5 16 6.5M8 10H5.5V21H18.5V10H16'),lines:ico('M4 7H20M4 12H20M4 17H14'),dots:ico('M5 12h.01M5 12.6h.01M12 12h.01M12 12.6h.01M19 12h.01M19 12.6h.01'),more:ico('M6 9.5 12 15.5 18 9.5'),plus:ico('M6 3H18Q21 3 21 6V18Q21 21 18 21H6Q3 21 3 18V6Q3 3 6 3zM12 8V16M8 12H16')};
+  function key(i,t){return '<b class="ad-k">'+t+I[i]+'</b>'}
+  function gate(){
+    try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}                  // the icon keeps this address: the key yes, a tab no
+    var url='<span>'+esc(location.host)+'</span>',v=SAFARI>=27?27:SAFARI>=26?26:18;
+    var bar={27:'<i class="on">'+I.lines+'</i>'+url,26:url+'<i class="on">'+I.dots+'</i>',18:'<i class="on">'+I.share+'</i>'}[v];
+    var steps=SAFARI?[(v===18?'Tap '+key('share','Share')+' at the bottom':'Tap '+key(v===27?'lines':'dots','')+(v===27?' left':' right')+' of the address, then '+key('share','Share'))+'<span class="ad-bar v'+v+'" aria-hidden="true">'+bar+'</span>',
+      (v===18?'Scroll down and tap ':'Tap '+key('more','View More')+', then ')+key('plus','Add to Home Screen'),
+      (v===18?'':'Leave “Open as Web App” on and ')+(v===18?'Tap ':'tap ')+'<b class="ad-k">Add</b>','Open the new icon on your Home Screen. Your present is inside!']
+      :['Tap <button class="ad-copy" id="ad-copy">Copy the link</button>','Open <b>Safari</b> and paste it in the address bar','Follow the steps you see there'];
+    root=document.createElement('div');root.id='intro';root.className='add'+(RM?' rm':'');root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','ad-t');
+    root.innerHTML='<div class="ad"><div class="ad-top"><div class="ad-icon" aria-hidden="true"><img src="icons/apple-touch-icon.png" alt=""><em>1</em></div>'+
+      '<div><h2 id="ad-t" tabindex="-1">'+(me==='b'?esc(nm('b'))+', a present is waiting':'A present is waiting')+' 🎁</h2><p class="ad-s">'+(SAFARI?'First put it on your Home Screen.':'It only opens from Safari.')+'</p></div></div>'+
+      '<ol class="ad-l">'+steps.map(function(s){return '<li><div>'+s+'</div></li>'}).join('')+'</ol>'+(SAFARI>=26?'<p class="ad-n">See '+key('share','Share')+' already? Tap it, then step 2.</p>':'')+
+      '<button class="ad-here" id="ad-here" hidden>It doesn’t work? Open it here</button></div>';
+    stage='add';document.documentElement.classList.add('in-open');document.body.appendChild(root);behind(true);$('#ad-t').focus({preventScroll:true});
+    var c=$('#ad-copy');if(c)c.addEventListener('click',function(){navigator.clipboard.writeText(location.href).then(function(){c.textContent='Copied ✓'},function(){})});
+    // a way out, but not the first thing she sees
+    var t=setTimeout(function(){var h=root&&$('#ad-here');if(h)h.hidden=false},window.__soon||45000);
+    $('#ad-here').addEventListener('click',function(){clearTimeout(t);behind(false);root.remove();root=null;start(true)});
+  }
+
   // ---- markup ----
   function build(){
     root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Intro');
@@ -1990,7 +2029,7 @@ var Intro=(function(){
     if(document.body.classList.contains('onmap'))Home.on(true);           // replayed from the map: it comes back once these pictures are gone
   }
   function start(wrapped){if(root)return;gift=wrapped===true;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(!gift&&a&&a.isActive){wake();Song.opening()}}      // Replay is a tap already
-  function auto(){if(LS.introSeen!==SEEN&&bareOpen)start(true);else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
+  function auto(){if(mustAdd())gate();else if(LS.introSeen!==SEEN&&bareOpen)start(true);else stock();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
   window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null,sound:on(),purr:purr&&purr.s&&purr.c.state==='running'?purr.g.gain.value:0}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish,open:function(){return !!root},kit:{ART:ART,CLOUD:CLOUD,BOAT:BOAT,merc:merc,buzz:buzz,pop:pop,hearts:hearts,pal:pal}};      // kit: shared with home.js
 })();
