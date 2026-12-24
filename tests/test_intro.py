@@ -501,10 +501,12 @@ def hello(p):
     V = "(() => { const v = document.querySelector('.he-v'); return [v.paused, v.muted || v.volume < 1, v.controls, v.currentTime] })()"
     with tempfile.TemporaryDirectory() as d:
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(DOCS / 'intro/hello-test.mp4'), '-t', '2', d + '/v.mp4'], check=True); clip = pathlib.Path(d + '/v.mp4').read_bytes()
-    iv = os.urandom(12); locked = iv + AESGCM(key).encrypt(iv, clip, None); page = re.sub(r"HELLO='[^']*'", "HELLO='abc12345'", (DOCS / 'index.html').read_text())
+    iv = os.urandom(12); locked = iv + AESGCM(key).encrypt(iv, clip, None); page = re.sub(r"HELLO='[^']*',HELLO_ON=\w+", "HELLO='abc12345',HELLO_ON=true", (DOCS / 'index.html').read_text()); assert 'abc12345' in page
+    stand = re.sub(r"HELLO='[^']*',HELLO_ON=\w+", "HELLO='',HELLO_ON=false", page)
     def opened(q=G, ua=SAF, real=True, body=locked, **k):
         pg, base = phone(p, ua=ua, **k)
-        if real: pg.route(re.compile(r'/(\?[^/]*)?$'), lambda r: r.fulfill(body=page, content_type='text/html')); pg.route('**/hello.bin*', lambda r: r.fulfill(body=body) if body else r.abort())
+        pg.route(re.compile(r'/(\?[^/]*)?$'), lambda r: r.fulfill(body=page if real else stand, content_type='text/html'))
+        if real: pg.route('**/hello.bin*', lambda r: r.fulfill(body=body) if body else r.abort())
         pg.goto(base + q); return pg, base
     # the stand-in, on the test address: the whole way with fingers
     for w, h in ((320, 454), (430, 760)):
@@ -518,6 +520,10 @@ def hello(p):
         pg.evaluate("document.querySelector('.he-v').pause()"); pg.wait_for_timeout(400); assert not pg.evaluate(V)[0], 'a pause must not hold it'
         stage(pg, 'add', 20000, unwrap=False); assert time.time() - t0 > 9.5 and 'present is waiting' in pg.inner_text('.ad'); pg.wait_for_timeout(900); assert pg.locator('#intro').count() == 1 and pg.locator('.he-v').count() == 0
         pg.click('#ad-again'); stage(pg, 'hello', unwrap=False); assert not pg.errors, pg.errors; pg.context.browser.close()
+    # not yet approved: his address plays it, hers does not know about it
+    wait = page.replace('HELLO_ON=true', 'HELLO_ON=false'); keep = page; page = wait
+    pg, base = opened(); stage(pg, 'add', unwrap=False); assert pg.locator('#ad-again').count() == 0; pg.context.browser.close()
+    pg, base = opened(G + '&test'); stage(pg, 'hello', unwrap=False); pg.wait_for_selector('#he-go:enabled'); assert abs(pg.evaluate("document.querySelector('.he-v').duration") - 2) < .3; pg.context.browser.close(); page = keep
     # the real one: locked, and only the first time
     pg, base = opened(); stage(pg, 'hello', unwrap=False); pg.click('#he-go'); stage(pg, 'add', unwrap=False); pg.reload(); stage(pg, 'add', unwrap=False); assert pg.locator('#ad-again').count() == 1 and not pg.errors, pg.errors; pg.context.browser.close()
     for bad in (None, os.urandom(4000)):                                                                          # no net, or another key: straight on

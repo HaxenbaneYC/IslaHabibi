@@ -1644,8 +1644,8 @@ var Intro=(function(){
   // ---- before everything else: Youssef's own video, a few seconds, no way to skip it ----
   // It is locked with the gift key (docs/intro/hello.bin, made by tools/lock_hello.py). No file, no video. '&test' in the address plays it every time, and a stand-in while there is none.
   // An iPhone only plays sound after a tap, so a cover asks for one. If anything goes wrong she is never stuck: the next page simply comes.
-  var HELLO='',TEST=/[?&]test\b/.test(location.search);
-  function mayHello(){return !!(HELLO||TEST)&&LINK&&!ALONE&&bareOpen&&(!PHONE||SAFARI>0)}
+  var HELLO='1fc70c5c',HELLO_ON=false,TEST=/[?&]test\b/.test(location.search);
+  function mayHello(){return !!(HELLO&&HELLO_ON||TEST)&&LINK&&!ALONE&&bareOpen&&(!PHONE||SAFARI>0)}
   var after=false;function leave(){after=true;behind(false);var r=root;root=null;stage='';setTimeout(function(){r.remove()},700)}      // the next page fades in over it
   function hello(){
     root=document.createElement('div');root.id='intro';root.className='hello';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','A video from '+nm('a'));
@@ -1662,8 +1662,8 @@ var Intro=(function(){
     v.addEventListener('pause',function(){if(!document.hidden&&!v.ended)back()});v.addEventListener('ended',function(){done(true)});v.addEventListener('error',function(){if(url)done()});
     v.addEventListener('loadedmetadata',function(){if(v.videoWidth>v.videoHeight)v.style.objectFit='contain';ready()});
     v.addEventListener('timeupdate',function(){if(v.duration)bar.style.transform='scaleX('+Math.min(1,(v.currentTime+.25)/v.duration)+')'});
-    // stuck for 8 s while it should play, or 25 s without a file: go on
-    var wait=0,watch=setInterval(function(){if(document.hidden)return;if(b.disabled){if(++wait>=25)done();return}if(!on)return;if(v.currentTime===last){if(++still>=8)done()}else{still=0;last=v.currentTime}},1000);
+    // stuck for 8 s while it should play, or 45 s without a file: go on
+    var wait=0,watch=setInterval(function(){if(document.hidden)return;if(b.disabled){if(++wait>=45)done();return}if(!on)return;if(v.currentTime===last){if(++still>=8)done()}else{still=0;last=v.currentTime}},1000);
     (HELLO?Song.unlock('intro/hello.bin?'+HELLO):fetch('intro/hello-test.mp4').then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()})).then(function(a){if(over)return;url=URL.createObjectURL(new Blob([a],{type:'video/mp4'}));v.src=url;v.load();setTimeout(ready,1500)}).catch(function(){done()});
   }
 

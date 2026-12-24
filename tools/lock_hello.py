@@ -21,14 +21,14 @@ OUT = pathlib.Path(__file__).resolve().parent.parent / 'docs' / 'intro' / 'hello
 def fit(src, dst):
     info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-show_streams', '-show_format', '-of', 'json', src], capture_output=True, check=True).stdout)
     v = next(s for s in info['streams'] if s['codec_type'] == 'video'); sec = float(info['format']['duration'])
-    if sec > 15:
+    if sec > 20:
         print(f'careful: {sec:.0f} s, and she cannot skip it')
     vf = []
     if v.get('color_transfer') in ('arib-std-b67', 'smpte2084'):               # an iPhone's HDR would look grey elsewhere
         vf += ['zscale=t=linear:npl=100', 'format=gbrpf32le', 'zscale=p=bt709', 'tonemap=hable:desat=0', 'zscale=t=bt709:m=bt709:r=tv']
-    vf += ["scale='if(gt(iw,ih),min(1280,iw),-2)':'if(gt(iw,ih),-2,min(1280,ih))'", 'fps=30', 'format=yuv420p']
+    vf += ["scale='if(gt(iw,ih),min(1440,iw),-2)':'if(gt(iw,ih),-2,min(1440,ih))':flags=lanczos", 'fps=30', 'format=yuv420p']
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', src, '-map', '0:v:0', '-map', '0:a:0?', '-map_metadata', '-1', '-vf', ','.join(vf), '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow',
-                    '-crf', '21', '-maxrate', '4M', '-bufsize', '8M', '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', dst], check=True)
+                    '-crf', '22', '-maxrate', '3400k', '-bufsize', '7M', '-af', 'loudnorm=I=-16:TP=-1.5', '-ar', '48000', '-c:a', 'aac', '-b:a', '128k', '-movflags', '+faststart', dst], check=True)
     return sec
 
 

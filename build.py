@@ -9,6 +9,7 @@ import pathlib
 ROOT = pathlib.Path(__file__).parent
 SRC, DOCS = ROOT / 'src', ROOT / 'docs'
 NAME = 'Isla Habibi'
+HELLO_ON = False      # True once Youssef has said yes to his video: until then only his '&test' address plays it
 BG = '#0e7c6b'
 
 
@@ -165,7 +166,7 @@ def hello_id():
 
 def main():
     ih = icon_hash()
-    css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js').replace('__HELLO__', hello_id())
+    css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js').replace('__HELLO__', hello_id()).replace('__HELLO_ON__', str(HELLO_ON).lower())
     home = read('home.js').replace('__MAPS__', json.dumps({n: {k: m[k] for k in ('src', 'w', 'h', 'merc')} for n, m in json.loads((DOCS / 'map' / 'map.json').read_text())['maps'].items()}, separators=(',', ':')))
     body = body.replace('__LOGO__', logo_uri())
     page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, song=read('song.js'), home=home, intro=intro)

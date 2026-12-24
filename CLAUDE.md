@@ -46,7 +46,7 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 â
 - Faces: `him/her.webp` plus closed-eye copies from `tools/map/blink.py`; sway and blink are CSS.
 - Before that page the gift link plays Youssef's own video (his wish, 24 Dec 2026): a cover with one tap (an iPhone needs it for sound), no skip, once per phone, never inside the icon.
   The video is private and this repo is public: `GIFT_KEY=... python3 tools/lock_hello.py his-video.mov`, then build; only `docs/intro/hello.bin` (locked) is committed, never the open video.
-  No hello.bin = no video. `&test` in the address plays it every time, with the stand-in `hello-test.mp4` while there is no real one. Any trouble leads to the next page. Test: `hello`.
+  No hello.bin = no video, and while `HELLO_ON` in build.py is False only the `&test` address plays it (Youssef must say yes first). `&test` in the address plays it every time, with the stand-in `hello-test.mp4` while there is no real one. Any trouble leads to the next page. Test: `hello`.
 - The gift link in an iPhone's browser never opens the app: `gate()` in intro.js shows only how to put it on the Home Screen, in the words of that Safari
   (27+: lines on the left, Share, View More; 26: dots on the right; older: Share in the bar; other apps: copy the link into Safari). The present waits inside the icon (Youssef's wish, 24 Dec 2026).
   A quiet 'Open it here' comes after 45 s. Computers, Android and addresses without `?gift=` go straight to the present. When a new iOS moves the buttons, change `steps`. Test: `add_first`.
