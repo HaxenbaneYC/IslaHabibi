@@ -16,15 +16,16 @@ var Song=(function(){
   function unlock(u){return Promise.all([fetch(u).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}),crypto.subtle.importKey('raw',bytes(key),'AES-GCM',false,['decrypt'])])
     .then(function(a){return crypto.subtle.decrypt({name:'AES-GCM',iv:a[0].slice(0,12)},a[1],a[0].slice(12))})}
   function load(n){return got[n]||(got[n]=(/bin$/.test(FILE[n])?unlock(FILE[n]):fetch(FILE[n]).then(function(r){if(!r.ok)throw 0;return r.arrayBuffer()}))
-    .then(function(b){url[n]=URL.createObjectURL(new Blob([b],{type:n==='open'||n==='app'?'video/mp4':'audio/mp4'}));if(n==='open'&&!want){put(n)}return url[n]}).catch(function(e){delete got[n];last='load '+n+' '+(e&&e.name||e);throw e}))}
+    .then(function(b){url[n]=URL.createObjectURL(new Blob([b],{type:n==='open'||n==='app'?'video/mp4':'audio/mp4'}));if(n==='open'&&!want)put(n).load();return url[n]}).catch(function(e){delete got[n];last='load '+n+' '+(e&&e.name||e);throw e}))}
   // main plays the opening and then the tune in the app; the side players are for the film's part
   function el(n){var k=SIDE.indexOf(n)<0?'main':n,a=els[k];if(!a){a=els[k]=document.createElement(k==='main'?'video':'audio');a.preload='auto';['playsinline','webkit-playsinline','disablepictureinpicture'].forEach(function(x){a.setAttribute(x,'')});a.tabIndex=-1;
       var box=document.getElementById('players');if(!box){box=document.createElement('div');box.id='players';box.setAttribute('aria-hidden','true');document.body.appendChild(box)}box.appendChild(a);
-      if(k==='main'){a.addEventListener('ended',function(){if(want==='open')app()});a.addEventListener('error',function(){if(a.error)last='media '+a.error.code})}}return a}
+      if(k==='main'){a.addEventListener('ended',function(){if(want==='open')app()});a.addEventListener('error',function(){if(a.error)last='media '+a.error.code});a.addEventListener('playing',function(){a._ok=true})}}return a}      // _ok: a tap has started it once, from then on it may go on by itself
   function run(a){var p=a.play();if(p&&p.catch)p.catch(function(e){if(a===els.main)last='play '+(e&&e.name)})}      // refused or cut off: the next tap tries again (touch)
   function put(n){var a=el(n);if(a._n!==url[n]){a._n=url[n];a.loop=n==='app';a.src=url[n]}return a}
   function still(n){var a=els[n];if(a&&!a.paused)a.pause()}
-  function start(n){want=n;if(!url[n]){load(n).then(function(){if(want===n&&!document.hidden)start(n)}).catch(function(){});return}
+  // not there yet: never start a player for the first time without a tap (an iPhone refuses it). It is laid ready for the next one
+  function start(n){want=n;if(!url[n]){last='tap before '+n;load(n).then(function(){if(want!==n||document.hidden)return;if(els.main&&els.main._ok)start(n);else put(n).load()}).catch(function(){});return}
     var a=put(n);a.muted=false;if(n==='open'&&a.currentTime>.3)a.currentTime=0;run(a);prime()}
   // A side player may only speak later, without a tap, if a tap started it once. WebKit hands a tap on to a timer for up to a second: so not in the tap itself, but just after the song has begun
   function prime(){if(primed)return;primed=true;setTimeout(function(){SIDE.forEach(function(n){var a=el(n);if(a._on)return;if(url[n])put(n);else if(!a.src)a.src=SILENCE;a.muted=true;var p=a.play();
@@ -41,13 +42,17 @@ var Song=(function(){
     if(url[n])go();else load(n).then(function(){if(!v.paused&&v.src)go()}).catch(function(){})}
   // every tap: start the tune in the app, or bring back what a call, the lock screen or a refusal stopped
   function touch(){if(!able()||document.hidden)return;if(want){if(el(want).paused)start3()}else if(!Intro.open()&&!off)app()}
-  function start3(){var a=el(want);if(a._n&&a._n===url[want])run(a);else start(want)}
+  function start3(){var a=el(want);if(a._n&&a._n===url[want]){run(a);if(want==='open')prime()}else start(want)}
   // is it really going? asked by the opening a moment after her tap
   function going(){var a=els.main;return !!(a&&want&&!a.paused&&a.currentTime>.05)}
   // The real reason for the silence (Youssef found it, 24 Dec 2026: 'as a web app no, in Safari sometimes'): a new icon downloads everything afresh, she tapped before the song was there,
-  // and an iPhone refuses a song that starts later than the tap. So whatever a tap starts must be there before the tap: the present waits (at most 20 s), the song first in the line
-  function ready(){function wait(p,ms){return Promise.race([p.catch(function(){}),new Promise(function(y){setTimeout(y,ms)})])}
-    return able()?wait(load('open'),20000).then(function(){return wait(Promise.all(SIDE.map(load)),4000)}):Promise.resolve()}
+  // and an iPhone refuses a song that starts later than the tap. So whatever a tap starts must be there before the tap: the song is first in the line, a download that breaks off starts again, and the present waits until the player itself is ready.
+  // Only after 45 s without a song the present opens in silence, so nobody is stuck; the button (help) comes once the song is there
+  var coming=null;
+  function wait(p,ms){return Promise.race([p.catch(function(){}),new Promise(function(y){setTimeout(y,ms)})])}
+  function sure(n,i){return load(n).catch(function(e){if(e&&e.name==='OperationError')throw e;return new Promise(function(y){setTimeout(y,Math.min(15000,1500*i))}).then(function(){return sure(n,i+1)})})}      // a wrong key stays wrong
+  function there(){return coming||(coming=sure('open',1).then(function(){var a=el('open');if(want||a.readyState>3)return;return wait(new Promise(function(y){a.addEventListener('canplaythrough',y,{once:true})}),1500)}).catch(function(e){coming=null;throw e}))}
+  function ready(){return able()?wait(there(),window.__long||45000).then(function(){return wait(Promise.all(SIDE.map(load)),4000)}):Promise.resolve()}
   // one line for a screenshot, only with '&test' in the address
   function report(){var a=els.main||{},q=navigator.audioSession||{},t=(/OS (\d+_\d+)/.exec(navigator.userAgent)||[])[1]||'',v=(/Version\/([\d.]+)/.exec(navigator.userAgent)||[])[1]||'';
     return ['v__BUILD__',navigator.standalone===true?'icon':'browser','iOS '+(v||t),'key '+(key?'yes':'NO'),'file '+(url.open?'yes':'NO'),'want '+(want||'-'),a.paused===false?'PLAYING '+(a.currentTime||0).toFixed(1):'paused '+(a.currentTime||0).toFixed(1),'muted '+(a.muted?'YES':'no'),'vol '+a.volume,'rs '+a.readyState,'side '+SIDE.map(function(n){var x=els[n];return !x?'-':x.paused?'0':'1'}).join(''),'ses '+(q.type||'-')+'/'+(q.state||'-'),last].filter(Boolean).join(' · ')}
@@ -66,5 +71,5 @@ var Song=(function(){
   }
   if(/[?&]test\b/.test(location.search)){var line=document.createElement('div');line.id='songline';document.body.appendChild(line);setInterval(function(){line.textContent=report()},400)}
   window.__song=function(){var o={want:want,key:!!key,url:!!url.open},m=els.main,l=m&&!m.paused&&!m.muted&&m._n?m.currentTime+.001:0;o._open=want==='open'?l:0;o._app=want==='app'?l:0;SIDE.forEach(function(n){var a=els[n];o['_'+n]=a&&!a.paused&&a._n&&!a.muted?a.currentTime+.001:0});return o};       // read-only, for tests: what is heard right now
-  return {unlock:unlock,opening:opening,app:app,duck:duck,film:film,wire:wire,has:able,going:going,ready:ready,again:function(){if(want)start3()},files:function(){return Object.keys(FILE).map(function(n){return FILE[n]})},load:function(){if(able())['open','soft','flight','landing','app'].reduce(function(p,n){return p.then(function(){return load(n)}).catch(function(){})},Promise.resolve())}};
+  return {unlock:unlock,opening:opening,app:app,duck:duck,film:film,wire:wire,has:able,going:going,ready:ready,there:there,again:function(){if(want&&el(want).paused)start3()},files:function(){return Object.keys(FILE).map(function(n){return FILE[n]})},load:function(){if(able())['open','soft','flight','landing','app'].reduce(function(p,n){return p.then(function(){return load(n)}).catch(function(){})},Promise.resolve())}};
 })();

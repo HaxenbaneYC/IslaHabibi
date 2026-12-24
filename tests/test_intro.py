@@ -447,22 +447,32 @@ def sound(p):
     return pg
 
 
-def song(p):
-    """Our song with a throwaway key and two test tones: the real key is never in this project."""
+# like his iPhone: no Web Audio at all, the loudness cannot be set, a player needs one real tap, a video that speaks stops every other sound, and the tap on the present may start one player only
+PHONE = IPHONE + '''; delete window.AudioContext; delete window.webkitAudioContext; Object.defineProperty(HTMLMediaElement.prototype, 'volume', {get: () => 1, set() {}}); window.killed = 0; window.inTap = [];
+      { let t = false; const P = HTMLMediaElement.prototype.play; window.addEventListener('click', () => { t = true; setTimeout(() => { t = false }) }, true); HTMLMediaElement.prototype.play = function () { if (t) inTap.push(this.parentNode.id || this.className); return P.call(this) } }
+      document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !e.target.muted && e.target.closest('#intro')) { killed++; document.querySelectorAll('#players>*').forEach(p => p.pause()) } }, true)'''
+
+
+def tunes():
+    """A throwaway key and test tones locked with it: the real key is never in this project."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     key = os.urandom(32); k = base64.urlsafe_b64encode(key).decode().rstrip('=')
     def tone(sec):                                                                   # a real mp4, like the song
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f'sine=330:d={sec}', '-c:a', 'aac', '-b:a', '32k', '-movflags', '+faststart', d + '/t.mp4'], check=True); raw = pathlib.Path(d + '/t.mp4').read_bytes()
         iv = os.urandom(12); return iv + AESGCM(key).encrypt(iv, raw, None)
+    files = {'tune-open': tone(60), 'tune-soft': tone(60), 'tune-app': tone(161)}
+    return k, lambda r: r.fulfill(body=files[re.search(r'tune-\w+', r.request.url)[0]])
+
+
+def hears(*w): return "(() => { const s = __song(); return ['open','soft','app','flight','landing'].every(n => (s['_' + n] > .001) === %s.includes(n)) })()" % json.dumps(w)
+
+
+def song(p):
+    """Our song on a phone that behaves like his iPhone."""
+    k, give = tunes(); now = lambda: pg.evaluate('__song()')
     for name in ('tune-open.bin', 'tune-soft.bin', 'tune-app.bin'):
         raw = (DOCS / 'intro' / name).read_bytes(); assert b'ID3' not in raw[:4096] and b'LAME' not in raw and b'ftyp' not in raw[:64] and b'Lavf' not in raw and len({*raw[:4096]}) > 250, name + ' is not locked'
-    files = {'tune-open': tone(60), 'tune-soft': tone(60), 'tune-app': tone(161)}; now = lambda: pg.evaluate('__song()'); hears = lambda *w: "(() => { const s = __song(); return ['open','soft','app','flight','landing'].every(n => (s['_' + n] > .001) === %s.includes(n)) })()" % json.dumps(w)
-    give = lambda r: r.fulfill(body=files[re.search(r'tune-\w+', r.request.url)[0]])
-    # like his iPhone: no Web Audio at all, the loudness cannot be set, a player needs one real tap, a video that speaks stops every other sound, and the tap on the present may start one player only
-    PHONE = IPHONE + '''; delete window.AudioContext; delete window.webkitAudioContext; Object.defineProperty(HTMLMediaElement.prototype, 'volume', {get: () => 1, set() {}}); window.killed = 0; window.inTap = [];
-      { let t = false; const P = HTMLMediaElement.prototype.play; window.addEventListener('click', () => { t = true; Promise.resolve().then(() => 0); queueMicrotask(() => 0) }, true); window.addEventListener('click', () => { t = false }); HTMLMediaElement.prototype.play = function () { if (t) inTap.push(this.parentNode.id || this.className); return P.call(this) } }
-      document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !e.target.muted && e.target.closest('#intro')) { killed++; document.querySelectorAll('#players>*').forEach(p => p.pause()) } }, true)'''
     pg, base = phone(p); pg.add_init_script(PHONE); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); pg.wait_for_function("__intro().film === 'ok'"); pg.wait_for_selector('#in-gift:enabled'); assert now()['want'] == ''
     pg.touchscreen.tap(195, 420); pg.wait_for_function(hears('open')); assert pg.evaluate('inTap') == ['players'], ('the tap must start the song and nothing else', pg.evaluate('inTap')); pg.wait_for_selector('#in-gift', state='detached')
     pg.wait_for_timeout(1600); assert pg.locator('#in-snd').count() == 0; finger(pg, .5); pg.wait_for_timeout(600); pg.wait_for_function(hears('open')); finger(pg); stage(pg, 'film'); pg.wait_for_function(hears('open', 'flight'), timeout=4000)
@@ -483,9 +493,32 @@ def song(p):
     pg.wait_for_selector('#in-gift:enabled'); pg.touchscreen.tap(195, 420); pg.wait_for_selector('#in-snd', timeout=5000); pg.evaluate('refuse = 0'); pg.click('#in-snd'); pg.wait_for_function(hears('open')); pg.wait_for_selector('#in-snd', state='detached', timeout=3000); assert pg.locator('#songline').count() == 0; pg.context.browser.close()
     # the icon lost the address: the cookie brings key, side and sync back
     pg, base = phone(p, ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b&test'); pg.wait_for_timeout(500); two = pg.context.new_page(); two.route('**/tune-*.bin', give)
-    two.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true})"); two.goto(base); two.wait_for_selector('#in-gift:enabled'); assert k in two.url and 'me=b' in two.url and 'key yes' in two.inner_text('#songline'), two.url; pg.context.browser.close()
+    two.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true})"); two.goto(base); two.wait_for_selector('#in-gift:enabled'); assert k in two.url and 'me=b' in two.url, two.url; two.wait_for_function("document.querySelector('#songline').innerText.includes('key yes')"); pg.context.browser.close()
     # without the link: no song, no switch, no error
     pg, base = phone(p); pg.goto(base); stage(pg, 'land'); assert not now()['key']; pg.click('#in-skip'); pg.wait_for_timeout(500); pg.click('.tab[data-v=info]'); assert pg.locator('#music').is_hidden() and pg.locator('#giftlink').is_hidden()
+    return pg
+
+
+def song_late(p):
+    """Whatever a tap starts is loaded before the tap, also on a bad net. Until then nothing even tries to play: an iPhone would refuse it."""
+    k, give = tunes(); TRIES = "window.tries = []; { const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { if (this.closest('#players')) tries.push([this.tagName, this.readyState]); return P.call(this) } }"
+    SLOW = lambda n, ms: "{ const F = window.fetch; window.fetch = (u, o) => /tune-%s/.test(u) ? new Promise(y => setTimeout(y, %d)).then(() => F(u, o)) : F(u, o) }" % (n, ms)
+    # the download breaks off twice: it starts again, and the present stays shut until the player is ready
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script(TRIES); cut = [0]
+    def broken(r):
+        if 'tune-open' in r.request.url and cut[0] < 2: cut[0] += 1; r.abort()
+        else: give(r)
+    pg.route('**/tune-*.bin', broken); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); pg.wait_for_timeout(1200); pg.touchscreen.tap(195, 420); assert pg.locator('#in-gift').is_disabled() and 'One moment' in pg.inner_text('.in-gh') and pg.evaluate('tries') == [] and pg.evaluate('inTap') == []; pg.wait_for_timeout(900); assert not pg.evaluate('__intro().sound'), 'a closed present wakes nothing'
+    pg.wait_for_selector('#in-gift:enabled'); assert cut[0] == 2; pg.touchscreen.tap(195, 420); pg.wait_for_function(hears('open'), timeout=2000); assert pg.evaluate('tries[0]') == ['VIDEO', 4] and pg.evaluate('inTap') == ['players'], pg.evaluate('[tries, inTap]'); assert not pg.errors, pg.errors; pg.context.browser.close()
+    # no song for a very long time: the present opens in silence, nothing plays outside a tap, and the button comes when the song is there. After that the films speak too
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script(TRIES + 'window.__long = 1000;' + SLOW('open', 7000)); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b&test'); stage(pg, 'land', unwrap=False)
+    pg.wait_for_selector('#in-gift:enabled', timeout=6500); pg.touchscreen.tap(195, 420); pg.wait_for_function("document.querySelector('#songline').innerText.includes('tap before open')"); pg.wait_for_selector('#in-gift', state='detached'); assert pg.evaluate('tries') == [] and pg.locator('#in-snd').count() == 0
+    pg.wait_for_selector('#in-snd'); assert pg.evaluate('tries') == [] and pg.evaluate("document.querySelector('#players video').readyState") >= 1; pg.wait_for_timeout(500); pg.touchscreen.tap(195, 38); pg.wait_for_function(hears('open'), timeout=2000); assert [t[0] for t in pg.evaluate('tries')][:2] != ['VIDEO', 'VIDEO'], 'one tap, one start'
+    pg.wait_for_selector('#in-snd', state='detached'); pg.wait_for_function("__intro().film === 'ok'"); finger(pg); stage(pg, 'film'); pg.wait_for_function(hears('open', 'flight'), timeout=4000); assert not pg.errors, pg.errors; pg.context.browser.close()
+    # a wrong key opens at once, without a song and without a button
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.route('**/tune-*.bin', give); pg.goto(base + '?gift=' + 'A' * 43 + '&me=b'); stage(pg, 'land', unwrap=False); pg.wait_for_selector('#in-gift:enabled', timeout=6000); pg.touchscreen.tap(195, 420); pg.wait_for_timeout(3200); assert pg.locator('#in-snd').count() == 0; pg.context.browser.close()
+    # in the app: a first tap before the tune is there tries nothing, the next one brings it
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script(TRIES + SLOW('app', 2500)); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b#food'); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(4000); assert pg.evaluate('tries') == []; pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'), timeout=2000)
     return pg
 
 
@@ -560,7 +593,7 @@ def hello(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (story, hello, add_first, first_open, fan, sound, song, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
+SCENARIOS = {f.__name__: f for f in (story, hello, add_first, first_open, fan, sound, song, song_late, hand_over, skip_and_speed, living_map, offline, film_file, film_trouble, reduced_and_sizes)}
 
 
 def run(name):

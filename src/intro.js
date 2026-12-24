@@ -106,9 +106,9 @@ var Intro=(function(){
     $('#ad-here').addEventListener('click',function(){clearTimeout(t);leave();start(true)});
   }
 
-  // if the song did not start with the present, one button brings it: its tap, too, does nothing else
-  function help(){if(!root||!Song.has()||Song.going()||$('#in-snd')||stage==='done')return;var b=document.createElement('button');b.id='in-snd';b.className='in-snd';b.textContent='🎵 Tap for our song';root.appendChild(b);
-    b.addEventListener('click',function(e){e.stopPropagation();Song.again();setTimeout(function(){if(Song.going())b.remove()},900)})}
+  // if the song did not start with the present, one button brings it, as soon as the song is there: its tap, too, does nothing else
+  function help(){var mine=root;if(root&&Song.has())Song.there().then(function(){if(!root||root!==mine||Song.going()||$('#in-snd')||stage==='done')return;var b=document.createElement('button');b.id='in-snd';b.className='in-snd';b.textContent='🎵 Tap for our song';root.appendChild(b);
+    b.addEventListener('click',function(e){e.stopPropagation();Song.again();setTimeout(function(){if(Song.going())b.remove()},900)})},function(){})}
 
   // ---- markup ----
   function build(){
@@ -141,7 +141,7 @@ var Intro=(function(){
   // ---- sound ----
   // iPhones let a page make noise only after a real tap. A swipe does not count (WebKit bugs 212117, 248265), so opening the present is what wakes the sound. There is no sound button.
   function sound(){
-    root.addEventListener('click',function(e){if(!e.target.closest('.in-skip,.in-go'))wake()});
+    root.addEventListener('click',function(e){if(root&&!e.target.closest('.in-skip,.in-go')&&!$('.in-gift:not(.open)'))wake()});      // a present that is still closed wakes nothing
     document.addEventListener('visibilitychange',away);
   }
   function on(){return woke}

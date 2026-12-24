@@ -116,7 +116,10 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 - `docs/intro/tune-open.bin` (opening), `tune-soft.bin` (the same, quieter, under the film's voice) and `tune-app.bin` (inside the app) are mp4/AAC files locked with AES-GCM. **The key is never in this repo, in a commit or in a test.**
   It comes with the gift link `?gift=<key>&me=b`, stays in that phone's prefs, and without it the app simply has no song.
 - **An iPhone only plays a song that is already loaded when the finger taps.** Started later, it stays silent: that was the bug Youssef heard in the web app (24 Dec 2026; in Safari it came and went, because there the file was sometimes saved).
-  So `Song.ready()` holds the present back ("One moment…") until the song is there, the film loads after it, and that tap starts one player and nothing else. The side players are prepared 0.65 s later. If the song still does not start, `help()` shows "🎵 Tap for our song".
+  So `Song.ready()` holds the present back ("One moment…") until the song is there **and its player is ready** (`rs 4` in the status line). A download that breaks off starts again (`sure()`).
+  The film loads after it, and that tap starts one player and nothing else. The side players are prepared 0.65 s later. A tap on the closed present wakes nothing.
+  After 45 s without a song the present opens in silence, so nobody is stuck. Never start a player for the first time outside a tap: `start()` only lays a late song ready.
+  `help()` shows "🎵 Tap for our song" once the song is loaded but not playing. `tap before open` in the status line = tapped before the file was there. Test: `song_late`.
 - Plain media players in `#players`, no Web Audio and no `navigator.audioSession`. Levels are baked into the files, because a page cannot set the loudness on an iPhone.
   With the song on, both films stay muted and speak through `dubai-flight.m4a` / `landing.m4a`: a video with sound pauses every other sound. Without the gift key the films speak themselves. The `song` test imitates all of this.
 - `&test` in the address shows one status line at the bottom (`Song.report()`): version, icon or browser, key, file, playing or paused, last error. Ask Youssef for a screenshot of it instead of guessing.

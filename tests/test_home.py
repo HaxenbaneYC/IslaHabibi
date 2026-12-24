@@ -222,11 +222,12 @@ def smooth(p):
 
 def duel(p):
     pg = home(p, 'day4'); saved = "JSON.parse(localStorage.getItem('isla_v1')).ticks['d-4']"
-    pg.tap('.hm-stop [data-day="3"]'); rest(pg); pg.click('[data-win=b]'); assert pg.evaluate(saved)['win'] == 'b' and 'Carla 1' in pg.inner_text('.hm-duel') and pg.locator('[data-win=b][aria-pressed=true]').count() == 1
+    def win(k): pg.click(f'[data-win={k}]'); pg.wait_for_timeout(60)                      # the app saves a blink after the tap, or the iPhone's tick is lost (see TICK in CLAUDE.md)
+    pg.tap('.hm-stop [data-day="3"]'); rest(pg); win('b'); assert pg.evaluate(saved)['win'] == 'b' and 'Carla 1' in pg.inner_text('.hm-duel') and pg.locator('[data-win=b][aria-pressed=true]').count() == 1
     pg.click('#toast .undo'); assert not pg.evaluate(saved)['win'] and 'Carla 0' in pg.inner_text('.hm-duel')
-    pg.click('[data-win=a]'); pg.reload(); rest(pg); pg.tap('.hm-stop [data-day="3"]'); rest(pg); assert 'Youssef 1' in pg.inner_text('.hm-duel')
-    pg.click('[data-go="4"]'); pg.wait_for_function('__home().day === 4'); pg.click('[data-win=b]'); assert 'Youssef 1 · Carla 1' in pg.inner_text('.hm-duel')
-    pg.click('[data-win=b]'); assert 'Carla 0' in pg.inner_text('.hm-duel'), 'tapping the winner again takes it back'
+    win('a'); pg.reload(); rest(pg); pg.tap('.hm-stop [data-day="3"]'); rest(pg); assert 'Youssef 1' in pg.inner_text('.hm-duel')
+    pg.click('[data-go="4"]'); pg.wait_for_function('__home().day === 4'); win('b'); assert 'Youssef 1 · Carla 1' in pg.inner_text('.hm-duel')
+    win('b'); assert 'Carla 0' in pg.inner_text('.hm-duel'), 'tapping the winner again takes it back'
     # food ticked on the card is ticked on the Food tab, and the count of activities does not see the duels
     f = pg.locator('.hm-card [data-tick]').first; k = f.get_attribute('data-tick'); pg.locator('.hm-card label.done').first.click(); pg.wait_for_timeout(60); assert pg.locator(f'#foodlist [data-tick="{k}"]').is_checked() and pg.locator(f'.hm-card [data-tick="{k}"]').is_checked()
     assert '✅ 0 of' in pg.evaluate("document.querySelector('#actcount').textContent")
