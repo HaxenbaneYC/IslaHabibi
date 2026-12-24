@@ -320,7 +320,7 @@ def ticks(p):
     tap('.hm-duel [data-win="b"]'); assert pg.locator('[data-win=b][aria-pressed=true]').count() == 1
     tap('.hm-card label.done'); assert pg.locator('.hm-card label.done input[data-tick]').first.is_checked(); tap('.hm-card label.done'); assert not pg.locator('.hm-card label.done input[data-tick]').first.is_checked()
     pg.click('#hm-x'); rest(pg); tap('#hm-all'); rest(pg); tap('.hm-group.on .hm-grp'); rest(pg); tap('.hm-stop.on .hm-lv'); pg.wait_for_function('__home().day >= 0'); pg.click('#hm-x'); rest(pg)
-    pg.click('.tab[data-v=check]'); tap('label.ci', 1); assert pg.locator('[data-chk]').nth(1).is_checked(); tap('label.ci', 1); assert not pg.locator('[data-chk]').nth(1).is_checked()
+    pg.click('.tab[data-v=check]'); tap('.cg .cg-h'); assert pg.locator('.cg.open').count() == 1; tap('label.ci', 1); assert pg.locator('[data-chk]').nth(1).is_checked(); tap('label.ci', 1); assert not pg.locator('[data-chk]').nth(1).is_checked()
     pg.fill('#addtext', 'Sunscreen'); pg.click('#addbtn'); pg.click('.del'); assert pg.locator('.del').count() == 0, 'the remove button sits under the tick'
     pg.click('.tab[data-v=acts]'); tap('#actlist label.done'); assert pg.locator('#actlist [data-tick]').first.is_checked()
     pg.context.browser.close(); pg, base = phone(p); pg.goto(base); stage(pg, 'land', unwrap=False); pg.evaluate(ARM); tap('.in-gift'); assert pg.locator('.in-gift.open').count() == 1

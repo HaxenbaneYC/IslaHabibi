@@ -133,6 +133,7 @@ def main():
                 for tab in ('plan', 'map', 'food', 'acts', 'check', 'info'):
                     pg.goto(base + '#' + tab); pg.reload(); pg.wait_for_timeout(150)
                     if tab == 'info': pg.click('#wordscard summary')
+                    if tab == 'check': pg.click('.cg-h')
                     small = pg.evaluate(SMALL)
                     assert not small, f'tap targets under 44px ({scheme}/{who}/{tab}): {small[:6]}'
                     if scheme == 'dark' or who == 'a':
@@ -146,10 +147,18 @@ def main():
         ctx = b.new_context(viewport={'width': 390, 'height': 844}, service_workers='block')
         pg = ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e)))
         pg.goto(base + '#check'); pg.wait_for_timeout(200)
+        # the groups are closed; a tap opens one list and closes the other, and the group stays under the finger
+        heads = pg.locator('.cg-h'); assert heads.count() == 5 and pg.locator('label.ci:visible').count() == 0
+        heads.nth(4).click(); assert pg.locator('label.ci:visible').count() == 14 and heads.nth(4).get_attribute('aria-expanded') == 'true'
+        heads.nth(4).click(); assert pg.locator('label.ci:visible').count() == 0; heads.nth(0).click(); assert pg.locator('label.ci:visible').count() == 12
+        heads.nth(3).scroll_into_view_if_needed(); y = heads.nth(3).bounding_box()['y']; heads.nth(3).click(); assert pg.locator('label.ci:visible').count() == 5 and pg.locator('.cg.open').count() == 1
+        assert abs(heads.nth(3).bounding_box()['y'] - y) < 2 or pg.evaluate('scrollY') == 0, 'the group jumped away'
+        heads.nth(0).click()
         first = pg.locator('[data-chk]').first; cid = first.get_attribute('data-chk'); pg.locator('label.ci').first.click(); pg.wait_for_timeout(50)       # the box follows the finger's tick a moment later
         pg.reload(); pg.wait_for_timeout(200)
         assert pg.locator(f'[data-chk="{cid}"]').is_checked(), 'tick lost after reload'
         assert 'Only on this phone' in pg.inner_text('#sync')
+        assert '1 of 12' in pg.locator('.cg-h').first.inner_text(); pg.locator('.cg-h').first.click()
         # tapping the row text (not the box) toggles it, and there's no Who button
         row = pg.locator('label.ci').nth(2); rid = row.locator('[data-chk]').get_attribute('data-chk')
         row.click(position={'x': 200, 'y': 20}); pg.wait_for_timeout(100)
@@ -174,6 +183,7 @@ def main():
         # A ticks item 1 and adds a custom item; B ticks item 2 (both before syncing)
         A.goto(base + '#check'); B.goto(base + '#check'); A.wait_for_timeout(200)
         ids = A.eval_on_selector_all('[data-chk]', 'els=>els.map(e=>e.dataset.chk)')
+        for q in (A, B): q.locator('.cg:has([data-chk="' + ids[0] + '"]) .cg-h').click()
         A.locator(f'label.ci:has([data-chk="{ids[0]}"])').click()
         A.fill('#addtext', 'Buy GoPro <b>x</b>'); A.click('#addbtn')
         B.locator(f'label.ci:has([data-chk="{ids[1]}"])').click()

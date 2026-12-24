@@ -133,8 +133,13 @@ body.her .decor{display:block}
 body.her .card,body.her .fc,body.her .stop,body.her .dayhead{border-radius:22px}
 body.her .chiprow button,body.her .btn{border-radius:999px}
 /* checklist */
-.cat{margin:16px 2px 6px;font-size:16px;font-weight:800;display:flex;justify-content:space-between;align-items:baseline}
-.cat span{font-size:12.5px;color:var(--mute);font-weight:650}
+.cg{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:10px 0}
+.cg-h{position:relative;appearance:none;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;display:flex;align-items:center;gap:12px;min-height:68px;padding:10px 14px;cursor:pointer;border-radius:18px;-webkit-tap-highlight-color:transparent}
+.cg-e{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-size:24px;line-height:1;background:var(--bg)}
+.cg-t{flex:1;min-width:0}.cg-t b{display:block;font-size:17px;font-weight:800;line-height:1.25}.cg-t small{display:block;font-size:13px;font-weight:650;color:var(--mute);margin-top:1px}
+.cg-p{display:block;height:5px;margin-top:6px;border-radius:9px;background:var(--line);overflow:hidden}.cg-p i{display:block;height:100%;border-radius:9px;background:var(--acc)}
+.cg-v{flex:none;width:10px;height:10px;margin:0 5px 5px;border:solid var(--mute);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);transition:transform .2s}.cg.open .cg-v{transform:rotate(-135deg);margin:5px 5px 0}
+.cg-b{padding:0 10px 8px;animation:cgin .22s ease-out}.cg-b[hidden]{display:none}@keyframes cgin{from{opacity:0;transform:translateY(-8px)}}.cg-b .ci{background:var(--bg)}
 .ci{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:6px 0}
 body.her .ci{border-radius:18px}
 .ci input[type=checkbox]{width:24px;height:24px;flex:none;margin-top:1px;accent-color:var(--acc)}
@@ -170,7 +175,7 @@ details.how code{font-size:.9em;word-break:break-all}
 /* our words */
 #wordscard summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:4px}
 #wordsin{width:100%;font:inherit;font-size:16px;line-height:1.45;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px;resize:vertical}
-@media (prefers-reduced-motion:reduce){.toast,.ci{transition:none}.ci:active{transform:none}}
+@media (prefers-reduced-motion:reduce){.cg-v{transition:none}.cg-b{animation:none}.toast,.ci{transition:none}.ci:active{transform:none}}
 /* ---- landing → film → journey map ---- */
 html.in-open{overflow:hidden}
 #intro{position:fixed;inset:0;z-index:50;background:#16608f;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;font-family:ui-rounded,"SF Pro Rounded",system-ui,sans-serif;transition:opacity .4s}
@@ -479,7 +484,7 @@ document.getElementById('boot-reload').addEventListener('click',function(){var p
     <h2>✅ Our checklist</h2>
     <div class="banner" id="banner"></div>
     <div class="card"><div id="chkcount" class="legend"></div><div class="progress"><i id="chkbar" style="width:0%"></i></div><div class="score" id="chkscore"></div>
-      <div class="legend" style="margin-top:8px">Tap an item when it's sorted. Both phones see the same list.</div></div>
+      <div class="legend" style="margin-top:8px">Tap a group to open it, and tap an item when it's sorted. Both phones see the same list.</div></div>
     <div id="chklist"></div>
     <div class="card"><b>➕ Add something</b><div class="addrow"><input id="addtext" name="item" maxlength="80" placeholder="e.g. Buy underwater camera…" aria-label="New checklist item" autocomplete="off"><select id="addcat" aria-label="Checklist group"></select><button id="addbtn">Add</button></div></div>
   </section>
@@ -997,6 +1002,7 @@ function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
  return '<label class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
   (due?'<div class="due">⏰ '+esc(due)+'</div>':'')+(on?'<div class="meta">✓ '+esc(nm(st.by))+(st.at?' · '+fmtDate(st.at):'')+'</div>':'')+'</div>'+
   (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+TICK+'</label>'}
+var chkOpen='';                                       // the one group that is open; every start begins with all of them closed
 function renderChecklist(){
  var all=[];CHK.forEach(function(g){g.items.forEach(function(it){all.push(it[0])})});Object.keys(S.custom).forEach(function(k){all.push(k)});
  var done=all.filter(function(k){return S.check[k]&&S.check[k].done});
@@ -1010,13 +1016,19 @@ function renderChecklist(){
   rows+=cust.filter(function(c){return inCat(c[1].cat,g)}).map(function(c){return itemRow(c[0],'⭐',esc(c[1].text),'',true)}).join('');
   var n=g.items.length+cust.filter(function(c){return inCat(c[1].cat,g)}).length;
   var d=g.items.filter(function(it){return S.check[it[0]]&&S.check[it[0]].done}).length+cust.filter(function(c){return inCat(c[1].cat,g)&&S.check[c[0]]&&S.check[c[0]].done}).length;
-  return '<div class="cat">'+g.c+'<span>'+d+'/'+n+'</span></div>'+rows}).join('');
+  var sp=g.c.indexOf(' '),op=chkOpen===g.k,full=n>0&&d===n;
+  return '<div class="cg'+(op?' open':'')+(full?' full':'')+'" data-g="'+g.k+'"><button class="cg-h" aria-expanded="'+op+'" aria-controls="cg-'+g.k+'"><span class="cg-e" aria-hidden="true">'+g.c.slice(0,sp)+'</span>'+
+   '<span class="cg-t"><b>'+g.c.slice(sp+1)+'</b><small>'+(full?'All done 🎉':d+' of '+n+' done')+'</small><span class="cg-p" aria-hidden="true"><i style="width:'+(n?d/n*100:0)+'%"></i></span></span>'+
+   '<span class="cg-v" aria-hidden="true"></span>'+TICK+'</button><div class="cg-b" id="cg-'+g.k+'"'+(op?'':' hidden')+'>'+rows+'</div></div>'}).join('');
  var sel=document.getElementById('addcat');if(!sel.options.length)sel.innerHTML=CHK.map(function(g){return '<option value="'+g.k+'">'+g.c+'</option>'}).join('');}
+// tap a group and its list opens, the other one closes; the group stays under the finger
+function openGroup(k){chkOpen=k;document.querySelectorAll('.cg').forEach(function(g){var on=g.dataset.g===k;g.classList.toggle('open',on);g.firstChild.setAttribute('aria-expanded',on);g.lastChild.hidden=!on})}
 document.getElementById('chklist').addEventListener('click',function(e){
+ var h=e.target.closest('.cg-h');if(h){var g=h.parentNode.dataset.g,y=h.getBoundingClientRect().top;haptic();openGroup(chkOpen===g?'':g);window.scrollBy(0,h.getBoundingClientRect().top-y);return}
  var d=e.target.closest('[data-delc]');if(d){e.preventDefault();var id2=d.dataset.delc,keepC=S.custom[id2],keepK=S.check[id2];writeDoc('custom',id2,null);if(keepK)writeDoc('check',id2,null);
   toast('🗑️ Removed',function(){if(keepC)writeDoc('custom',id2,keepC);if(keepK)writeDoc('check',id2,keepK)})}});
 document.getElementById('addbtn').addEventListener('click',function(){var i=document.getElementById('addtext'),v=i.value.trim().slice(0,80);if(!v)return;
- var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
+ var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);chkOpen=document.getElementById('addcat').value;writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
 document.getElementById('addtext').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('addbtn').click()});
 
 // haptic tap. Android really vibrates. An iPhone only gives its one light system tick (a web app cannot make it stronger), and since iOS 26.5

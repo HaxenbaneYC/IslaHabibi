@@ -282,6 +282,7 @@ function itemRow(id,emo,text,due,custom){var st=S.check[id]||{},on=!!st.done;
  return '<label class="ci'+(on?' isdone':'')+'"><input type="checkbox" data-chk="'+id+'"'+(on?' checked':'')+' aria-label="done"><div class="tx">'+emo+' <b>'+text+'</b>'+
   (due?'<div class="due">⏰ '+esc(due)+'</div>':'')+(on?'<div class="meta">✓ '+esc(nm(st.by))+(st.at?' · '+fmtDate(st.at):'')+'</div>':'')+'</div>'+
   (custom?'<button class="del" data-delc="'+id+'" aria-label="remove">✕</button>':'')+TICK+'</label>'}
+var chkOpen='';                                       // the one group that is open; every start begins with all of them closed
 function renderChecklist(){
  var all=[];CHK.forEach(function(g){g.items.forEach(function(it){all.push(it[0])})});Object.keys(S.custom).forEach(function(k){all.push(k)});
  var done=all.filter(function(k){return S.check[k]&&S.check[k].done});
@@ -295,13 +296,19 @@ function renderChecklist(){
   rows+=cust.filter(function(c){return inCat(c[1].cat,g)}).map(function(c){return itemRow(c[0],'⭐',esc(c[1].text),'',true)}).join('');
   var n=g.items.length+cust.filter(function(c){return inCat(c[1].cat,g)}).length;
   var d=g.items.filter(function(it){return S.check[it[0]]&&S.check[it[0]].done}).length+cust.filter(function(c){return inCat(c[1].cat,g)&&S.check[c[0]]&&S.check[c[0]].done}).length;
-  return '<div class="cat">'+g.c+'<span>'+d+'/'+n+'</span></div>'+rows}).join('');
+  var sp=g.c.indexOf(' '),op=chkOpen===g.k,full=n>0&&d===n;
+  return '<div class="cg'+(op?' open':'')+(full?' full':'')+'" data-g="'+g.k+'"><button class="cg-h" aria-expanded="'+op+'" aria-controls="cg-'+g.k+'"><span class="cg-e" aria-hidden="true">'+g.c.slice(0,sp)+'</span>'+
+   '<span class="cg-t"><b>'+g.c.slice(sp+1)+'</b><small>'+(full?'All done 🎉':d+' of '+n+' done')+'</small><span class="cg-p" aria-hidden="true"><i style="width:'+(n?d/n*100:0)+'%"></i></span></span>'+
+   '<span class="cg-v" aria-hidden="true"></span>'+TICK+'</button><div class="cg-b" id="cg-'+g.k+'"'+(op?'':' hidden')+'>'+rows+'</div></div>'}).join('');
  var sel=document.getElementById('addcat');if(!sel.options.length)sel.innerHTML=CHK.map(function(g){return '<option value="'+g.k+'">'+g.c+'</option>'}).join('');}
+// tap a group and its list opens, the other one closes; the group stays under the finger
+function openGroup(k){chkOpen=k;document.querySelectorAll('.cg').forEach(function(g){var on=g.dataset.g===k;g.classList.toggle('open',on);g.firstChild.setAttribute('aria-expanded',on);g.lastChild.hidden=!on})}
 document.getElementById('chklist').addEventListener('click',function(e){
+ var h=e.target.closest('.cg-h');if(h){var g=h.parentNode.dataset.g,y=h.getBoundingClientRect().top;haptic();openGroup(chkOpen===g?'':g);window.scrollBy(0,h.getBoundingClientRect().top-y);return}
  var d=e.target.closest('[data-delc]');if(d){e.preventDefault();var id2=d.dataset.delc,keepC=S.custom[id2],keepK=S.check[id2];writeDoc('custom',id2,null);if(keepK)writeDoc('check',id2,null);
   toast('🗑️ Removed',function(){if(keepC)writeDoc('custom',id2,keepC);if(keepK)writeDoc('check',id2,keepK)})}});
 document.getElementById('addbtn').addEventListener('click',function(){var i=document.getElementById('addtext'),v=i.value.trim().slice(0,80);if(!v)return;
- var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
+ var id='c-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);chkOpen=document.getElementById('addcat').value;writeDoc('custom',id,{text:v,cat:document.getElementById('addcat').value,by:me,created:Date.now()});i.value='';toast(me==='b'?'🌸 Added!':'➕ Added')});
 document.getElementById('addtext').addEventListener('keydown',function(e){if(e.key==='Enter')document.getElementById('addbtn').click()});
 
 // haptic tap. Android really vibrates. An iPhone only gives its one light system tick (a web app cannot make it stronger), and since iOS 26.5
