@@ -66,6 +66,7 @@ HEAD = '''<!DOCTYPE html>
 #boot-fail button{{margin-top:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#4fc4ae;color:#111;font-weight:700;font-size:16px}}
 </style>
 <script>
+if(navigator.standalone)document.documentElement.classList.add('alone');      // opened from an iPhone's Home Screen: see style.css
 // first visit: show the opening's picture from the very first moment, and ask for the sharp one right away
 try{{if(!location.hash&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{{}}')||{{}}).introSeen!==3){{document.documentElement.classList.add('opening');
  var l=document.createElement('link');l.rel='preload';l.as='image';l.href='intro/dubai-flight-first.webp';document.head.appendChild(l)}}}}catch(e){{}}

@@ -327,7 +327,22 @@ def ticks(p):
     return pg
 
 
-SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, hearts, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced, tick, ticks)}
+def full_screen(p):
+    """On an iPhone's Home Screen no page may be shorter than the screen, or an empty strip appears under the tabs; and the map must not start to scroll because of it."""
+    pg = home(p, 'day4', w=440, h=956, prefs={'introSeen': 3}); pg.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true})"); pg.reload(); rest(pg)
+    for tab in ('plan', 'map', 'food', 'acts', 'check', 'info'):
+        pg.click(f'.tab[data-v={tab}]'); pg.wait_for_timeout(200)
+        assert pg.evaluate('document.documentElement.scrollHeight > innerHeight'), tab + ' is not longer than the screen'
+        assert abs(pg.evaluate("document.querySelector('.tabs').getBoundingClientRect().bottom") - 956) < 1, tab
+    pg.click('.tab[data-v=map]'); rest(pg); c = pg.context.new_cdp_session(pg)
+    for x, y0, y1 in ((220, 600, 300), (220, 920, 500)):                       # a drag on the map, and one that starts on the tabs
+        c.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y0}]})
+        for i in range(1, 9): c.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y0 + (y1 - y0) * i / 8}]})
+        c.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); pg.wait_for_timeout(300); assert pg.evaluate('scrollY') == 0, 'the page moved under the map'
+    return pg
+
+
+SCENARIOS = {f.__name__: f for f in (levels_320, levels_375, levels_390, levels_430, every_day, fingers, trips, card, hearts, smooth, duel, ways_in, long_words, midnight, offline, no_pictures, reduced, tick, ticks, full_screen)}
 
 
 def run(name):
