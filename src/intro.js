@@ -46,11 +46,12 @@ var Intro=(function(){
 
   // ---- the present: her first tap opens it, and that tap is also what lets an iPhone play the song ----
   var gift=false;
-  function GIFT(){return '<button class="in-gift" id="in-gift" aria-label="A present for '+esc(nm('b'))+'. Tap to open">'+TICK+'<span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
+  function GIFT(){return '<button class="in-gift" id="in-gift"'+(Song.has()?' disabled':'')+' aria-label="A present for '+esc(nm('b'))+'. Tap to open">'+TICK+'<span class="in-gt">For '+esc(nm('b'))+'</span><span class="in-gb" aria-hidden="true"><span class="in-gp a">'+PET.a+'</span><span class="in-gp b">'+PET.b+'</span>'+
     '<svg viewBox="0 0 200 200"><g class="box"><path fill="#ff4f8b" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M28 88H172V178Q172 188 162 188H38Q28 188 28 178z"/><path fill="#ffd45e" d="M86 88H114V186H86z"/><path fill="#d93a76" opacity=".45" d="M31 88H169V102H31z"/></g>'+
-    '<g class="lid"><path fill="#ff6da0" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M20 60H180Q184 60 184 64V88Q184 92 180 92H20Q16 92 16 88V64Q16 60 20 60z"/><path fill="#ffd45e" d="M84 62H116V90H84z"/><path fill="#ffd45e" stroke="#b86a00" stroke-width="5" stroke-linejoin="round" d="M100 58Q58 60 52 38Q50 14 74 18Q96 24 100 58zM100 58Q142 60 148 38Q150 14 126 18Q104 24 100 58z"/><circle cx="100" cy="56" r="10" fill="#ffe680" stroke="#b86a00" stroke-width="5"/></g></svg></span><span class="in-gh">Tap to open</span></button>'}
+    '<g class="lid"><path fill="#ff6da0" stroke="#8d1747" stroke-width="5" stroke-linejoin="round" d="M20 60H180Q184 60 184 64V88Q184 92 180 92H20Q16 92 16 88V64Q16 60 20 60z"/><path fill="#ffd45e" d="M84 62H116V90H84z"/><path fill="#ffd45e" stroke="#b86a00" stroke-width="5" stroke-linejoin="round" d="M100 58Q58 60 52 38Q50 14 74 18Q96 24 100 58zM100 58Q142 60 148 38Q150 14 126 18Q104 24 100 58z"/><circle cx="100" cy="56" r="10" fill="#ffe680" stroke="#b86a00" stroke-width="5"/></g></svg></span><span class="in-gh">'+(Song.has()?'One moment…':'Tap to open')+'</span></button>'}
+  function loaded(){var g=root&&$('#in-gift');if(g&&g.disabled){g.disabled=false;g.querySelector('.in-gh').textContent='Tap to open';g.focus({preventScroll:true})}}
   function unwrap(){var g=$('#in-gift');if(!g||g.classList.contains('open'))return;Song.opening();buzz(true);g.classList.add('open');hearts(g.querySelector('.in-gb'));
-    root.classList.remove('wrapped');later(function(){g.remove();var k=root&&$('#in-yes');if(k)k.focus({preventScroll:true})},RM?50:900)}
+    root.classList.remove('wrapped');later(help,2200);later(function(){g.remove();var k=root&&$('#in-yes');if(k)k.focus({preventScroll:true})},RM?50:900)}
 
   // ---- before everything else: Youssef's own video, a few seconds, no way to skip it ----
   // It is locked with the gift key (docs/intro/hello.bin, made by tools/lock_hello.py). No file, no video. '&test' in the address plays it every time, and a stand-in while there is none.
@@ -105,6 +106,10 @@ var Intro=(function(){
     $('#ad-here').addEventListener('click',function(){clearTimeout(t);leave();start(true)});
   }
 
+  // if the song did not start with the present, one button brings it: its tap, too, does nothing else
+  function help(){if(!root||!Song.has()||Song.going()||$('#in-snd')||stage==='done')return;var b=document.createElement('button');b.id='in-snd';b.className='in-snd';b.textContent='🎵 Tap for our song';root.appendChild(b);
+    b.addEventListener('click',function(e){e.stopPropagation();Song.again();setTimeout(function(){if(Song.going())b.remove()},900)})}
+
   // ---- markup ----
   function build(){
     root=document.createElement('div');root.id='intro';root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-label','Intro');
@@ -120,11 +125,11 @@ var Intro=(function(){
         '<p class="in-hint">Swipe to travel to the islands!</p></div></div>'+
       '<button class="in-go" id="in-done" hidden>Let\u2019s go 🏝️'+TICK+'</button>'+
       '<button class="in-skip" id="in-skip">Skip</button>'+(gift?GIFT():'');
-    document.body.appendChild(root);behind(true);(gift?$('#in-gift'):$('#in-yes')).focus({preventScroll:true});if(gift)$('#in-gift').addEventListener('click',unwrap);Song.load();
+    document.body.appendChild(root);behind(true);(gift?$('#in-gift'):$('#in-yes')).focus({preventScroll:true});if(gift)$('#in-gift').addEventListener('click',unwrap);Song.load();if(gift&&Song.has())Song.ready().then(loaded);
     $('#in-skip').addEventListener('click',finish);
     $('#in-done').addEventListener('click',function(){buzz();finish()});
     knob();gestures();sound();size();window.addEventListener('resize',size);
-    if(!RM)loadFilm();
+    if(!RM){if(gift&&Song.has()){var mine=root;Song.ready().then(function(){if(root===mine)loadFilm()})}else loadFilm()}      // first the song, or the film takes the whole line
     if(!loading)loading=Promise.all(['map/map.json','map/life.json'].map(function(u){return fetch(u).then(function(r){if(!r.ok)throw 0;return r.json()})})).then(function(a){a[0].life=a[1];return a[0]}).catch(function(){loading=null;return null});
     var mine=root;loading.then(function(j){if(j&&root===mine){M=j;prepare()}});
   }
@@ -142,7 +147,7 @@ var Intro=(function(){
   function on(){return woke}
   function wake(){                                       // only ever call this from a tap
     if(!root||RM||woke)return;woke=true;var v=$('.in-vid'),playing=stage==='film'||stage==='arrival';
-    if(Song.has()){v.muted=true;if(!playing){var q=v.play();if(q&&q.catch)q.catch(function(){});if(film!=='')v.pause()}return}      // the song is on: the films stay silent pictures, see song.js
+    if(Song.has()){later(function(){if(stage!=='land')return;v.muted=true;var q=v.play();function end(){if(stage==='land')v.pause()}if(q&&q.then)q.then(end,end);else end()},800);return}      // the song is on: the films stay silent pictures (song.js). Prepared after the tap, never in it
     try{navigator.audioSession.type='playback'}catch(e){}                                                        // also with the silent switch on, like the films
     if(playing)hush();else{v.muted=false;var p=v.play();if(p&&p.catch)p.catch(function(){});v.pause();v.muted=true}   // a video that was started once by a tap may speak from then on
     if(stage==='land')spin();
@@ -476,10 +481,10 @@ var Intro=(function(){
     behind(false);var r=root;root=null;stage='';M=null;P={};alive=coming=false;r.classList.add('out');document.documentElement.classList.remove('in-open');setTimeout(function(){r.remove()},400);
     if(document.body.classList.contains('onmap'))Home.on(true);           // replayed from the map: it comes back once these pictures are gone
   }
-  function start(wrapped){if(root)return;gift=wrapped===true;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(!gift&&a&&a.isActive){wake();Song.opening()}}      // Replay is a tap already
+  function start(wrapped){if(root)return;gift=wrapped===true;Home.on(false);stage='land';document.documentElement.classList.add('in-open');build();var a=navigator.userActivation;if(!gift&&a&&a.isActive){Song.opening();wake();later(help,3000)}}      // Replay is a tap already
   function next(){if(mustAdd())gate();else if(LS.introSeen!==SEEN&&bareOpen)start(true);else stock()}
   function auto(){if(mayHello()&&(TEST||LS.hello!==HELLO))hello();else next();document.documentElement.classList.remove('opening')}      // 'opening' is the picture build.py shows until here
   window.__intro=function(){return {stage:stage,t:T,film:film,cam:root&&M?copy(cam):null,sound:on(),purr:purr&&purr.s&&purr.c.state==='running'?purr.g.gain.value:0}};       // read-only, for tests
   return {start:start,auto:auto,finish:finish,open:function(){return !!root},kit:{ART:ART,CLOUD:CLOUD,BOAT:BOAT,merc:merc,buzz:buzz,pop:pop,hearts:hearts,pal:pal}};      // kit: shared with home.js
 })();
-(function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start()});Intro.auto();Song.wire();if(document.body.classList.contains('onmap')&&!Intro.open())Home.on(true)})();
+(function(){var b=document.getElementById('replayintro');if(b)b.addEventListener('click',function(){Intro.start(Song.has())}      /* with the song: the present again, it waits until the song is there */);Intro.auto();Song.wire();if(document.body.classList.contains('onmap')&&!Intro.open())Home.on(true)})();

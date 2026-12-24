@@ -67,6 +67,9 @@ HEAD = '''<!DOCTYPE html>
 #boot-fail button{{margin-top:16px;min-height:48px;padding:0 20px;border-radius:12px;border:0;background:#4fc4ae;color:#111;font-weight:700;font-size:16px}}
 </style>
 <script>
+// The Home Screen icon must keep the gift link's address (key, her side, sync). Should an iPhone ever drop it, the cookie brings it back: cookies move into a new icon, saved data does not
+try{{var q=location.search,A=navigator.standalone===true;if(/[?&]gift=/.test(q)){{if(!A)document.cookie='isla='+encodeURIComponent(q)+';max-age=31536000;path='+location.pathname+';SameSite=Lax;Secure'}}
+ else if(A){{var k=/(?:^|; )isla=([^;]+)/.exec(document.cookie);if(k)history.replaceState(null,'',location.pathname+decodeURIComponent(k[1])+location.hash)}}}}catch(e){{}}
 if(navigator.standalone)document.documentElement.classList.add('alone');      // opened from an iPhone's Home Screen: see style.css
 // first visit: show the opening's picture from the very first moment, and ask for the sharp one right away
 try{{if((!location.hash||navigator.standalone)&&(JSON.parse(localStorage.getItem('isla_v1_prefs')||'{{}}')||{{}}).introSeen!==3){{document.documentElement.classList.add('opening');
@@ -169,7 +172,7 @@ def main():
     css, body, app, sync, intro = read('style.css'), read('body.html'), read('travel.js') + '\n' + read('app.js'), read('sync.js'), read('intro.js').replace('__HELLO__', hello_id()).replace('__HELLO_ON__', str(HELLO_ON).lower())
     home = read('home.js').replace('__MAPS__', json.dumps({n: {k: m[k] for k in ('src', 'w', 'h', 'merc')} for n, m in json.loads((DOCS / 'map' / 'map.json').read_text())['maps'].items()}, separators=(',', ':')))
     body = body.replace('__LOGO__', logo_uri())
-    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, song=read('song.js'), home=home, intro=intro)
+    page = HEAD.format(bg=BG, ih=ih, name=NAME, css=css, tiny=tiny_uri()) + body + TAIL.format(app=app, sync=sync, song=read('song.js').replace('__BUILD__', hashlib.sha1((read('song.js') + read('intro.js')).encode()).hexdigest()[:5]), home=home, intro=intro)
     (DOCS / 'index.html').write_text(page, encoding='utf-8')
     ver = hashlib.sha1(page.encode()).hexdigest()[:12]
     (DOCS / 'sw.js').write_text(SW.format(name=NAME, ver=ver), encoding='utf-8')

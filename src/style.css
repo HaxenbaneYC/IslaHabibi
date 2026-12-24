@@ -220,6 +220,9 @@ html.opening body::before{content:'';position:fixed;inset:0;z-index:40;backgroun
 @keyframes ingb{0%,62%,100%{transform:none}68%{transform:rotate(-5deg)}74%{transform:rotate(5deg)}80%{transform:rotate(-4deg)}86%{transform:rotate(2deg)}}@keyframes ingh{0%,100%{opacity:.75;transform:none}50%{opacity:1;transform:scale(1.06)}}
 .in-gift.open{opacity:0;visibility:hidden;pointer-events:none}.in-gift.open .in-gb,.in-gift.open .in-gh{animation:none}.in-gift.open .lid{transform:translate(26px,-120px) rotate(28deg);opacity:0}.in-gift.open .in-gp.a{transform:translate(-10%,-50%) rotate(-16deg)}.in-gift.open .in-gp.b{transform:translate(10%,-50%) rotate(16deg)}
 #intro.wrapped .in-title *,#intro.wrapped .in-track,#intro.wrapped .in-hint{animation-play-state:paused}#intro.wrapped .in-skip{visibility:hidden}
+#players{position:fixed;left:0;bottom:0;width:2px;height:2px;overflow:hidden;opacity:.01;pointer-events:none;z-index:-1}#players>*{width:2px;height:2px}
+#songline{position:fixed;left:0;right:0;bottom:0;z-index:99;padding:4px 10px calc(env(safe-area-inset-bottom) + 4px);background:rgba(0,0,0,.72);color:#fff;font:11px/1.35 ui-monospace,monospace;pointer-events:none}
+.in-snd{position:absolute;left:50%;top:calc(env(safe-area-inset-top) + 14px);transform:translateX(-50%);z-index:19;min-height:48px;padding:0 22px;border:0;border-radius:24px;background:#fff;color:#d91e5f;font:inherit;font-size:17px;font-weight:800;box-shadow:0 8px 22px rgba(4,30,55,.4)}.in-gift:disabled .in-gb{animation:none}
 /* Youssef's video, before everything */
 #intro.hello{background:#0c2233}.he-v{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .4s}.hello.on .he-v{opacity:1}
 .he-go{position:absolute;inset:0;width:100%;height:100%;border:0;margin:0;padding:calc(env(safe-area-inset-top) + 24px) 28px calc(env(safe-area-inset-bottom) + 24px);font-family:inherit;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:30px;background:linear-gradient(160deg,#0e7c6b,#1f8ec2 45%,#e92a6c);transition:opacity .4s,visibility 0s .4s}
@@ -417,7 +420,7 @@ html.alone body{min-height:calc(100vh + 1px)}html.alone body.onmap{min-height:ca
 @media (max-height:640px){.hm-g small{display:none}.hm-g{padding:0 3px}.hm-all{width:54px}.hm-card{top:calc(env(safe-area-inset-top) + 178px)}}
 @media (prefers-reduced-motion:reduce){.home *,.home *::before,.home *::after{animation:none!important;transition:none!important}}
 
-#v-info label.chk{border:0;align-items:center;min-height:44px;padding:4px 0 0}#v-info label.chk input{margin:0}label.chk[hidden]{display:none}
+#v-info label.chk{border:0;align-items:center;min-height:44px;padding:4px 0 0}#v-info label.chk input{margin:0}label.chk[hidden]{display:none}#v-info .musicrow{justify-content:center;margin-top:18px;color:var(--mute);font-size:14px}
 .hm-face[data-seat=u] .in-pair{bottom:auto;top:66px;transform-origin:50% 0}.hm-face[data-seat=u] .in-pair s{display:none}
 /* what is not shown cannot be tapped, and VoiceOver skips it */
 .hm-stop:not(.on) .hm-lv,.hm-group:not(.on) .hm-grp,.hm-face:not(.on) .in-pair{visibility:hidden;pointer-events:none;transition:opacity .25s,visibility 0s .25s}.hm-face:not(.on) .in-head{pointer-events:none}

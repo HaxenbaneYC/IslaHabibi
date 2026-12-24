@@ -397,7 +397,8 @@ def hand_over(p):
 
 # An iPhone: a video may only speak once a real tap has started it. A swipe is no tap, and unmuting without one stops the film.
 IPHONE = '''(() => { let tap = false; const ok = new WeakSet(), M = HTMLMediaElement.prototype, play = M.play, d = Object.getOwnPropertyDescriptor(M, 'muted');
-  window.stops = 0; window.addEventListener('click', () => { tap = true; setTimeout(() => tap = false); }, true);
+  window.stops = 0; const later = window.setTimeout; window.addEventListener('click', () => { tap = true; later(() => tap = false); }, true);
+  window.setTimeout = (f, ms, ...a) => { const from = tap; return later((...b) => { const was = tap; if (from && (ms || 0) <= 1000) tap = true; try { f(...b) } finally { tap = was } }, ms, ...a) };      // WebKit (DOMTimer.cpp) hands a tap on to a timer of up to a second
   Object.defineProperty(Navigator.prototype, 'userActivation', {get: () => ({isActive: tap})});
   M.play = function () { if (tap) ok.add(this); return this.muted || ok.has(this) ? play.call(this) : Promise.reject(new DOMException('no', 'NotAllowedError')); };
   Object.defineProperty(M, 'muted', {get() { return d.get.call(this); }, set(v) { if (tap) ok.add(this); d.set.call(this, v); if (!v && !this.paused && !ok.has(this)) { stops++; this.pause(); } }}); })()'''
@@ -448,32 +449,43 @@ def sound(p):
 
 def song(p):
     """Our song with a throwaway key and two test tones: the real key is never in this project."""
-    import base64, math, os, struct, wave
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
     key = os.urandom(32); k = base64.urlsafe_b64encode(key).decode().rstrip('=')
-    def tone(sec):
-        f = io.BytesIO(); w = wave.open(f, 'wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(8000); w.writeframes(b''.join(struct.pack('<h', int(9000 * math.sin(i * .3))) for i in range(int(8000 * sec)))); w.close(); iv = os.urandom(12); return iv + AESGCM(key).encrypt(iv, f.getvalue(), None)
-    for name in ('song-1.bin', 'song-soft.bin', 'song-app.bin'):
-        raw = (DOCS / 'intro' / name).read_bytes(); assert b'ID3' not in raw[:4096] and b'LAME' not in raw and b'Lavf' not in raw and len({*raw[:4096]}) > 250, name + ' is not locked'
-    files = {'song-1': tone(60), 'song-soft': tone(60), 'song-app': tone(161)}; now = lambda: pg.evaluate('__song()'); hears = lambda *w: "(() => { const s = __song(); return ['1','soft','app','flight','landing'].every(n => (s['_' + n] > .001) === %s.includes(n)) })()" % json.dumps(w)
-    # like his iPhone: no Web Audio at all, the loudness cannot be set, a player needs one real tap, and a video that speaks stops every other sound
-    PHONE = IPHONE + '''; delete window.AudioContext; delete window.webkitAudioContext; Object.defineProperty(HTMLMediaElement.prototype, 'volume', {get: () => 1, set() {}}); window.killed = 0; window.players = [];
-      const A = window.Audio; window.Audio = function (...a) { const e = new A(...a); players.push(e); return e }; document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !e.target.muted) { killed++; players.forEach(p => p.pause()) } }, true)'''
-    pg, base = phone(p); pg.add_init_script(PHONE); pg.route('**/song-*.bin', lambda r: r.fulfill(body=files[re.search(r'song-\w+', r.request.url)[0]])); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); pg.wait_for_function("__intro().film === 'ok'"); assert now()['want'] == ''
-    pg.touchscreen.tap(195, 420); pg.wait_for_function(hears('1')); pg.wait_for_selector('#in-gift', state='detached')
-    finger(pg, .5); pg.wait_for_timeout(600); pg.wait_for_function(hears('1')); finger(pg); stage(pg, 'film'); pg.wait_for_function(hears('1', 'flight'), timeout=4000)
+    def tone(sec):                                                                   # a real mp4, like the song
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f'sine=330:d={sec}', '-c:a', 'aac', '-b:a', '32k', '-movflags', '+faststart', d + '/t.mp4'], check=True); raw = pathlib.Path(d + '/t.mp4').read_bytes()
+        iv = os.urandom(12); return iv + AESGCM(key).encrypt(iv, raw, None)
+    for name in ('tune-open.bin', 'tune-soft.bin', 'tune-app.bin'):
+        raw = (DOCS / 'intro' / name).read_bytes(); assert b'ID3' not in raw[:4096] and b'LAME' not in raw and b'ftyp' not in raw[:64] and b'Lavf' not in raw and len({*raw[:4096]}) > 250, name + ' is not locked'
+    files = {'tune-open': tone(60), 'tune-soft': tone(60), 'tune-app': tone(161)}; now = lambda: pg.evaluate('__song()'); hears = lambda *w: "(() => { const s = __song(); return ['open','soft','app','flight','landing'].every(n => (s['_' + n] > .001) === %s.includes(n)) })()" % json.dumps(w)
+    give = lambda r: r.fulfill(body=files[re.search(r'tune-\w+', r.request.url)[0]])
+    # like his iPhone: no Web Audio at all, the loudness cannot be set, a player needs one real tap, a video that speaks stops every other sound, and the tap on the present may start one player only
+    PHONE = IPHONE + '''; delete window.AudioContext; delete window.webkitAudioContext; Object.defineProperty(HTMLMediaElement.prototype, 'volume', {get: () => 1, set() {}}); window.killed = 0; window.inTap = [];
+      { let t = false; const P = HTMLMediaElement.prototype.play; window.addEventListener('click', () => { t = true; Promise.resolve().then(() => 0); queueMicrotask(() => 0) }, true); window.addEventListener('click', () => { t = false }); HTMLMediaElement.prototype.play = function () { if (t) inTap.push(this.parentNode.id || this.className); return P.call(this) } }
+      document.addEventListener('play', e => { if (e.target.tagName === 'VIDEO' && !e.target.muted && e.target.closest('#intro')) { killed++; document.querySelectorAll('#players>*').forEach(p => p.pause()) } }, true)'''
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False); pg.wait_for_function("__intro().film === 'ok'"); pg.wait_for_selector('#in-gift:enabled'); assert now()['want'] == ''
+    pg.touchscreen.tap(195, 420); pg.wait_for_function(hears('open')); assert pg.evaluate('inTap') == ['players'], ('the tap must start the song and nothing else', pg.evaluate('inTap')); pg.wait_for_selector('#in-gift', state='detached')
+    pg.wait_for_timeout(1600); assert pg.locator('#in-snd').count() == 0; finger(pg, .5); pg.wait_for_timeout(600); pg.wait_for_function(hears('open')); finger(pg); stage(pg, 'film'); pg.wait_for_function(hears('open', 'flight'), timeout=4000)
     pg.wait_for_timeout(1500); d = pg.evaluate("[__song()._flight, document.querySelector('.in-vid').currentTime]"); assert abs(d[0] - d[1]) < .25, ('engine and picture apart', d)
     stage(pg, 'arrival'); pg.wait_for_function(hears('soft', 'landing'), timeout=3000); s = now(); assert s['_soft'] > 8, 'the quiet copy started from the beginning'
-    stage(pg, 'map'); pg.wait_for_function(hears('1'), timeout=3000); assert pg.evaluate('killed') == 0 and pg.evaluate('stops') == 0, 'a film spoke and stopped the song'
+    stage(pg, 'map'); pg.wait_for_function(hears('open'), timeout=3000); assert pg.evaluate('killed') == 0 and pg.evaluate('stops') == 0, 'a film spoke and stopped the song'
     pg.click('#in-skip'); pg.wait_for_function(hears('app'), timeout=6000); assert pg.evaluate("document.body.classList.contains('her')") and pg.locator('link[rel=manifest]').count() == 0 and k in pg.url
-    pg.evaluate("players.forEach(p => p.pause())"); pg.wait_for_function(hears()); pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'))      # a phone call, then the next touch
-    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function(hears()); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(600); assert now()['want'] == '', 'switched off must stay off'
-    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function(hears('app')); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.wait_for_timeout(300); assert now()['want'] == ''; pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'))
-    # a slow net: the present is opened before the song is there, and it still comes by itself
-    pg.context.browser.close(); pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script("const F = window.fetch; window.fetch = (u, o) => /song-/.test(u) ? new Promise(y => setTimeout(y, 3000)).then(() => F(u, o)) : F(u, o)"); pg.route('**/song-*.bin', lambda r: r.fulfill(body=files[re.search(r'song-\w+', r.request.url)[0]])); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False)
-    pg.touchscreen.tap(195, 420); pg.wait_for_timeout(300); assert now()['_1'] == 0; pg.wait_for_function(hears('1'), timeout=15000)
+    pg.evaluate("document.querySelectorAll('#players>*').forEach(p => p.pause())"); pg.wait_for_function(hears()); pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'))      # a phone call, then the next touch
+    pg.click('.tab[data-v=info]'); assert pg.evaluate("document.querySelector('#v-info').lastElementChild.contains(document.querySelector('#music'))"), 'the switch belongs at the very bottom'
+    pg.click('#music'); pg.wait_for_function(hears()); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.touchscreen.tap(195, 500); pg.wait_for_timeout(600); assert now()['want'] == '', 'switched off must stay off'
+    pg.click('.tab[data-v=info]'); pg.click('#music'); pg.wait_for_function(hears('app')); pg.goto('about:blank'); pg.goto(base + '#plan'); pg.wait_for_timeout(1200); assert now()['want'] == ''; pg.touchscreen.tap(195, 500); pg.wait_for_function(hears('app'), timeout=1500)      # the very first tap is enough
+    pg.context.browser.close()
+    # a slow net: the present waits for the song
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script("const F = window.fetch; window.fetch = (u, o) => /tune-/.test(u) ? new Promise(y => setTimeout(y, 3000)).then(() => F(u, o)) : F(u, o)"); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b'); stage(pg, 'land', unwrap=False)
+    pg.touchscreen.tap(195, 420); pg.wait_for_timeout(300); assert pg.locator('.in-gift.open').count() == 0 and 'One moment' in pg.inner_text('.in-gh'); pg.wait_for_selector('#in-gift:enabled'); pg.touchscreen.tap(195, 420); pg.wait_for_function(hears('open'), timeout=3000); assert not pg.errors, pg.errors; pg.context.browser.close()
+    # it is refused all the same: one button brings it, and goes away
+    pg, base = phone(p); pg.add_init_script(PHONE); pg.add_init_script("window.refuse = 1; { const P = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { return refuse && this.closest('#players') ? Promise.reject(new DOMException('no', 'NotAllowedError')) : P.call(this) } }"); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b&test'.replace('&test', '') ); stage(pg, 'land', unwrap=False)
+    pg.wait_for_selector('#in-gift:enabled'); pg.touchscreen.tap(195, 420); pg.wait_for_selector('#in-snd', timeout=5000); pg.evaluate('refuse = 0'); pg.click('#in-snd'); pg.wait_for_function(hears('open')); pg.wait_for_selector('#in-snd', state='detached', timeout=3000); assert pg.locator('#songline').count() == 0; pg.context.browser.close()
+    # the icon lost the address: the cookie brings key, side and sync back
+    pg, base = phone(p, ua='Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1'); pg.route('**/tune-*.bin', give); pg.goto(base + f'?gift={k}&me=b&test'); pg.wait_for_timeout(500); two = pg.context.new_page(); two.route('**/tune-*.bin', give)
+    two.add_init_script("Object.defineProperty(navigator, 'standalone', {get: () => true})"); two.goto(base); two.wait_for_selector('#in-gift:enabled'); assert k in two.url and 'me=b' in two.url and 'key yes' in two.inner_text('#songline'), two.url; pg.context.browser.close()
     # without the link: no song, no switch, no error
-    pg.context.browser.close(); pg, base = phone(p); pg.goto(base); stage(pg, 'land'); assert not now()['key']; pg.click('#in-skip'); pg.wait_for_timeout(500); pg.click('.tab[data-v=info]'); assert pg.locator('#music').is_hidden() and pg.locator('#giftlink').is_hidden()
+    pg, base = phone(p); pg.goto(base); stage(pg, 'land'); assert not now()['key']; pg.click('#in-skip'); pg.wait_for_timeout(500); pg.click('.tab[data-v=info]'); assert pg.locator('#music').is_hidden() and pg.locator('#giftlink').is_hidden()
     return pg
 
 
@@ -491,7 +503,7 @@ def add_first(p):
             assert pg.locator('#in-gift, .in-vid').count() == 0 and pg.evaluate("[...document.querySelectorAll('main,nav')].every(e => e.closest('[inert]') || e.inert)"), 'the app is open behind it'
             assert pg.evaluate("(() => { const r = document.querySelector('#intro'); return r.scrollWidth <= r.clientWidth && [...r.querySelectorAll('li *, h2, p')].every(e => { const b = e.getBoundingClientRect(); return !b.width || b.left >= 0 && b.right <= innerWidth }) })()"), (name, w, 'too wide')
             if h > 553: assert pg.evaluate("document.querySelector('.ad-l').getBoundingClientRect().bottom <= innerHeight"), (name, w, 'the steps do not fit')
-            pg.touchscreen.tap(w / 2, 90); pg.wait_for_timeout(150); assert pg.evaluate('__song().want') == '' and pg.locator('#ad-here').is_hidden() and not [u for u in asked if 'song-' in u or '.mp4' in u], 'nothing plays or loads here yet'
+            pg.touchscreen.tap(w / 2, 90); pg.wait_for_timeout(150); assert pg.evaluate('__song().want') == '' and pg.locator('#ad-here').is_hidden() and not [u for u in asked if 'tune-' in u or '.mp4' in u], 'nothing plays or loads here yet'
             pg.screenshot(path=str(SHOTS / f'add-{name}-{w}.png'))
             if w == 390 and name == '27':                                      # the way out comes later, and leads to the present
                 pg.wait_for_selector('#ad-here', state='visible'); pg.click('#ad-here'); stage(pg, 'land', unwrap=False); assert pg.locator('#in-gift').is_visible(); asked.clear()

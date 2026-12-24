@@ -113,12 +113,16 @@ Personal iPhone web app (PWA) for Youssef and Carla's Philippines trip, Wed 12 �
 
 ## The present and our song (`src/song.js`)
 - The app is a gift. First screen: a present "For Carla"; her tap opens it and is the tap an iPhone needs before it plays sound. There is no sound button.
-- `docs/intro/song-1.bin` (opening), `song-soft.bin` (the same, quieter, under the film's voice) and `song-app.bin` (inside the app) are locked with AES-GCM. **The key is never in this repo, in a commit or in a test.**
+- `docs/intro/tune-open.bin` (opening), `tune-soft.bin` (the same, quieter, under the film's voice) and `tune-app.bin` (inside the app) are mp4/AAC files locked with AES-GCM. **The key is never in this repo, in a commit or in a test.**
   It comes with the gift link `?gift=<key>&me=b`, stays in that phone's prefs, and without it the app simply has no song.
-- **Sound on an iPhone = plain `<audio>`, never Web Audio or `navigator.audioSession`.** With those his iPhone stayed silent (24 Dec 2026). Levels are baked into the files, because a page cannot set the loudness there.
-  With the song on, both films stay muted and speak through `dubai-flight.m4a` / `landing.m4a`: a video with sound pauses every `<audio>`. The `song` test imitates all of this. Without the gift key the films speak themselves, as before.
+- **An iPhone only plays a song that is already loaded when the finger taps.** Started later, it stays silent: that was the bug Youssef heard in the web app (24 Dec 2026; in Safari it came and went, because there the file was sometimes saved).
+  So `Song.ready()` holds the present back ("One moment…") until the song is there, the film loads after it, and that tap starts one player and nothing else. The side players are prepared 0.65 s later. If the song still does not start, `help()` shows "🎵 Tap for our song".
+- Plain media players in `#players`, no Web Audio and no `navigator.audioSession`. Levels are baked into the files, because a page cannot set the loudness on an iPhone.
+  With the song on, both films stay muted and speak through `dubai-flight.m4a` / `landing.m4a`: a video with sound pauses every other sound. Without the gift key the films speak themselves. The `song` test imitates all of this.
+- `&test` in the address shows one status line at the bottom (`Song.report()`): version, icon or browser, key, file, playing or paused, last error. Ask Youssef for a screenshot of it instead of guessing.
+- The music plays by itself; the only switch sits at the very bottom of Info (his wish).
 - Do not strip `?gift=` from the address: on the Home Screen an iPhone starts a fresh copy of the app from that address (the manifest is removed for it).
-- `song-app.bin` loops whole (2:40, faded at both ends) at about -26 LUFS; `song-1` -14.5, `song-soft` -28. New song files must be locked with the same key (Youssef has it).
+- `tune-app` loops whole (2:40, faded at both ends) at about -26 LUFS; `tune-open` -14.5, `tune-soft` -28. New song files must be locked with the same key (Youssef has it).
 
 - Tapping a face gives hearts and a buzz, no sound. Drawn kiss sounds were tried and he found them unrealistic; only real recordings would do.
 
